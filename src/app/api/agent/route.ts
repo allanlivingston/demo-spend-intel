@@ -1,8 +1,8 @@
 // POST: runs an agent or chat turn and streams steps, text, artifacts over SSE.
-import { setAdvancedView } from "@/engine";
 import { z } from "zod";
 import { checkCaps, record } from "@/agents/ledger";
 import { defaultBackend, runAgent } from "@/agents/runAgent";
+import { inView } from "@/agents/viewScope";
 import type { AgentEvent, AgentRequest } from "@/agents/types";
 
 export const runtime = "nodejs";
@@ -26,8 +26,9 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: parsed.error.message }, { status: 400 });
   const req = parsed.data as AgentRequest;
-  // Tools see the same view as the admin: the default view leaves out workstream-only items.
-  setAdvancedView(req.advanced ?? true);
+  // Tools see the same view as the admin: the default view leaves out workstream-only items. The view is scoped to
+  // this request (see viewScope), so runs at the same time on one server never read each other's view.
+  const advanced = req.advanced ?? true;
   const session = request.headers.get("x-demo-session") ?? "anon";
   // An early run starts the likely next step before the click (see agentClient). It only runs live, within the caps;
   // otherwise there is nothing to gain, and the click runs as usual.
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
-    async start(controller) {
+    start: (controller) => inView(advanced, async () => {
       const send = (e: AgentEvent) => {
         if (!stop.signal.aborted) controller.enqueue(encoder.encode(`data: ${JSON.stringify(e)}\n\n`));
       };
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
         if (stop.signal.aborted) console.log(JSON.stringify({ evt: "agent_run_stopped", agent: req.agent, early }));
         try { controller.close(); } catch { /* the browser already let go */ }
       }
-    },
+    }),
     cancel() {
       stop.abort();
     },

@@ -91,7 +91,7 @@ async function* liveRun(
   let retried = false;
 
   const attempt = async (u: string): Promise<{ result: BackendResult; ctx: ToolContext }> => {
-    const ctx: ToolContext = { demo: req.demo, group: req.group, artifacts: [] };
+    const ctx: ToolContext = { demo: req.demo, group: req.group, artifacts: [], advanced: req.advanced };
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS[backend]);
     const stop = () => controller.abort();
@@ -184,7 +184,7 @@ async function* replay(req: AgentRequest, reason: string, started: number): Asyn
   // Questions never replay a recording meant for another question: answer from the engine, the FAQ or the guide.
   if (req.agent === "chat" || req.agent === "guide") {
     yield { type: "start", backend: "replay", model: "offline", agent: req.agent, replayReason: reason };
-    const ctx: ToolContext = { demo: req.demo, group: req.group, artifacts: [] };
+    const ctx: ToolContext = { demo: req.demo, group: req.group, artifacts: [], advanced: req.advanced };
     const planned = req.agent === "guide" ? { calls: [], text: offlineGuide(req.prompt) } : offlinePlan(req);
     for (const c of planned.calls) {
       await sleep(REPLAY_STEP_MS / 2);
@@ -202,7 +202,7 @@ async function* replay(req: AgentRequest, reason: string, started: number): Asyn
     yield { type: "error", message: "No recording for this agent and scenario yet. Run npm run record, or turn Offline demo off." };
     return;
   }
-  const ctx: ToolContext = { demo: req.demo, group: req.group, artifacts: [] };
+  const ctx: ToolContext = { demo: req.demo, group: req.group, artifacts: [], advanced: req.advanced };
   const results: unknown[] = [];
   for (const c of rec.calls) {
     await sleep(REPLAY_STEP_MS);

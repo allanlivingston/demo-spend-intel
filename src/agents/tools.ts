@@ -8,6 +8,7 @@ import { ownerOf,
   type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver } from "@/engine";
 import type { AgentId, StepPhase } from "./types";
 import { answerArch } from "./arch";
+import { inView } from "./viewScope";
 import { bestSection, sections } from "@/knowledge/knowledge";
 
 export interface ToolContext {
@@ -15,6 +16,8 @@ export interface ToolContext {
   group: GroupSelection;
   /** Artifacts drafted during this run, in order. */
   artifacts: Artifact[];
+  /** The run's view. Tools read it for themselves, whatever async context the backend calls them from. */
+  advanced?: boolean;
 }
 
 export interface ToolOutput {
@@ -500,7 +503,8 @@ export function callTool(ctx: ToolContext, name: string, input: unknown): { outp
   const parsed = z.object(def.shape).safeParse(input ?? {});
   if (!parsed.success) return { output: { data: null, summary: "Invalid input" }, text: JSON.stringify({ error: parsed.error.message }), isError: true };
   try {
-    const output = def.run(ctx, parsed.data as Record<string, unknown>);
+    const args = parsed.data as Record<string, unknown>;
+    const output = ctx.advanced === undefined ? def.run(ctx, args) : inView(ctx.advanced, () => def.run(ctx, args));
     return { output, text: JSON.stringify(output.data), isError: false };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

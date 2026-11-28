@@ -29,10 +29,10 @@ export function Frame({ title, right, children, id, stale }: {
   return (
     <SmoothHeight>
     <section id={id} className={cx("overflow-hidden rounded-xl border bg-white", stale ? "border-black/[0.06]" : "border-black/10")}>
-      {/* On wider screens the title truncates instead of wrapping, so the team tabs on the right never move when the
-          team (and so the title's length) changes. On a phone the tabs always sit on their own line. */}
-      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-neutral-100 px-4 py-2.5 sm:flex-nowrap">
-        <h2 className="min-w-0 whitespace-nowrap text-[15px] font-semibold sm:truncate">{title}</h2>
+      {/* From tablet width up, the title and the right side share one line, and a long title truncates rather than
+          wrapping. Below that the right side gets its own line, so the team tabs never squeeze the title to nothing. */}
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-neutral-100 px-4 py-2.5 md:flex-nowrap">
+        <h2 className="min-w-0 whitespace-nowrap text-[15px] font-semibold md:truncate">{title}</h2>
         <div className="ml-auto flex min-w-0 max-w-full shrink-0 items-center gap-2">{right}</div>
       </header>
       {stale?.open && (
@@ -177,7 +177,9 @@ export function ForecastView({ snap, live, id }: { snap: Snapshot; live: boolean
   return (
     <Frame
       id={id}
-      title={`${s.group === "all" ? "All teams" : GROUPS[s.group].name}: spend forecast`}
+      // Live, the team tabs beside it say which team, so a short title that never changes length keeps the tabs still.
+      // An earlier copy has no tabs, so it names its team.
+      title={live ? "Forecast" : `${s.group === "all" ? "All teams" : GROUPS[s.group].name} forecast`}
       stale={stale && { ...stale, kind: "forecast", open }}
       right={
         live ? (
@@ -191,7 +193,7 @@ export function ForecastView({ snap, live, id }: { snap: Snapshot; live: boolean
           // An earlier copy: one line with its numbers at that point; the whole line opens it.
           <button type="button" onClick={() => { setOpen(!open); markUsed("earlier-copy"); }} aria-expanded={open}
             className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-2 py-1 text-left text-[13px] text-muted hover:bg-neutral-100">
-            <span>{open ? "" : "Earlier copy · "}{s.group === "all" ? "All teams" : GROUPS[s.group].name} forecast <span className="font-medium tabular-nums text-ink">{usd(f.p50)}</span> of {usd(f.pool)}</span>
+            <span>{open ? "" : "Earlier copy · "}<span className="font-medium tabular-nums text-ink">{usd(f.p50)}</span> of {usd(f.pool)}</span>
             <StatusPill status={f.status} funded={f.fundedVariance} />
             <NewDot f="earlier-copy" label="Open this copy to see the numbers as they were then" />
             <span className="inline-flex items-center gap-0.5 hover:text-ink">{open ? "Collapse" : "Expand"}<ChevronDown size={13} className={cx("transition-transform", open && "rotate-180")} /></span>
