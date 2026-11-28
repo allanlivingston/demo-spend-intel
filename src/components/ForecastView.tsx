@@ -15,7 +15,7 @@ import { ask, busyOf, same } from "./chatShared";
 import { Recs } from "./Recs";
 
 export function Frame({ title, right, children, id, stale }: {
-  title: string; right?: React.ReactNode; children: React.ReactNode; id?: string;
+  title: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; id?: string;
   stale?: { changed: boolean; kind: ViewKind; open: boolean };
 }) {
   const postView = useStore((s) => s.postView);
@@ -174,12 +174,15 @@ export function ForecastView({ snap, live, id }: { snap: Snapshot; live: boolean
     : k.throttledValue > 0 ? { label: "Work at risk", value: usd(k.throttledValue), tone: "text-bad", learn: { lines: [], note: "Work producing results that would be slowed or held if nothing changes. Funding it removes the risk.", q: "What work is at risk, and for whom?" } }
     : f.p50 > f.pool ? { label: "Over budget", value: usd(f.p50 - f.pool), tone: "text-bad", learn: { lines: [], note: `Forecast ${usd(f.p50)} against a ${usd(f.pool)} budget.`, q: "Why are we over budget?" } }
     : { label: "Under budget", value: usd(f.pool - f.p50), tone: "text-ok-ink", learn: { lines: [], note: `Forecast ${usd(f.p50)}, under its ${usd(f.pool)} budget.`, q: "Summarize spend" } };
+  const team = s.group === "all" ? "All teams" : GROUPS[s.group].name;
   return (
     <Frame
       id={id}
-      // Live, the team tabs beside it say which team, so a short title that never changes length keeps the tabs still.
-      // An earlier copy has no tabs, so it names its team.
-      title={live ? "Forecast" : `${s.group === "all" ? "All teams" : GROUPS[s.group].name} forecast`}
+      // The title names the team where there is room: on a phone (the tabs sit on their own line) and on wide screens.
+      // In between, the team tabs share its line and already show the team, so it is just "Forecast".
+      title={live
+        ? <><span className="md:hidden xl:inline">{team} forecast</span><span className="hidden md:inline xl:hidden">Forecast</span></>
+        : `${team} forecast`}
       stale={stale && { ...stale, kind: "forecast", open }}
       right={
         live ? (
