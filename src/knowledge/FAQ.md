@@ -84,4 +84,4 @@ A list of everything approved, applied, sent or undone, with who did it and when
 A demo setting. Claude's earlier answers are replayed against today's numbers instead of calling Claude live, and questions are answered from this FAQ. Every number is still calculated fresh.
 
 ## Which Claude models does it use?
-Haiku for quick answers, Sonnet when Claude looks into a problem and drafts a fix, and Opus only when you click Ask Opus on an answer. The app picks models the same way it suggests your teams do.
+Haiku for quick answers, Sonnet when Claude looks into a problem and drafts a fix, and Opus only when you pick it in the model menu by the message box or click Ask Opus on an answer. The app picks models the same way it suggests your teams do.

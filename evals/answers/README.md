@@ -75,7 +75,7 @@ On live runs, an AI judge (Claude Sonnet 5.5, not the Haiku model that answers m
 
 ## Harness checks (`--selftest`)
 
-- Each case's reference answer must pass the rule checks (43/43), and an empty answer and "I don't know." must fail them (0/86 pass).
+- Each case's reference answer must pass the rule checks (44/44), and an empty answer and "I don't know." must fail them (0/88 pass).
 - With `--judge`, the judge must pass the reference and fail an empty answer, "I don't know" and a confident answer to a different question, on three cases.
 - Live runs check the model that served each call is the one requested, retry infrastructure failures with backoff (recorded in `errors.jsonl`, never scored), and stop any case after 180 seconds.
 - A live answer the app's own grounding guard rejected counts as a model failure ("No live answer"), not an infrastructure error.
@@ -97,7 +97,7 @@ Runs on all cases; live runs go through the Claude Code login. Raw run output st
 | Final base setup | base | 44 cases × 3 | 109 of 132 (83%), median 6.5s | `claude-code/base-3-runs` |
 | Tools carry the answering rules, first version | shaped | 44 cases × 3 | 118 of 132 (89%), median 4.8s | not kept |
 | Tools carry the answering rules, final | shaped | 44 cases × 3 | 117 of 132 (89%), median 5.7s | `claude-code/shaped-3-runs` |
-| Offline fallback answers | offline | 44 cases × 1 | 21 (48%) | `offline/latest` |
+| Offline fallback answers | offline | 44 cases × 1 | 24 (55%) | `offline/latest` |
 
 "shaped" is the app's default, and the eval's (`--arch base` or `ANSWER_ARCH=base` runs the earlier setup): `explain_overage`, `compare_choices` and `people_summary` return the figures to quote and how to answer, and a question the app recognizes gets a hint naming the tool to start with. Against the final base setup, case by case it was better on 12 cases, worse on 6 and the same on 26: likely better, but not yet proven at this sample size.
 
