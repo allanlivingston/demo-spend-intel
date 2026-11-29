@@ -49,6 +49,7 @@ specific correction, the example is in brackets.
 - **The default view shows the core idea only.** Workstreams, Health and budget moves live in the advanced view.
 - **Never mention something the current view doesn't have.** [A workstream or "SOC 2 sprint" string in the default view.]
 - **Delete panels, columns and markers that don't change a decision.** [A flat line column in Health, chart dots that marked nothing, two labels saying the same thing.]
+- **Keep screens in balance: no tiny ones, no giant ones.** A view, card or step that holds one line is too small: fold it into its neighbour. One that takes more than a screen to read is too big: split it or put the detail behind a summary line. Aim for each step of the flow to fit on one laptop screen (1280×800) with its next action visible, and keep the content width and type size steady on very wide windows instead of stretching.
 - **Remove controls nobody needs.** [The "jump to" dropdown.] Make utility controls subtle. [Reset demo.]
 
 ## 4. Write like a real admin app
