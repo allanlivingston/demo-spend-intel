@@ -1,5 +1,7 @@
 # Notes
 
+> Extra details for interest. Everything needed to understand and run the prototype is in the [README](README.md).
+
 Detail kept out of the README to keep it short: the write-up in brief, the full mapping from the write-up to the prototype, demo details, the full list of what I'd do differently with more time, the research sources and URL options.
 
 ## The write-up in brief

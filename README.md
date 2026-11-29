@@ -82,7 +82,7 @@ At any point, the chips under the message box suggest the next step first, then 
 
 **A number check guards the wording.** Every figure Claude writes must match a tool result or a figure the admin gave. A miss gets one corrected retry, then falls back to replay.
 
-**Models by job:** Haiku for short questions, Sonnet for agent runs. State lives in the browser; the server hosts the agent endpoint and the passcode gate. No database.
+**Models by job:** Haiku for short questions, Sonnet for agent runs, Opus when picked in the model menu. State lives in the browser; the server hosts the agent endpoint and the passcode gate. No database.
 
 ```
 src/engine/      forecast model, scenarios, pacing, evidence, drafts (pure, tested)

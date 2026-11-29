@@ -39,7 +39,7 @@ The engine, forecasts, savings, checks and the Claude agents are real. The spend
 Waste and new work (the default): fix the waste, then fund the new engineers. Normal month: every team on budget. Agents wasting spend: $10,800 of waste from agents that a per-person limit would miss. New engineers ramping: 14 new engineers whose work is producing results.
 
 ## What is the advanced view?
-Turn it on in the ··· menu. It adds Workstreams (budget split by piece of work), Health (the last six months) and Activity, and lets Claude move unused budget between workstreams.
+Turn it on in the ··· menu. It adds Workstreams (budget split by piece of work), Health (the last six months) and an Activity tab (Activity is also in the sidebar), and lets Claude move unused budget between workstreams.
 
 ## What research backs this up?
 Three things hold up in outside research from 2026. AI costs are overrunning and hard to forecast: in a Capgemini survey of 500 executives, nearly six in ten faced much higher AI costs than expected, and only 56% were fully confident forecasting them. Companies mostly respond with tighter caps: 53% tightened budgets or controls, while only one in five rethought tools, models or model routing. Return on AI spend is hard to prove, so a better-than-random sense of which spend pays off is a real step forward. And pacing a budget across a period is how ad platforms like Google, Microsoft and OpenAI already keep spend on target.
