@@ -74,8 +74,31 @@ export function ModelSelect() {
   );
 }
 
+/** How many chips fit on the first line of a wrapping row. The rest wrap to a second line that is clipped and made
+ *  invisible, so the footer never grows a row for one leftover chip; chips come in order of importance, so the last go. */
+function useFirstLine(chips: ChipSpec[]) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(Infinity);
+  const key = chips.map((c) => c.text).join("|");
+  useEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const measure = () => {
+      const kids = [...row.children] as HTMLElement[];
+      const n = kids.findIndex((k) => k.offsetTop > kids[0].offsetTop);
+      setFit(n === -1 ? Infinity : n);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    return () => ro.disconnect();
+  }, [key]);
+  return { ref, fit };
+}
+
 export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip: (c: ChipSpec) => void; onJump?: () => void }) {
   const busy = busyOf(useStore((s) => s.messages));
+  const line = useFirstLine(chips);
   const [text, setText] = useState("");
   const send = () => {
     const q = text.trim();
@@ -110,14 +133,17 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
           </div>
         </div>
         <div className="mt-2 flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible">
-            {chips.map((c) => (
+        {/* A phone scrolls the chips sideways; a wider screen shows those that fit on one line (see useFirstLine). */}
+        <div ref={line.ref} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] sm:h-7 sm:flex-wrap sm:overflow-x-visible sm:overflow-y-clip">
+            {chips.map((c, i) => (
               <button
                 key={c.text}
                 type="button"
                 onClick={() => onChip(c)}
+                aria-hidden={i >= line.fit || undefined}
                 className={cx(
                   "h-7 shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[14px] leading-[19px]",
+                  i >= line.fit && "invisible",
                   c.primary ? "border-accent/40 bg-orange-50 font-[450] text-accent-ink hover:bg-orange-100" : "border-black/10 bg-white text-ink hover:bg-black/[0.03]",
                 )}
               >
