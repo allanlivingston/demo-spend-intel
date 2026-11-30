@@ -22,8 +22,8 @@ const TEAM_MS = 360;
  * The month's spend curve. Clicking any day asks Claude what happened (or is forecast) that day.
  * With snap, it draws an earlier copy as it was at that point in the conversation.
  */
-/** Every other day on a wide chart; every five days on a phone, where they would run together. */
-const dayTicks = (phone: boolean) => (phone ? { ticks: [1, 5, 10, 15, 20, 25, 30], interval: 0 as const } : { interval: 1 as const });
+/** Every five days: enough to read a date off the line without the labels turning into noise. */
+const DAY_TICKS = { ticks: [1, 5, 10, 15, 20, 25, 30], interval: 0 as const };
 
 /** Axis labels at an even step (5k, 10k, 20k, 25k, 50k or 100k), at most six steps, never above the top. */
 const tickStep = (top: number) => [5_000, 10_000, 20_000, 25_000, 50_000, 100_000].find((x) => top / x <= 6) ?? Math.ceil(top / 6 / 100_000) * 100_000;
@@ -197,7 +197,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
             }}
           >
             <CartesianGrid stroke="#eef0f3" vertical={false} />
-            <XAxis dataKey="day" tick={{ fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} {...dayTicks(phone)} />
+            <XAxis dataKey="day" tick={{ fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} {...DAY_TICKS} />
             <YAxis domain={[0, shownTop]} allowDataOverflow ticks={evenTicks(top).filter((t) => t <= shownTop + 1)} tickFormatter={usdK} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={52} />
             {/* No hover box: the axis gives the day and the labels give the events. The cursor line stays to show which day a click asks about. */}
             <Tooltip content={() => null} />
@@ -478,7 +478,6 @@ function DailySummary({ data, pace, open, onToggle }: { data: StripDay[]; pace: 
 
 /** One stacked bar a day along the ladder: ran, then cheaper model, paused, hard throttled, stopped. The summary above is its legend. */
 function DailyStrip({ data }: { data: StripDay[] }) {
-  const phone = useMedia(PHONE);
   const t = (k: StepKey) => data.reduce((a, d) => a + d[k], 0);
   // Hide steps that round to $0 for the month (for example, no cheaper-model runs left once the waste is fixed).
   const steps = STEPS.filter((st) => Math.round(t(st.key) / 100) > 0);
@@ -487,7 +486,7 @@ function DailyStrip({ data }: { data: StripDay[] }) {
       <div className="h-[120px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 24, bottom: 0, left: 8 }} barCategoryGap="15%">
-            <XAxis dataKey="day" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} {...dayTicks(phone)} height={16} />
+            <XAxis dataKey="day" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} {...DAY_TICKS} height={16} />
             <YAxis tickFormatter={usdK} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={52} tickCount={3} />
             <Tooltip content={<StripTip />} position={{ y: -90 }} wrapperStyle={{ zIndex: 40, pointerEvents: "none" }} allowEscapeViewBox={{ x: false, y: true }} cursor={{ fill: "rgba(0,0,0,0.04)" }} />
             <ReferenceLine x={TODAY} stroke="#94a3b8" strokeDasharray="3 3" />
