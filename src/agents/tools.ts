@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ownerOf,
   breakdown, draftCfoBrief, draftHandoff, draftOverride, draftPolicyDiff, draftRebalance, evidenceTier, forecast,
   GROUPS, kpis, MAX_TARGET_CHANGE, overrideRate, rebalancePlan, throttle, windowsCounterfactual, confidenceOf,
-  type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver } from "@/engine";
+  type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver, overLimitOf } from "@/engine";
 import type { AgentId, StepPhase } from "./types";
 import { answerArch } from "./arch";
 import { inView } from "./viewScope";
@@ -250,7 +250,12 @@ TOOLS.push({
     if (!u) return { data: { error: "No such user" }, summary: "User not found" };
     const growth = driverEffects(ctx.demo, u.groupId).filter((e) => e.driver.kind === "growth" && e.driver.workstreamId === WORKSTREAM_ID(u)).map((e) => ({ driver: e.driver.label, evidence: e.driver.evidence, confidence: confidenceOf(e.driver).level }));
     const pm = pacing(ctx.demo, u.groupId).members.find((m) => m.id === u.id);
-    const pacingStatus = pm ? `${Math.round(pm.trim * 100)}% of runs slowed or held from day ${TODAY + 1} (${Math.round(pm.hardShare * 100)}% held for a few hours)` : "not slowed or held";
+    const o = pm ? null : overLimitOf(ctx.demo, u);
+    const pacingStatus = pm ? `${Math.round(pm.trim * 100)}% of runs slowed or held from day ${TODAY + 1} (${Math.round(pm.hardShare * 100)}% held for a few hours)`
+      : o === "funded" ? "not slowed: the added budget covers their work"
+      : o === "on-budget" ? "not slowed: the team is within its budget"
+      : o === "protected" ? "not slowed: their work is producing results, so other spend is slowed first"
+      : "not slowed or held";
     return { data: { name: u.name, team: u.team, workstream: u.workstream, new_this_month: u.isNew, spent_to_date: u.spent, lands_at: u.landing, monthly_limit: u.limit, cut_off_day_with_plain_monthly_limit: u.blockDay, with_pacing: pacingStatus, trimmed_share_pct: pm ? Math.round(pm.trim * 100) : 0, note_they_see: userNote(u, pm ?? null), over_limit_by: Math.max(0, u.landing - u.limit), workstream_growth: growth }, summary: `${u.name}: ${usd(u.spent)} so far, forecast ${usd(u.landing)}` };
   },
 }, {
@@ -471,7 +476,9 @@ getUser.run = (ctx, a) => {
   if (answerArch() !== "shaped" || (out.data as { error?: string }).error) return out;
   const d = out.data as { workstream: string; with_pacing: string; workstream_growth: { evidence: string[] }[] };
   const results = d.workstream_growth.flatMap((x) => x.evidence).filter((e) => /\d/.test(e));
-  const why = d.with_pacing === "not slowed or held"
+  const why = d.with_pacing.endsWith("covers their work") ? "Pacing doesn't slow them: the added budget covers their work."
+    : d.with_pacing.endsWith("within its budget") ? "Pacing doesn't slow them: the team is within its budget, so nobody is slowed."
+    : d.with_pacing.startsWith("not slowed")
     ? results.length ? `Pacing doesn't slow them because their workstream, ${d.workstream}, is producing results (${results.join(", ")}), and work producing results is slowed last.` : "Pacing doesn't slow them: the overrun is spread across the rest of the team."
     : "Pacing slows some of their runs, like the rest of the team, so nobody is cut off.";
   return { ...out, data: { ...d, why_pacing_treats_them_this_way: why, how_to_answer: "Say what they've spent and where they land against their monthly limit, then why_pacing_treats_them_this_way in your own words, then the day a plain monthly limit would stop them, if any. The results belong to their workstream: say 'their workstream', not 'their work'." } };

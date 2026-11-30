@@ -26,6 +26,13 @@ function Figure({ label, short, value, tone, learn }: { label: string; short?: s
   );
 }
 
+/** The forecast, rolling from where it was heading when a change the user made moves it. Keyed by team where it is
+ *  used, so switching team shows the new team's figure at once instead of rolling from the last team's. */
+function ForecastFigure({ p50, pool, from }: { p50: number; pool: number; from: number | null }) {
+  const lands = useRoll(p50, from, 600, 250);
+  return <Figure label="Forecast" value={usd(lands === p50 ? p50 : Math.round(lands / 100) * 100)} tone={lands > pool ? "text-bad" : undefined} />;
+}
+
 /** The window's height, for sizing the dashboard once the conversation starts. */
 function useWindowHeight(): number {
   const [h, setH] = useState(() => (typeof window === "undefined" ? 900 : window.innerHeight));
@@ -67,7 +74,6 @@ export function Dashboard() {
   // A change the user just made: the forecast rolls from where it was heading, in step with the chart's line.
   const ghost = useStore((st) => st.ghost);
   const justNow = useJustNow();
-  const lands = useRoll(f.p50, justNow && ghost ? ghost.at(-1)?.p50 ?? null : null, 600, 250);
   const k = kpis(demo, group);
   const rows = breakdown(demo, group).rows;
   const fixLines = (state: string) => rows.filter((r) => r.side === "fix" && r.state === state).sort((a, b) => b.recoverable - a.recoverable).map((r) => ({ label: r.driver.plain ?? r.driver.label, value: usd(r.recoverable) }));
@@ -91,7 +97,7 @@ export function Dashboard() {
       <div className="mx-auto w-full max-w-[816px] px-4 sm:px-6 2xl:max-w-[1008px]">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3 sm:pt-4">
           <div className="flex min-w-0 gap-x-4 sm:gap-x-10">
-            <Figure label="Forecast" value={usd(lands === f.p50 ? f.p50 : Math.round(lands / 100) * 100)} tone={lands > f.pool ? "text-bad" : undefined} />
+            <ForecastFigure key={group} p50={f.p50} pool={f.pool} from={justNow && ghost ? ghost.at(-1)?.p50 ?? null : null} />
             <Figure label="Budget" value={usd(f.pool)} />
             <Figure label={third.label} short={third.short} value={third.value} tone={third.tone} learn={third.learn} />
           </div>

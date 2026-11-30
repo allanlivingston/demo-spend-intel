@@ -10,7 +10,7 @@
 // Every number about pacing in the app (chart, Users, Workstreams, headline, chat) comes from monthStrip() below.
 import { DAYS, TODAY, weights } from "./calendar";
 import { GROUP_IDS } from "./data";
-import { driverEffects, isDeclined, memberProjections, scenarioOf, unfundedOver, type MemberProjection } from "./model";
+import { driverEffects, forecast, isDeclined, memberProjections, scenarioOf, unfundedOver, type MemberProjection } from "./model";
 import { SHRINK_K } from "./health";
 import type { DemoState, GroupId, GroupSelection } from "./types";
 
@@ -117,6 +117,8 @@ export function monthStrip(s: DemoState, sel: GroupSelection): MonthStrip {
   const z = () => new Array<number>(DAYS).fill(0);
   const out: MonthStrip = { people: 0, demand: z(), throttled: z(), blocked: z(), rerouted: z(), paused: z(), hardThrottled: z(), stopped: z(), firstBlocks: {}, members: [] };
   for (const g of groups) {
+    // Pacing keeps a team on its budget: a team forecast within it (an approved increase included) has nobody slowed.
+    if (withinBudget(s, g)) continue;
     const team = memberProjections(s, g);
     const overIds = new Set(unfundedOver(s, g).still.map((m) => m.id));
     const dem = team.map((m) => daily(m).map((v, i) => v * burst(m.id, i + 1)));
@@ -181,6 +183,23 @@ export function monthStrip(s: DemoState, sel: GroupSelection): MonthStrip {
     });
   }
   return out;
+}
+
+/** The team's forecast is within its budget, an approved increase included. */
+export function withinBudget(s: DemoState, g: GroupId): boolean {
+  const f = forecast(s, g);
+  return f.p50 <= f.pool;
+}
+
+/** Where someone over their own monthly limit stands, when pacing isn't slowing them: covered by approved or moved
+ *  budget ("funded"), not slowed because the team is within its budget ("on-budget"), or a new engineer whose work is
+ *  producing results while the team is over ("protected"). Null when they aren't over, or pacing slows them. */
+export type OverLimit = "funded" | "on-budget" | "protected" | null;
+export function overLimitOf(s: DemoState, u: { id: string; groupId: GroupId; blockDay: number | null; isNew: boolean }): OverLimit {
+  if (u.blockDay === null) return null;
+  if (!unfundedOver(s, u.groupId).still.some((m) => m.id === u.id)) return "funded";
+  if (withinBudget(s, u.groupId)) return "on-budget";
+  return u.isNew ? "protected" : null;
 }
 
 /** New engineers on growth with evidence that it is producing results (not declined) are protected from slowing. */

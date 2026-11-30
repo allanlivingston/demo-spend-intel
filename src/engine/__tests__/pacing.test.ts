@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { draftRebalance, evidenceAge, initialState, MAX_TARGET_CHANGE, pacing, pacingHealth, throttle } from "@/engine";
+import { draftCfoBrief, draftRebalance, evidenceAge, forecast, initialState, MAX_TARGET_CHANGE, overLimitOf, pacing, pacingHealth, throttle, usersOf } from "@/engine";
 
 const fixed = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents", "a-cache"] };
 
@@ -108,5 +108,29 @@ describe("user notes", () => {
     expect(userNote({ spent: 100, limit: 1000, landing: 300, blockDay: null }, null)).toBeNull();
     const pm = { id: "x", cohort: "tenured", workstreamId: "w", step: "cheaper", trim: 0.08, hardShare: 0, blockDay: null, capsBlockDay: null } as never;
     expect(userNote({ spent: 500, limit: 1500, landing: 1467, blockDay: null }, pm)).toBe("About 8% of your runs now use Sonnet or wait a little, to keep the team on budget.");
+  });
+});
+
+describe("pacing keeps a team on its budget, no tighter", () => {
+  // The guided month: fixes applied, the cache fix with its owner, then the budget owner approves the brief.
+  const before = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
+  // The budget the brief asks for (it differs by view: the advanced view also counts the SOC 2 sprint).
+  const approved = { ...before, budgetRevisions: { pe: draftCfoBrief(before, "pe").newBudget } };
+
+  test("over budget, some runs are slowed and the new engineers are protected", () => {
+    const f = forecast(before, "pe");
+    expect(f.p50).toBeGreaterThan(f.pool);
+    expect(pacing(before, "pe").members.length).toBeGreaterThan(0);
+    const newOver = usersOf(before, "pe").filter((u) => u.isNew && u.blockDay !== null);
+    expect(newOver.length).toBeGreaterThan(0);
+    expect(newOver.every((u) => overLimitOf(before, u) === "protected")).toBe(true);
+  });
+
+  test("within budget after approval, nobody is slowed and the new engineers are funded", () => {
+    const f = forecast(approved, "pe");
+    expect(f.p50).toBeLessThanOrEqual(f.pool);
+    expect(pacing(approved, "pe").members).toHaveLength(0);
+    const newOver = usersOf(approved, "pe").filter((u) => u.isNew && u.blockDay !== null);
+    expect(newOver.every((u) => overLimitOf(approved, u) === "funded")).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { evidenceAge, levelOfTier, pacing, userNote, SCENARIOS, TODAY, RUNG_LABEL as LEVEL_LABEL, GROUP_IDS, GROUPS, agentsOf, usersOf, workstreamPaces, type GroupId } from "@/engine";
+import { evidenceAge, levelOfTier, overLimitOf, pacing, userNote, SCENARIOS, TODAY, RUNG_LABEL as LEVEL_LABEL, GROUP_IDS, GROUPS, agentsOf, usersOf, workstreamPaces, type GroupId } from "@/engine";
 import { useStore } from "@/state/store";
 import { TierBadge, cx, usd } from "./ui";
 import { YourRules } from "./Rules";
@@ -72,21 +72,28 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   const simple = !useStore((st) => st.advanced);
   const users0 = usersOf(demo, group);
   const pace = new Map(pacing(demo, group).members.map((m) => [m.id, m]));
-  // Over their monthly limit first, then others slowed by the team's pacing, then the rest.
-  const statusOf = (id: string, capsDay: number | null, isNew = false) => {
-    const p = pace.get(id);
-    if (!p && capsDay && isNew) return { text: "Protected: fund it", tone: "text-ok-ink", rank: 0, title: `Over their monthly limit, but their work is producing results, so other spend is slowed first. A plain monthly limit would cut them off on day ${capsDay}.` };
-    if (!p) return { text: "Under limit", tone: "text-muted", rank: 2, title: capsDay ? "Funded: moved budget covers this person." : undefined };
-    if (p.step === "blocked") return { text: `Blocked day ${p.blockDay}`, tone: "text-bad", rank: 0, title: `Hard caps would block them on day ${p.capsBlockDay}.` };
+  // Over their monthly limit first, then others slowed by the team's pacing, then the rest. "over" and "slowed" are
+  // what the header counts: someone the approved budget covers, or on a team within its budget, is neither.
+  const statusOf = (u: (typeof users0)[number]) => {
+    const p = pace.get(u.id);
+    const cut = u.blockDay ? ` A plain monthly limit would cut them off on day ${u.blockDay}.` : "";
+    if (!p) {
+      const o = overLimitOf(demo, u);
+      if (o === "funded") return { text: "Funded", tone: "text-ok-ink", rank: 2, kind: "ok", title: `Over their monthly limit, and the added budget covers their work, so nothing is slowed.${cut}` };
+      if (o === "on-budget") return { text: "Over limit, not slowed", tone: "text-muted", rank: 1, kind: "ok", title: `Over their monthly limit, but the team is within its budget, so nothing is slowed.${cut}` };
+      if (o === "protected") return { text: "Protected: fund it", tone: "text-ok-ink", rank: 0, kind: "over", title: `Over their monthly limit, but their work is producing results, so other spend is slowed first.${cut}` };
+      return { text: "Under limit", tone: "text-muted", rank: 2, kind: "ok", title: undefined };
+    }
+    if (p.step === "blocked") return { text: `Blocked day ${p.blockDay}`, tone: "text-bad", rank: 0, kind: "over", title: `Hard caps would block them on day ${p.capsBlockDay}.` };
     const title = `From day ${TODAY + 1}: ${Math.round(p.trim * 100)}% of runs slowed or held, ${Math.round(p.hardShare * 100)}% of them held for a few hours.${p.capsBlockDay ? ` A plain monthly limit would cut them off on day ${p.capsBlockDay}.` : ""}`;
-    return { text: `${Math.round(p.trim * 100)}% slowed or held`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, title };
+    return { text: `${Math.round(p.trim * 100)}% slowed or held`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, kind: p.capsBlockDay ? "over" : "slowed", title };
   };
-  const users = users0.map((u) => ({ ...u, st: statusOf(u.id, u.blockDay, u.isNew), note: userNote(u, pace.get(u.id) ?? null) })).sort((a, b) => a.st.rank - b.st.rank || (a.blockDay ?? 99) - (b.blockDay ?? 99) || b.landing - a.landing);
+  const users = users0.map((u) => ({ ...u, st: statusOf(u), note: userNote(u, pace.get(u.id) ?? null) })).sort((a, b) => a.st.rank - b.st.rank || (a.blockDay ?? 99) - (b.blockDay ?? 99) || b.landing - a.landing);
   // In the default view with one team selected, every row would show the same team, so the column is dropped.
   const showTeam = !simple || group === "all";
   const cols = showTeam ? "grid-cols-[1.2fr_1.3fr_80px_80px_70px_150px_80px]" : "grid-cols-[2fr_80px_80px_70px_150px_80px]";
-  const blocked = users.filter((u) => u.st.rank === 0).length;
-  const slowed = users.filter((u) => u.st.rank === 1).length;
+  const blocked = users.filter((u) => u.st.kind === "over").length;
+  const slowed = users.filter((u) => u.st.kind === "slowed").length;
   // The first rows, then the rest on request: no scroll box inside the scrolling page.
   const [all, setAll] = useState(false);
   const FIRST = 10;
@@ -95,7 +102,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
     <div className="pb-2">
       <div className="flex items-center px-4 pb-1 pt-3 text-[13px] text-muted">
         {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} more slowed</span> : null}
-        <span className="ml-auto">Over limit first</span>
+        {blocked > 0 && <span className="ml-auto">Over limit first</span>}
       </div>
       <div>
         <div className={cx("grid gap-2", cols, " bg-white px-4 py-1.5 text-[12px] uppercase tracking-wide text-muted")}>
@@ -103,7 +110,8 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
         </div>
         {shown.map((u) => {
           const status = u.st.text;
-          const isProtected = status.startsWith("Protected");
+          // Over the limit is only a warning when nothing covers it (funded, protected, or the team is within budget).
+          const covered = u.st.kind !== "over" || status.startsWith("Protected");
           return (
             <div key={u.id} className={cx("group grid items-center gap-2", cols, " border-t border-neutral-50 px-4 py-1.5 text-[15px] hover:bg-neutral-50/70")}>
               <span className="truncate">
@@ -113,7 +121,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
               {showTeam && <span className="truncate text-[13px] text-muted">{simple ? u.team : `${group === "all" ? `${u.team} · ` : ""}${u.workstream}`}</span>}
               <span className="text-right tabular-nums">{usd(u.spent)}</span>
               {/* Over the limit is only a warning when the work isn't protected; protected work is the case for funding. */}
-              <span className={cx("text-right tabular-nums", u.landing > u.limit && !isProtected && "text-bad")}>{usd(u.landing)}</span>
+              <span className={cx("text-right tabular-nums", u.landing > u.limit && !covered && "text-bad")}>{usd(u.landing)}</span>
               <span className="text-right tabular-nums text-muted">{usd(u.limit)}</span>
               <span className={cx("truncate pl-3 text-[13px]", u.st.tone)} title={`${u.st.title ? `${u.st.title}\n\n` : ""}${u.note ? `What they see: "${u.note}"` : "No note shown to them yet."}`}>{status}</span>
               <button type="button" disabled={busy} className={FOLLOW}

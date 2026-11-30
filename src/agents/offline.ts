@@ -4,7 +4,7 @@ import { isAdvanced } from "@/engine";
 import {
   agentsOf, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
   headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, waitingOnOwner,
-  type DemoState, type Driver, type GroupId, type GroupSelection, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
+  type DemoState, type Driver, type GroupId, type GroupSelection, overLimitOf, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
 import { bestSection, firstSentences, sections } from "@/knowledge/knowledge";
 import type { AgentRequest } from "./types";
 import { nextAction } from "@/state/nextAction";
@@ -174,7 +174,10 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     if (u) {
       const calls: OfflinePlan["calls"] = [{ tool: "get_user", input: { user: u.name } }];
       const pm = pacing(s, u.groupId).members.find((m) => m.id === u.id);
-      if (!pm && u.blockDay !== null && u.isNew) return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, but their work is producing results, so other spend is slowed first (a plain monthly limit would cut them off on day ${u.blockDay}).${nextStep(s, u.groupId)}`, calls);
+      const o = pm ? null : overLimitOf(s, u);
+      if (o === "funded") return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, and the added budget covers their work, so nothing is slowed (a plain monthly limit would have cut them off on day ${u.blockDay}).${nextStep(s, u.groupId)}`, calls);
+      if (o === "on-budget") return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, but ${u.team} is within its budget, so nothing is slowed (a plain monthly limit would cut them off on day ${u.blockDay}).`, calls);
+      if (o === "protected") return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, but their work is producing results, so other spend is slowed first (a plain monthly limit would cut them off on day ${u.blockDay}).${nextStep(s, u.groupId)}`, calls);
       if (!pm) return plan(`${u.name} has spent ${usd(u.spent)} so far and is forecast at ${usd(u.landing)}, under the ${usd(u.limit)} monthly limit. Nothing to do.`, calls);
       if (u.blockDay === null) return plan(`${u.name} is forecast at ${usd(u.landing)}, under the ${usd(u.limit)} monthly limit. As part of the team's pacing, about ${Math.round(pm.trim * 100)}% of their runs from day ${TODAY + 1} go to a cheaper model, wait, or are held for a few hours.`, calls);
       if (pm.step === "rationed") {
