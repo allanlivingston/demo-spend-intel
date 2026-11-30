@@ -18,7 +18,7 @@ const SUBAGENTS: Driver = {
   tier: 1, category: "Production Code", startDay: 17, sunk: 60, forward: 4_800, recoverable: 4_600,
   sigma: 1_381, agentShare: 0.9, memberShare: 1,
   evidence: ["71% of subagent calls on Opus", "Search and lint tasks", "Sonnet does them as well"],
-  plainEvidence: ["71% of helper tasks run on Opus", "searching and checking code", "Sonnet does these just as well"],
+  plainEvidence: ["71% run on Opus", "searching and checking code", "Sonnet does these as well"],
   roi: 0.3, confidence: 0.8, marker: "Day 17: helper tasks move to Opus",
 };
 
@@ -28,7 +28,7 @@ const CACHE: Driver = {
   tier: 1, category: "Documentation", startDay: 12, sunk: 100, forward: 2_300, recoverable: 2_100,
   sigma: 441, agentShare: 0.6, memberShare: 0.7,
   evidence: ["Cache reads down 60%", "A shared Claude Code hook adds the date at the top of every session since day 12", "Found from cache usage only, no prompt text read"],
-  plainEvidence: ["60% less reuse since day 12", "a shared setup step adds today's date at the top, so every session looks new", "found from usage alone, no prompts read"],
+  plainEvidence: ["60% less reuse since day 12", "today's date at the top makes every session look new"],
   roi: 0.1, confidence: 0.85, marker: "Day 12: Claude stops reusing earlier work",
 };
 
