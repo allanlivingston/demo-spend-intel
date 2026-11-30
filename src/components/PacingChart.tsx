@@ -177,6 +177,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
           {showSaved && <span className="text-muted">Was {usd(wasEnd!)} · <span className="font-semibold text-ok-ink">saved {usd100(saved)}</span> · </span>}
           <span className="font-semibold">{usd(f.p50)}</span>
           <span className={f.p50 - f.pool >= 100 ? "text-bad" : f.pool - f.p50 >= 100 ? "text-ok-ink" : "text-muted"}> · {Math.abs(f.p50 - f.pool) < 100 ? "on budget" : f.p50 > f.pool ? `${usd100(f.p50 - f.pool)} over` : `${usd100(f.pool - f.p50)} under`}</span>
+          {f.p90 - f.p50 >= 100 && <span className="block text-[12px] text-muted">high case {usd100(f.p90)}</span>}
         </div>
       )}
       <div id={onDay ? "forecast-chart" : undefined} className="px-1 pt-2" style={{ height }}>
@@ -238,7 +239,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
                 style={{ cursor: "pointer" }}
               />
             ))}
-            {!advanced && !teamFrom && !phone && <EndLabels was={showSaved ? wasEnd : null} now={f.p50} low={cum(DAYS - 8)} pool={f.pool} saved={saved} show={mix >= 1} fresh={morphing} />}
+            {!advanced && !teamFrom && !phone && <EndLabels was={showSaved ? wasEnd : null} now={f.p50} low={cum(DAYS - 8)} pool={f.pool} saved={saved} show={mix >= 1} fresh={morphing} high={f.p90} />}
             <DotHits labels={labels.filter((l) => !l.key.startsWith("h-"))} onHover={setPinned} onTap={(k) => { dotTap.current = true; setPinned((p) => (p === k ? null : k)); }} />
             <EventLabels
               shown={shownLabels}
@@ -262,7 +263,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
  * and how that compares with the budget, and what the change saved, in the green band. They appear once the line has
  * settled.
  */
-function EndLabels({ was, now, low, pool, saved, show, fresh }: { was: number | null; now: number; low: number; pool: number; saved: number; show: boolean; fresh: boolean }) {
+function EndLabels({ was, now, low, pool, saved, show, fresh, high }: { was: number | null; now: number; low: number; pool: number; saved: number; show: boolean; fresh: boolean; high?: number }) {
   const xs = useXAxisScale();
   const ys = useYAxisScale();
   if (!xs || !ys || !show) return null;
@@ -283,6 +284,8 @@ function EndLabels({ was, now, low, pool, saved, show, fresh }: { was: number | 
       <text x={x} y={nowY} textAnchor="end" fontSize={12} fontWeight={600} fill="#191919">
         {usd(now)}<tspan fontWeight={500} fill={tone}> · {verdict}</tspan>
       </text>
+      {/* The forecast is a range until it proves accurate: the top of the shaded band, in figures (Claude's "high case"). */}
+      {high !== undefined && high - now >= 100 && <text x={x} y={nowY + 15} textAnchor="end" fontSize={11} fill="#888">high case {usd100(high)}</text>}
     </g>
   );
 }
