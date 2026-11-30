@@ -34,9 +34,11 @@ const LEAD = 140;
  *  dashboard pinned above the conversation. */
 function RecsCard() {
   const { demo, group } = useStore();
+  const justDeclined = useStore((st) => st.justDeclined);
   // Nothing left to decide: the recap says what the month came to, so a one-line "All done" box would only repeat it.
+  // Except while the last decline's Undo line is up: the box stays so Undo works, and the recap waits for it to clear.
   const anyOpen = breakdown(demo, group).rows.some((r) => r.state === "open") || !!nextAction(demo, group).cta;
-  if (!anyOpen) return null;
+  if (!anyOpen && !justDeclined) return null;
   return (
     <div className="overflow-hidden rounded-xl border border-black/10 bg-white [&>div]:border-t-0">
       <Recs s={{ demo, group }} live id="actions" />

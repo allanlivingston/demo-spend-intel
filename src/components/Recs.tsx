@@ -189,6 +189,8 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
               Show the {rows.length} finished
             </button>
           </div>
+        ) : rows.length && !shownRows.length && !briefOpen ? (
+          <p className="py-1 text-[14px] text-muted">Nothing left open.</p>
         ) : rows.length ? (
           shownRows.map((r, i) => <RecCard key={r.driver.id} r={r} ask={r.driver.groupId === "pe" ? newWorkAsk(s.demo) : null} live={live} draftWaiting={draftFor(r)} onDecline={onDecline} id={id && i === 0 && !briefOpen ? "first-rec" : undefined} />)
         ) : (

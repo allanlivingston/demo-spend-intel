@@ -105,7 +105,8 @@ export function RecapCard({ r, earlier }: { r: Recap; earlier: boolean }) {
     setTimeout(() => setCopied(false), 1500);
   };
   const lines: [string, React.ReactNode][] = [
-    ["Forecast", <>{usd100(r.after.lands)} <span className="text-muted">(was heading for {usd100(r.before.lands)})</span></>],
+    // "was heading for" only when the month's changes moved it.
+    ["Forecast", usd100(r.after.lands) === usd100(r.before.lands) ? usd100(r.after.lands) : <>{usd100(r.after.lands)} <span className="text-muted">(was heading for {usd100(r.before.lands)})</span></>],
     ["Budget", r.budgetAdded > 0 ? <>{usd(r.after.budget)} <span className="text-muted">(was {usd(r.before.budget)})</span></> : usd(r.after.budget)],
   ];
   if (r.fixed > 0) lines.push(["Waste fixed", usd(r.fixed)]);

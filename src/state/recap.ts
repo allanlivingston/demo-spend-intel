@@ -94,7 +94,7 @@ export function questionOpen(messages: { why?: { answer?: string }; rulesStatus?
 export function recapText(r: Recap): string {
   const lines = [
     `${r.team}, this month (day ${r.day} of 30)`,
-    `Forecast ${usd100(r.after.lands)} against a ${usd(r.after.budget)} budget: ${r.after.status.toLowerCase()}. With nothing changed it was heading for ${usd100(r.before.lands)}.`,
+    `Forecast ${usd100(r.after.lands)} against a ${usd(r.after.budget)} budget: ${r.after.status.toLowerCase()}.${usd100(r.after.lands) === usd100(r.before.lands) ? "" : ` With nothing changed it was heading for ${usd100(r.before.lands)}.`}`,
   ];
   if (stillTrue(r)) lines.push(stillTrue(r));
   if (peopleLine(r)) lines.push(peopleLine(r));
