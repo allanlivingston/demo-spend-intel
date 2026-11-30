@@ -15,10 +15,12 @@ import { SmoothHeight, useJustNow, useRoll } from "./motion";
 import { ask, busyOf } from "./chatShared";
 import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ForecastView";
 
-function Figure({ label, value, tone, learn }: { label: string; value: string; tone?: string; learn?: Learn }) {
+function Figure({ label, short, value, tone, learn }: { label: string; short?: string; value: string; tone?: string; learn?: Learn }) {
+  // On a phone a long label would wrap and push its figure below the others, so it shortens.
+  const text = short ? <><span className="sm:hidden">{short}</span><span className="max-sm:hidden">{label}</span></> : label;
   return (
     <div className="min-w-0">
-      <div className="text-[12px] uppercase tracking-wide text-muted">{learn ? <LearnMore learn={learn}>{label}</LearnMore> : label}</div>
+      <div className="whitespace-nowrap text-[12px] uppercase tracking-wide text-muted">{learn ? <LearnMore learn={learn}>{text}</LearnMore> : text}</div>
       <div className={cx("text-[20px] font-semibold leading-7 tabular-nums sm:text-[24px] sm:leading-8", tone)}>{value}</div>
     </div>
   );
@@ -70,9 +72,9 @@ export function Dashboard() {
   const rows = breakdown(demo, group).rows;
   const fixLines = (state: string) => rows.filter((r) => r.side === "fix" && r.state === state).sort((a, b) => b.recoverable - a.recoverable).map((r) => ({ label: r.driver.plain ?? r.driver.label, value: usd(r.recoverable) }));
   const sentTo = rows.filter((r) => r.state === "sent").map((r) => ownerOf(r.driver.id)).find(Boolean);
-  const third: { label: string; value: string; tone: string; learn: Learn } =
-    k.fixableWaste > 0 ? { label: group === "all" ? "Fixable waste, all teams" : "Fixable waste", value: usd(k.fixableWaste), tone: "text-warn-ink", learn: { lines: fixLines("open"), note: "Spend that produced no completed work by month end. Fixing it loses nothing.", q: "Where does the fixable waste come from?" } }
-    : k.waitingOnOwner > 0 ? { label: `Waiting on ${sentTo?.name.toLowerCase() ?? "owner"}`, value: usd(k.waitingOnOwner), tone: "text-neutral-600", learn: { lines: fixLines("sent"), note: `Sent to ${sentTo?.short ?? "its owner"}. The forecast drops once they ship it.`, q: "What waits on the dev tools team?" } }
+  const third: { label: string; short?: string; value: string; tone: string; learn: Learn } =
+    k.fixableWaste > 0 ? { label: group === "all" ? "Fixable waste, all teams" : "Fixable waste", short: "Fixable waste", value: usd(k.fixableWaste), tone: "text-warn-ink", learn: { lines: fixLines("open"), note: "Spend that produced no completed work by month end. Fixing it loses nothing.", q: "Where does the fixable waste come from?" } }
+    : k.waitingOnOwner > 0 ? { label: `Waiting on ${sentTo?.name.toLowerCase() ?? "owner"}`, short: "Waiting on fix", value: usd(k.waitingOnOwner), tone: "text-neutral-600", learn: { lines: fixLines("sent"), note: `Sent to ${sentTo?.short ?? "its owner"}. The forecast drops once they ship it.`, q: "What waits on the dev tools team?" } }
     : k.throttledValue > 0 ? { label: "Work at risk", value: usd(k.throttledValue), tone: "text-bad", learn: { lines: [], note: "Work producing results that would be slowed or held if nothing changes. Funding it removes the risk.", q: "What work is at risk, and for whom?" } }
     : f.p50 > f.pool ? { label: "Over budget", value: usd(f.p50 - f.pool), tone: "text-bad", learn: { lines: [], note: `Forecast ${usd(f.p50)} against a ${usd(f.pool)} budget.`, q: "Why are we over budget?" } }
     : { label: "Under budget", value: usd(f.pool - f.p50), tone: "text-ok-ink", learn: { lines: [], note: `Forecast ${usd(f.p50)}, under its ${usd(f.pool)} budget.`, q: "Summarize spend" } };
@@ -91,7 +93,7 @@ export function Dashboard() {
           <div className="flex min-w-0 gap-x-4 sm:gap-x-10">
             <Figure label="Forecast" value={usd(lands === f.p50 ? f.p50 : Math.round(lands / 100) * 100)} tone={lands > f.pool ? "text-bad" : undefined} />
             <Figure label="Budget" value={usd(f.pool)} />
-            <Figure label={third.label} value={third.value} tone={third.tone} learn={third.learn} />
+            <Figure label={third.label} short={third.short} value={third.value} tone={third.tone} learn={third.learn} />
           </div>
           <TeamSwitch s={{ demo, group }} />
         </div>
