@@ -26,7 +26,18 @@ test("after the fixes, the all-teams headline gives Platform Engineering's own f
   const { headline } = await import("@/engine");
   const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
   const pe = headline(s, "pe");
-  expect(pe).toMatch(/Ask the budget owner for the \$[\d,]+\.$/);
+  // The same request the budget owner brief makes: the $8,200 gap, rounded up.
+  expect(pe).toBe("$8,200 over budget: $6,100 from the 14 new engineers and $2,100 until the dev tools team ships their fix. Ask the budget owner for $8,500.");
   expect(headline(s, "all")).toBe(`Platform Engineering: ${pe}`);
 });
 
+
+test("the first screen's ask is what the brief asks once the admin's fixes are in", async () => {
+  const { headline, headlineNote, draftCfoBrief } = await import("@/engine");
+  const start = initialState("C");
+  const fixed = { ...start, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
+  const asked = draftCfoBrief(fixed, "pe").requested;
+  expect(asked).toBe(8_500);
+  expect(headline(start, "pe")).toBe("Fix $10,800 of waste, then ask for $8,500.");
+  expect(headlineNote(start, "pe")).toBe("$8,500 covers $6,100 of new work and $2,100 until the dev tools team ships the cache fix, rounded up.");
+});

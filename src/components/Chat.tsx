@@ -4,7 +4,7 @@
 // newest copy of each is live, older copies render from the state they were posted with, so they match their text.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { breakdown, headline } from "@/engine";
+import { breakdown, headline, headlineNote } from "@/engine";
 import { dropEarlyRun, keepEarlyRun, runKey, startEarlyRun, startAgentRun } from "@/state/agentClient";
 import { chipsFor, stepOpen, type ChipSpec } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
@@ -364,6 +364,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
               {/* The tour's "Start here" rings the headline and its button together, so its card sits below both. */}
               <div id="start-here">
               <Headline key={group} text={headline(demo, group)} />
+              {headlineNote(demo, group) && <p className="mt-1.5 text-[15px] leading-[22px] text-muted">{headlineNote(demo, group)}</p>}
               {chips.find((c) => c.primary)?.action.type === "run" && (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)}

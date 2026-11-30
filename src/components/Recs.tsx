@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { breakdown, confidenceOf, forecast, GROUPS, newWorkAsk, ruleFor, usd100, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
+import { breakdown, budgetAsk, budgetAskNote, confidenceOf, forecast, GROUPS, ruleFor, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
 import { startAgentRun } from "@/state/agentClient";
 import { runFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
@@ -22,7 +22,7 @@ export const askAboutRow = (r: BreakdownRow) => {
 export const CONF_TONE = { High: "bg-emerald-50 text-ok-ink", Medium: "bg-amber-50 text-warn-ink", Low: "bg-neutral-100 text-muted" };
 export const CARD = "flex h-[192px] w-[280px] max-w-[88%] shrink-0 snap-start flex-col rounded-xl border border-neutral-200 bg-white p-3.5";
 
-export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor }: { r: BreakdownRow; live: boolean; draftWaiting: boolean; id?: string; onDecline: (driverId: string) => void; ask?: number | null }) {
+export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, askNote }: { r: BreakdownRow; live: boolean; draftWaiting: boolean; id?: string; onDecline: (driverId: string) => void; ask?: number | null; askNote?: string | null }) {
   const busy = busyOf(useStore((s) => s.messages));
   const { restoreRec } = useStore();
   // Not suggested because of a saved rule (rather than declined by hand): changed under Activity, not restored here.
@@ -40,8 +40,8 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor }: {
         <span className="ml-auto text-[14px] normal-case tracking-normal tabular-nums">
           {fix
             ? <span className="text-warn-ink" title="What fixing it saves by month end"><span className="text-[12px] font-normal text-muted">{r.state === "applied" ? "saved " : "saves "}</span>{usd(r.recoverable)}</span>
-            : askFor != null && askFor >= 100 && askFor < r.projected
-              ? <span className="text-ink" title={`This work adds ${usd(r.projected)} by month end; ${usd(r.projected - askFor)} of the budget is still free once the waste is fixed`}><span className="text-[12px] font-normal text-muted">ask </span>{usd100(askFor)}</span>
+            : askFor != null && askFor >= 100 && r.state === "open"
+              ? <span className="text-ink" title={askNote ?? `This work adds ${usd(r.projected)} by month end`}><span className="text-[12px] font-normal text-muted">ask </span>{usd(askFor)}</span>
               : <span className="text-ink" title="What this work adds by month end"><span className="text-[12px] font-normal text-muted">adds </span>{usd(r.projected)}</span>}
         </span>
       </div>
@@ -192,7 +192,7 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
         ) : rows.length && !shownRows.length && !briefOpen ? (
           <p className="py-1 text-[14px] text-muted">Nothing left open.</p>
         ) : rows.length ? (
-          shownRows.map((r, i) => <RecCard key={r.driver.id} r={r} ask={r.driver.groupId === "pe" ? newWorkAsk(s.demo) : null} live={live} draftWaiting={draftFor(r)} onDecline={onDecline} id={id && i === 0 && !briefOpen ? "first-rec" : undefined} />)
+          shownRows.map((r, i) => <RecCard key={r.driver.id} r={r} ask={r.driver.groupId === "pe" && s.demo.scenarioId === "C" ? budgetAsk(s.demo) : null} askNote={budgetAskNote(s.demo)} live={live} draftWaiting={draftFor(r)} onDecline={onDecline} id={id && i === 0 && !briefOpen ? "first-rec" : undefined} />)
         ) : (
           <div className="w-full rounded-xl border border-emerald-100 bg-emerald-50/40 px-3.5 py-2.5 text-[14px]">
             <Check size={14} className="-mt-0.5 mr-1.5 inline-block text-ok-ink" /><span className="font-medium">Nothing to do. {s.group === "all" ? "Every team" : GROUPS[s.group].name} is pacing to plan.</span>{" "}

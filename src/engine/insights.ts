@@ -142,8 +142,8 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
   if (s.scenarioId === "C" && k.fixableWaste > 0) {
     // Their team's figures, not all teams': other teams' unused budget doesn't pay for them. The line names who it is
     // about, so it needs no team prefix in the all-teams view.
-    const rest = newWorkAsk(s) ?? 0;
-    return rest >= 100 ? `Fix ${usd(k.fixableWaste)} of waste, then ask for ${usd100(rest)}.` : lead(`Fix ${usd(k.fixableWaste)} of waste.`);
+    const ask = budgetAsk(s);
+    return ask >= 100 ? `Fix ${usd(k.fixableWaste)} of waste, then ask for ${usd(ask)}.` : lead(`Fix ${usd(k.fixableWaste)} of waste.`);
   }
 
   if (s.scenarioId === "A") {
@@ -333,8 +333,36 @@ function fundLine(s: DemoState): string {
     return `${usd100(over)} over budget from ${who} and a planned ${usd(soc2.forward)} SOC 2 sprint starting tomorrow. Approve the sprint, then ask the budget owner for the rest.`;
   const waiting = kpis(s, "pe").waitingOnOwner;
   if (waiting > 0 && over > waiting)
-    return `${usd100(over)} over budget: ${usd100(over - waiting)} from ${who} and ${usd(waiting)} until the dev tools team ships their fix. Ask the budget owner for the ${usd100(over - waiting)}.`;
-  return `${usd100(over)} over budget from ${who}. Ask the budget owner for the ${usd100(over)}.`;
+    return `${usd100(over)} over budget: ${usd100(over - waiting)} from ${who} and ${usd(waiting)} until the dev tools team ships their fix. Ask the budget owner for ${usd(budgetAsk(s))}.`;
+  return `${usd100(over)} over budget from ${who}. Ask the budget owner for ${usd(budgetAsk(s))}.`;
+}
+
+/** What the budget owner brief will ask for once the admin applies the fixes they can apply themselves: the gap that
+ *  is left, rounded up to $500 as the brief rounds it. A fix that waits on its owner (the cache) is still in the gap,
+ *  so before it ships the ask is more than the new work alone. Platform Engineering's own figures. */
+export function budgetAsk(s: DemoState): number {
+  const pf = forecast(s, "pe");
+  const own = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id) && !ownerOf(e.driver.id));
+  const gap = pf.p50 - pf.pool - own.reduce((a, e) => a + recoveryOf(e.driver), 0);
+  return gap > 0 ? Math.ceil(gap / 500) * 500 : 0;
+}
+
+/** What makes up the ask, in one sentence: the new work, what waits on an owner, rounded up. */
+export function budgetAskNote(s: DemoState): string | null {
+  const ask = budgetAsk(s);
+  if (ask < 100) return null;
+  const work = Math.max(0, newWorkAsk(s) ?? 0);
+  const pf = forecast(s, "pe");
+  const owners = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !isDeclined(s, e.driver.id) && ownerOf(e.driver.id));
+  const waits = owners.reduce((a, e) => a + recoveryOf(e.driver), 0);
+  if (pf.p50 <= pf.pool) return null;
+  const parts = [work >= 100 && `${usd100(work)} of new work`, waits > 0 && `${usd(waits)} until the dev tools team ships the cache fix`].filter(Boolean);
+  return parts.length ? `${usd(ask)} covers ${parts.join(" and ")}, rounded up.` : null;
+}
+
+/** The line under the headline, when the headline names the ask: what the ask is made of, so it adds up. */
+export function headlineNote(s: DemoState, sel: GroupSelection = "all"): string | null {
+  return s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAsk(s) >= 100 ? budgetAskNote(s) : null;
 }
 
 /** What to ask for the new engineers' work: what is still over budget once all waste is fixed (scenario C only). */
