@@ -5,14 +5,14 @@ specific correction, the example is in brackets.
 
 ## 1. Look and behave like Claude.ai
 
-- **Chat first, not a dashboard.** The conversation is the main surface. Views (forecast, recommendations, drafts) appear inside it as artifacts. This is a demo for Anthropic, not an enterprise suite.
+- **Pin only what is always needed; the chat keeps the room.** The conversation is the main surface. Pin only information the user needs at every step (here: forecast, budget and the chart, always live, so every change shows its effect in place). Everything else (recommendations, drafts, receipts) appears in Claude's messages. Pinned content shrinks once the chat starts, so each step still fits with its next action visible. This is a demo for Anthropic, not an enterprise suite.
 - **Copy Claude.ai's conventions, don't invent new ones.** These include:
   - type sizes, spacing and colors;
   - suggestion chips in one row under the message box, with the model selector at its right as plain text ("Haiku + Sonnet  Auto"); its menu shows the current model, then More models and a one-line note;
   - the left nav layout;
   - the collapsible sidebar: open by default, collapse on the icon, peek on hover, pin on the logo. On a phone, no rail: a top bar with a menu button that slides the full sidebar over the page.
 - **Check against the real thing.** When unsure, open Claude.ai and compare side by side. [Fonts were smaller and padding wider than Claude's.]
-- **Older copies of a view fold to one line,** like Claude artifacts. Clicking expands them. The newest copy is the live one.
+- **Only the newest message carries live controls.** Older messages keep their text; nothing pinned is copied into the chat.
 
 ## 2. Keep work where the eye is
 
@@ -44,7 +44,7 @@ specific correction, the example is in brackets.
 
 ## 3. Show less by default
 
-- **The chart can be hidden; the figures can't.** Show/Hide chart is remembered for new copies. Until the reader chooses, the opening chart hides once the conversation starts; later copies show theirs. The chart has no legend. The default view has no cause dots: hovering a recommendation card marks the day its cause started ("helper tasks move to Opus · day 17"). The advanced view keeps the dots; a dot's label shows when that dot is hovered or tapped (a tap on a dot never asks about the day), and for a few seconds on the causes a change just fixed. The end labels always show. Don't repeat what the chart shows. ["Day 18 of 30" and the walkthrough line "Claude drafts the change…" were removed.] Card headers have no decorative icons.
+- **The chart can be hidden; the figures can't.** After the first view the chart is sized by window height (none under 700px, otherwise about a sixth of the window); the reader's Show/Hide choice wins and is remembered. The chart has no legend. The default view has no cause dots: hovering a recommendation card marks the day its cause started ("helper tasks move to Opus · day 17"). The advanced view keeps the dots; a dot's label shows when that dot is hovered or tapped (a tap on a dot never asks about the day), and for a few seconds on the causes a change just fixed. The end labels always show. Don't repeat what the chart shows. ["Day 18 of 30" and the walkthrough line "Claude drafts the change…" were removed.] Card headers have no decorative icons.
 - **Progressive disclosure.** Lead with one sentence or one summary line and open the detail on request. [The daily bars sit behind a one-line summary.]
 - **The default view shows the core idea only.** Workstreams, Health and budget moves live in the advanced view.
 - **Never mention something the current view doesn't have.** [A workstream or "SOC 2 sprint" string in the default view.]
@@ -60,6 +60,7 @@ specific correction, the example is in brackets.
   - "None of these measures needs to know what any single piece of work is worth."
 - **Short beats complete.** If text explains how something works, it is usually bloat: delete it or move it behind a "?" or a defined term. [A paragraph explaining bar heights under the chart.]
 - **No disclaimers** about synthetic data or demo status in the main UI.
+- **A label that would wrap on a phone gets a shorter phone version,** so figures in a row line up. ["Waiting on dev tools team" is "Waiting on fix" under 640px.]
 - **Buttons use short, fixed labels** ("Fix it", "Apply the changes"), never variable text.
 - **Don't promise what can't hold.** [Nothing can guarantee "no work is disrupted".] Soften charged words. ["avoid surveillance" became "address user concerns".]
 - **Use one term per idea,** and the same term in the app, the docs and the write-up. ["Slowed" means lighter model defaults first.]
@@ -80,7 +81,7 @@ specific correction, the example is in brackets.
 
 ## 6. Guide the user every step
 
-- **The first call to action is obvious on arrival.** The headline says what needs doing and the button under it does it.
+- **The first call to action is obvious on arrival.** The headline says what needs doing and the button under it does it. After the first action both fold away; the pinned figures and the cards carry the same information.
 - **The next step is always clear.** The first suggestion chip is the next step, and every chip fits the current state.
 - **Declining is one click and gets out of the way.** The card leaves the row (cards keep their order otherwise) and waits behind "N declined". One line under the cards offers Undo and an optional reason; a lasting reason becomes a rule; the line clears after a few seconds or on the next action. Declines left without a reason get one question in the month's recap. Nothing is posted to the chat. [A forced reason and a declined card left in the row got in the way.]
 - **Close the loop.** When nothing is left open, say what the work came to (a recap with a copy to share), say what is still true ("over budget until the owner ships the fix"), and point forward. Never say "done" while something the user should know about is still pending.
@@ -102,7 +103,8 @@ specific correction, the example is in brackets.
 - **Check every UI change in the browser before reporting it done:**
   - every button and chip, at each step of the main flows;
   - phone (390px) and tablet (768px) widths too, in a same-page iframe (don't resize the user's window): no sideways scroll, Send on screen;
-  - with Offline replay, in a new tab.
+  - with Offline replay, in a new tab;
+  - smoothness measured by how far messages on screen move, not by scroll position (a card folding above the screen moves the scroll to keep everything still).
 - **Work locally until "push it".** Don't bloat the version count or the README.
 - **When feedback is about one string or one screen, fix the same pattern everywhere.**
 - **Don't argue a layout the user has decided.** Explain trade-offs once, then build what was asked.
