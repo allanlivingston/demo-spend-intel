@@ -1,0 +1,123 @@
+"use client";
+// The month, pinned above the conversation: always the live figures, so every change made in the chat shows its effect
+// here at once (the forecast rolls, the line glides). The chart and the Users/Agents tables open below the figures;
+// the recommendations and drafts live in the conversation, where the admin acts on them.
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { breakdown, forecast, GROUPS, kpis, ownerOf } from "@/engine";
+import { useStore } from "@/state/store";
+import { Activity, Agents, Users, Workstreams } from "./Details";
+import { HealthPanel } from "./HealthPanel";
+import { PacingChart } from "./PacingChart";
+import { cx, usd } from "./ui";
+import { markUsed } from "./NewDot";
+import { useJustNow, useRoll } from "./motion";
+import { ask, busyOf } from "./chatShared";
+import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ForecastView";
+
+function Figure({ label, value, tone, learn }: { label: string; value: string; tone?: string; learn?: Learn }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[12px] uppercase tracking-wide text-muted">{learn ? <LearnMore learn={learn}>{label}</LearnMore> : label}</div>
+      <div className={cx("text-[20px] font-semibold leading-7 tabular-nums sm:text-[24px] sm:leading-8", tone)}>{value}</div>
+    </div>
+  );
+}
+
+/** How tall the screen is, for sizing the dashboard once the conversation starts: "short" has no room for the chart,
+ *  "mid" gets a shorter one, "tall" keeps it. Short is under a small laptop's window (about 700px); tall is 900px and up. */
+type Room = "short" | "mid" | "tall";
+const roomFor = (h: number): Room => (h < 700 ? "short" : h < 900 ? "mid" : "tall");
+function useRoom(): Room {
+  const [room, setRoom] = useState<Room>(() => (typeof window === "undefined" ? "tall" : roomFor(window.innerHeight)));
+  useEffect(() => {
+    const on = () => setRoom(roomFor(window.innerHeight));
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return room;
+}
+
+export function Dashboard() {
+  const { demo, group } = useStore();
+  const [tab0, setTab] = useState<ForecastTab>("chart");
+  // The chart can be hidden; the figures can't. On arrival it shows in full. Once the conversation starts, the
+  // dashboard gives the conversation room by screen height: a short screen hides the chart, a mid one shortens it, a
+  // tall one keeps it. The reader's own show/hide choice wins and is remembered.
+  const chartPref = useStore((st) => st.chartHidden);
+  const setChartHidden = useStore((st) => st.setChartHidden);
+  const started = useStore((st) => st.messages.length > 0);
+  const room = useRoom();
+  const chartHidden = chartPref ?? (started && room === "short");
+  const chartH = !started || room === "tall" ? 260 : 150;
+  const advanced = useStore((st) => st.advanced);
+  const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => advanced || t === "chart" || t === "users" || t === "agents");
+  const tab = tabs.includes(tab0) ? tab0 : "chart";
+  // A tab other than the chart is opened on purpose, so it shows; the chart follows the show/hide choice.
+  const open = tab !== "chart" || !chartHidden;
+  const auditCount = useStore((st) => st.audit.length);
+  const busy = busyOf(useStore((st) => st.messages));
+  const f = forecast(demo, group);
+  // A change the user just made: the forecast rolls from where it was heading, in step with the chart's line.
+  const ghost = useStore((st) => st.ghost);
+  const justNow = useJustNow();
+  const lands = useRoll(f.p50, justNow && ghost ? ghost.at(-1)?.p50 ?? null : null, 600, 250);
+  const k = kpis(demo, group);
+  const rows = breakdown(demo, group).rows;
+  const fixLines = (state: string) => rows.filter((r) => r.side === "fix" && r.state === state).sort((a, b) => b.recoverable - a.recoverable).map((r) => ({ label: r.driver.plain ?? r.driver.label, value: usd(r.recoverable) }));
+  const sentTo = rows.filter((r) => r.state === "sent").map((r) => ownerOf(r.driver.id)).find(Boolean);
+  const third: { label: string; value: string; tone: string; learn: Learn } =
+    k.fixableWaste > 0 ? { label: group === "all" ? "Fixable waste, all teams" : "Fixable waste", value: usd(k.fixableWaste), tone: "text-warn-ink", learn: { lines: fixLines("open"), note: "Spend that produced no completed work by month end. Fixing it loses nothing.", q: "Where does the fixable waste come from?" } }
+    : k.waitingOnOwner > 0 ? { label: `Waiting on ${sentTo?.name.toLowerCase() ?? "owner"}`, value: usd(k.waitingOnOwner), tone: "text-neutral-600", learn: { lines: fixLines("sent"), note: `Sent to ${sentTo?.short ?? "its owner"}. The forecast drops once they ship it.`, q: "What waits on the dev tools team?" } }
+    : k.throttledValue > 0 ? { label: "Work at risk", value: usd(k.throttledValue), tone: "text-bad", learn: { lines: [], note: "Work producing results that would be slowed or held if nothing changes. Funding it removes the risk.", q: "What work is at risk, and for whom?" } }
+    : f.p50 > f.pool ? { label: "Over budget", value: usd(f.p50 - f.pool), tone: "text-bad", learn: { lines: [], note: `Forecast ${usd(f.p50)} against a ${usd(f.pool)} budget.`, q: "Why are we over budget?" } }
+    : { label: "Under budget", value: usd(f.pool - f.p50), tone: "text-ok-ink", learn: { lines: [], note: `Forecast ${usd(f.p50)}, under its ${usd(f.pool)} budget.`, q: "Summarize spend" } };
+  const pick = (t: ForecastTab) => {
+    if (t === "chart" && tab === "chart") { setChartHidden(!chartHidden); return; }
+    setTab(t);
+    if (t === "chart" && chartHidden) setChartHidden(false);
+    if (t === "users") markUsed("tab-users");
+    if (t === "agents") markUsed("tab-agents");
+  };
+  return (
+    <section id="forecast" aria-label={`${group === "all" ? "All teams" : GROUPS[group].name} this month`}
+      className="relative z-10 shrink-0 border-b border-black/[0.08] bg-canvas">
+      <div className="mx-auto w-full max-w-[816px] px-4 sm:px-6 2xl:max-w-[1008px]">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3 sm:pt-4">
+          <div className="flex min-w-0 gap-x-4 sm:gap-x-10">
+            <Figure label="Forecast" value={usd(lands === f.p50 ? f.p50 : Math.round(lands / 100) * 100)} tone={lands > f.pool ? "text-bad" : undefined} />
+            <Figure label="Budget" value={usd(f.pool)} />
+            <Figure label={third.label} value={third.value} tone={third.tone} learn={third.learn} />
+          </div>
+          <TeamSwitch s={{ demo, group }} />
+        </div>
+        <div role="tablist" aria-label="Forecast views" className="mt-2 flex gap-4 overflow-x-auto text-[14px] [scrollbar-width:none]">
+          {tabs.map((t) => (
+            <button key={t} type="button" role="tab" aria-selected={tab === t && open} onClick={() => pick(t)}
+              className={cx("-mb-px inline-flex items-center gap-1 whitespace-nowrap border-b-2 py-1.5", tab === t && open ? "border-accent font-medium" : "border-transparent text-muted hover:text-ink")}>
+              {t === "chart" ? "Chart" : TAB_LABEL[t]}{t === "activity" && auditCount > 0 ? ` (${auditCount})` : ""}
+            </button>
+          ))}
+          {open && (
+            <button type="button" onClick={() => (tab === "chart" ? setChartHidden(true) : setTab("chart"))} aria-label="Close"
+              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
+              Hide<ChevronDown size={14} className="rotate-180" />
+            </button>
+          )}
+        </div>
+      </div>
+      {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
+          On a phone there isn't room to push the conversation down, so it opens over it instead. */}
+      {open && (
+        <div className="mx-auto max-h-[42vh] w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:absolute max-sm:inset-x-0 max-sm:top-full max-sm:max-h-[60vh] max-sm:border-b max-sm:bg-canvas max-sm:shadow-lg sm:px-4 2xl:max-w-[1008px]">
+          {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} />}
+          {tab === "workstreams" && <Workstreams onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
+          {tab === "users" && <Users onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
+          {tab === "agents" && <Agents onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
+          {tab === "health" && <HealthPanel onAsk={(q, c) => ask(q, [c])} busy={busy} />}
+          {tab === "activity" && <Activity />}
+        </div>
+      )}
+    </section>
+  );
+}

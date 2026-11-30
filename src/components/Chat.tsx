@@ -4,11 +4,11 @@
 // newest copy of each is live, older copies render from the state they were posted with, so they match their text.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { headline } from "@/engine";
+import { breakdown, headline } from "@/engine";
 import { dropEarlyRun, keepEarlyRun, runKey, startEarlyRun, startAgentRun } from "@/state/agentClient";
 import { chipsFor, stepOpen, type ChipSpec } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
-import { useStore, type ChatMessage, type Snapshot, type ViewKind } from "@/state/store";
+import { useStore, type ChatMessage } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { anythingDone, recapOf, shouldRecap } from "@/state/recap";
 import { AgentRunCard } from "./AgentRunCard";
@@ -17,7 +17,8 @@ import { RuleSuggestion, WhyAsk } from "./Rules";
 import { glide, glideTo } from "./glide";
 import { SmoothHeight, useJustNow } from "./motion";
 import { ask, busyOf, typed } from "./chatShared";
-import { ForecastView } from "./ForecastView";
+import { Dashboard } from "./Dashboard";
+import { Recs } from "./Recs";
 import { Headline, Draft, RecapCard } from "./Drafts";
 import { Composer } from "./Composer";
 
@@ -27,8 +28,18 @@ import { Composer } from "./Composer";
 const EARLY_RUN_DELAY_MS = 2_000;
 
 
-function View({ snap, live, id }: { kind?: ViewKind; snap: Snapshot; live: boolean; id?: string }) {
-  return <ForecastView snap={snap} live={live} id={id} />;
+/** The recommendations, as a card in Claude's message. Only the newest copy is live; the figures and chart are in the
+ *  dashboard pinned above the conversation. */
+function RecsCard() {
+  const { demo, group } = useStore();
+  // Nothing left to decide: the recap says what the month came to, so a one-line "All done" box would only repeat it.
+  const anyOpen = breakdown(demo, group).rows.some((r) => r.state === "open") || !!nextAction(demo, group).cta;
+  if (!anyOpen) return null;
+  return (
+    <div className="overflow-hidden rounded-xl border border-black/10 bg-white [&>div]:border-t-0">
+      <Recs s={{ demo, group }} live id="actions" />
+    </div>
+  );
 }
 
 // ---------- Conversation ----------
@@ -42,6 +53,8 @@ function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; live
   if (m.role === "user")
     return <div className="ml-auto w-fit max-w-[75%] rounded-xl bg-black/5 px-4 py-3 text-[16px] leading-[23px]">{m.text}</div>;
   if (m.view) {
+    // The new figures are in the dashboard above; the message says what changed, and the newest one carries the
+    // recommendations so the next step is where the eye is. Earlier copies keep only their text.
     const live = liveIds.has(m.id);
     return (
       <div className="space-y-3">
@@ -50,7 +63,7 @@ function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; live
             <p className="font-serif text-[17px] leading-[26px]">{m.text}</p>
           </div>
         )}
-        <View snap={m.snap!} live={live} />
+        {live && <SmoothHeight enter><RecsCard /></SmoothHeight>}
       </div>
     );
   }
@@ -118,23 +131,6 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   const liveIds = new Set(lastView ? [lastView] : []);
   const briefingLive = !lastView;
 
-  // Track whether the live copies are on screen (the floating composer covers the bottom 140px).
-  const [vis, setVis] = useState({ forecast: true });
-  const liveKey = lastView ?? "briefing";
-  useEffect(() => {
-    const root = scroller.current;
-    if (!root) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => {
-        const k = (e.target as HTMLElement).dataset.view as ViewKind;
-        setVis((v) => ({ ...v, [k]: e.isIntersecting }));
-      }),
-      { root, threshold: 0, rootMargin: "0px 0px -200px 0px" },
-    );
-    document.querySelectorAll<HTMLElement>("[data-live-view]").forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [liveKey]);
-
   // Whether the waiting draft's own Apply/Review and Decline buttons are on screen; if so, the chips don't repeat them.
   const [draftVisible, setDraftVisible] = useState(false);
   const draftKey = messages.filter((m) => m.artifactStatus === "proposed").map((m) => m.id).join(",");
@@ -148,7 +144,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     return () => io.disconnect();
   }, [draftKey]);
 
-  const chips = chipsFor({ demo, group, messages, auditCount: audit.length, forecastVisible: vis.forecast, draftActionsVisible: draftVisible });
+  const chips = chipsFor({ demo, group, messages, auditCount: audit.length, forecastVisible: true, draftActionsVisible: draftVisible });
 
   // Start the likely next step early, while the admin reads (see agentClient): only when it is a draft, the tour is
   // closed, nothing else is running and nothing has changed for a moment. Anything else stops it.
@@ -336,6 +332,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      <Dashboard />
       {/* The browser's scroll anchoring is off: it locks onto a message below a folding card and pushes everything above
           down. Folds glide (SmoothHeight) and scrolls glide (glide.ts), so nothing needs it. */}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
@@ -346,7 +343,11 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
             <SmoothHeight>
             {/* Once the chat starts, this is how things stood then; the newest forecast below is the live one. */}
             {/* Always live: it updates after a fix and follows the team picked. Earlier figures stay in the chat history. */}
-            <Headline key={group} text={headline(demo, group)} />
+            {/* Claude's opening line: live until the conversation starts, then as it was then (the dashboard above
+                has the live figures), so the history reads in order. */}
+            {messages.length
+              ? <Headline key="start" text={headline(chatStart.demo, chatStart.group)} />
+              : <Headline key={group} text={headline(demo, group)} />}
             {!messages.length && chips.find((c) => c.primary)?.action.type === "run" && (
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)}
@@ -356,9 +357,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
               </div>
             )}
             </SmoothHeight>
-            <div data-live-view={briefingLive ? "" : undefined} data-view="forecast">
-              <View key={epoch} snap={chatStart} live={briefingLive} id="forecast" />
-            </div>
+            {/* Claude's opening: the headline and the recommendations. Once a newer message carries them, this keeps
+                just the headline. */}
+            {briefingLive && <RecsCard key={epoch} />}
           </div>
           {/* One flat list: a message never changes parent, so posting a question doesn't rebuild the messages above it
               (that made the browser re-anchor the scroll and jump). */}

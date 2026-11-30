@@ -31,7 +31,8 @@ function evenTicks(top: number) {
   return Array.from({ length: Math.floor(top / step) + 1 }, (_, k) => k * step);
 }
 
-export function PacingChart({ onDay, snap }: { onDay?: (question: string, context: string) => void; snap?: Snapshot }) {
+/** height: the plot's height in px (260 by default; the pinned dashboard passes less on mid-height screens). */
+export function PacingChart({ onDay, snap, height = 260 }: { onDay?: (question: string, context: string) => void; snap?: Snapshot; height?: number }) {
   const store = useStore();
   const phone = useMedia(PHONE);
   const { advanced, dailyOpen, setDailyOpen } = store;
@@ -173,7 +174,7 @@ export function PacingChart({ onDay, snap }: { onDay?: (question: string, contex
           <span className={f.p50 - f.pool >= 100 ? "text-bad" : f.pool - f.p50 >= 100 ? "text-ok-ink" : "text-muted"}> · {Math.abs(f.p50 - f.pool) < 100 ? "on budget" : f.p50 > f.pool ? `${usd100(f.p50 - f.pool)} over` : `${usd100(f.pool - f.p50)} under`}</span>
         </div>
       )}
-      <div id={onDay ? "forecast-chart" : undefined} className="h-[260px] px-1 pt-2">
+      <div id={onDay ? "forecast-chart" : undefined} className="px-1 pt-2" style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={data}
