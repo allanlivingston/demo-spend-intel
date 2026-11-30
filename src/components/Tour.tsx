@@ -16,7 +16,8 @@ const STEPS: Step[] = [
     body: "Spending limits per person stop your busiest engineers, while an AI agent stuck in a loop keeps spending. This app finds that waste, helps you fund the work that's paying off, and slows spending a little instead of locking anyone out.",
   },
   {
-    target: "headline",
+    target: "start-here",
+    fallback: "headline",
     title: "Start here",
     body: "The headline says what needs doing. Press the button under it and Claude drafts the change. Nothing changes until you approve it.",
   },

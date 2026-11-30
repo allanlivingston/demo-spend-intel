@@ -92,7 +92,9 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     else if (repeat && art.kind === "rebalance_plan" && art.allowed) main.push({ text: "Move the budget", primary: true, action: { type: "approve", artifactId: art.id } });
     // The question is about the draft on screen, so it travels with it.
     const c = [`Draft waiting: ${draft.artifact!.kind}`, JSON.stringify(draft.artifact).slice(0, 1_000)];
-    main.push(ask("Why these changes?", c), ask("What's the risk if I approve it?", c));
+    // A brief goes to the budget owner, so its questions are about the amount and their answer, not about changes.
+    if (art.kind === "cfo_brief") main.push(ask("Why this amount?", c), ask("What if the budget owner says no?", c));
+    else main.push(ask("Why these changes?", c), ask("What's the risk if I approve it?", c));
     if (repeat) main.push({ text: "Decline it", action: { type: "decline", artifactId: draft.artifact!.id } });
     if (draft.artifact!.kind === "policy_diff" && draft.artifact!.rows.length > 1) main.push(ask("What if I only approve part of it?", c));
   } else if (!next.cta) {

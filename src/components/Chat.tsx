@@ -130,7 +130,7 @@ function ActivitySheet({ onClose }: { onClose: () => void }) {
 // ---------- Page ----------
 
 export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boolean; setActivityOpen: (v: boolean) => void }) {
-  const { messages, chatStart, demo, group, audit, postView, epoch, currentChatId } = useStore();
+  const { messages, demo, group, audit, postView, epoch, currentChatId } = useStore();
   const shown = messages.filter((m) => !m.runOf && !m.dismissed); // A retried run's failed card goes away.
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -348,13 +348,15 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {/* First view: what needs doing, and the button that does it, at the very top. After the first action this folds
-          away (its height glides) and the headline becomes the opening line of the conversation, under the dashboard. */}
+          away (its height glides); from then on the dashboard and Claude's cards carry the same information. */}
       <SmoothHeight className="shrink-0">
         {!messages.length && (
           <div className="mx-auto w-full max-w-[816px] px-4 pb-1 pt-6 sm:px-6 sm:pt-8 2xl:max-w-[1008px]">
             {/* Switching teams changes the headline's length and whether there is a button: the height glides instead
                 of jumping, and the new headline fades in. */}
             <SmoothHeight>
+              {/* The tour's "Start here" rings the headline and its button together, so its card sits below both. */}
+              <div id="start-here">
               <Headline key={group} text={headline(demo, group)} />
               {chips.find((c) => c.primary)?.action.type === "run" && (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -364,6 +366,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
                   </button>
                 </div>
               )}
+              </div>
             </SmoothHeight>
           </div>
         )}
@@ -373,14 +376,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
           down. Folds glide (SmoothHeight) and scrolls glide (glide.ts), so nothing needs it. */}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
         <div ref={floorRef} className="mx-auto w-full max-w-[816px] 2xl:max-w-[1008px] space-y-7 px-4 pb-56 pt-6 sm:px-6 sm:pt-8">
-          <div className="space-y-4">
-            {/* Claude's opening line, as things stood when the conversation started (the dashboard above has the live
-                figures), so the history reads in order. Before then it is at the top of the page. */}
-            {messages.length > 0 && <Headline key="start" text={headline(chatStart.demo, chatStart.group)} />}
-            {/* Claude's opening: the headline and the recommendations. Once a newer message carries them, this keeps
-                just the headline. */}
-            <LiveRecs key={epoch} live={briefingLive} />
-          </div>
+          {/* Claude's opening recommendations, until a newer message carries them. The headline isn't repeated here: it
+              folds away after the first action, and the cards and the dashboard say the same. */}
+          <LiveRecs key={epoch} live={briefingLive} />
           {/* One flat list: a message never changes parent, so posting a question doesn't rebuild the messages above it
               (that made the browser re-anchor the scroll and jump). */}
           {shown.map((m) => (

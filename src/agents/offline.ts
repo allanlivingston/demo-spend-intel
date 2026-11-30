@@ -52,7 +52,7 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
   return `${d.plain ?? d.label} adds ${usd(d.forward)} by month end, and it is producing work: ${d.evidence.slice(0, 2).join(", ")}. ${c.level} confidence: ${c.reason}`;
 }
 
-const DRAFT_Q = /why these changes|risk if i approve|only approve part/;
+const DRAFT_Q = /why these changes|why this amount|risk if i approve|budget owner says no|only approve part/;
 
 /** A live summary of a draft, used when a recorded run's wording no longer matches the numbers. */
 /**
@@ -106,7 +106,7 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
     return `The ${o.driverLabel.replace(/^Planned /, "")} was planned, so approving it counts its ${usd(o.amount)} as expected spend rather than a problem to fix. Check the suggested reason and source, then approve.`;
   }
   const b = draftCfoBrief(s, g);
-  if (/risk/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays over budget and the new engineers' runs stay slowed for the rest of the month.`;
+  if (/risk|says no/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays over budget and the new engineers' runs stay slowed for the rest of the month.`;
   return `${s.rebalanceApplied ? "After moving budget and the approvals" : s.overrides.length ? "After the approvals" : "As things stand"}, ${GROUPS[g].name} is still forecast at ${usd100(b.p50)}. The brief asks for ${usd(b.requested)} more, taking the budget to ${usd(b.newBudget)}. ${b.covers}`;
 }
 

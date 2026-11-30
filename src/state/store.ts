@@ -366,9 +366,7 @@ export const useStore = create<Store>()(
           releaseHeld();
           const msgSeq = get().msgSeq + 1;
           const id = `m${msgSeq}`;
-          // The conversation starts from what was on screen at its first message (the team picked by then included).
-          const start = get().messages.length ? {} : { chatStart: { demo: get().demo, group: get().group } };
-          set({ msgSeq, ...start, messages: [...get().messages, { ...m, id }], unseen: get().unseen || (!m.anchor && !get().drawerOpen) });
+          set({ msgSeq, messages: [...get().messages, { ...m, id }], unseen: get().unseen || (!m.anchor && !get().drawerOpen) });
           return id;
         },
         patchMessage: (id, fn) => set({ messages: get().messages.map((m) => (m.id === id ? fn(m) : m)) }),
