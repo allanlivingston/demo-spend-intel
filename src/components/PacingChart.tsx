@@ -31,8 +31,9 @@ function evenTicks(top: number) {
   return Array.from({ length: Math.floor(top / step) + 1 }, (_, k) => k * step);
 }
 
-/** height: the plot's height in px (260 by default; the pinned dashboard passes less on mid-height screens). */
-export function PacingChart({ onDay, snap, height = 260 }: { onDay?: (question: string, context: string) => void; snap?: Snapshot; height?: number }) {
+/** height: the plot's height in px (260 by default; the pinned dashboard passes less once the chat starts).
+ *  summary: the "slowed" line under the chart (the pinned dashboard drops it when short of room). */
+export function PacingChart({ onDay, snap, height = 260, summary = true }: { onDay?: (question: string, context: string) => void; snap?: Snapshot; height?: number; summary?: boolean }) {
   const store = useStore();
   const phone = useMedia(PHONE);
   const { advanced, dailyOpen, setDailyOpen } = store;
@@ -246,8 +247,8 @@ export function PacingChart({ onDay, snap, height = 260 }: { onDay?: (question: 
         </ResponsiveContainer>
       </div>
       <div className="h-3" />
-      {anyHeld && <DailySummary data={stripDays} pace={pacing(demo, group)} open={!!dailyOpen} onToggle={() => setDailyOpen(!dailyOpen)} />}
-      {anyHeld && dailyOpen && <DailyStrip data={stripDays} />}
+      {anyHeld && summary && <DailySummary data={stripDays} pace={pacing(demo, group)} open={!!dailyOpen} onToggle={() => setDailyOpen(!dailyOpen)} />}
+      {anyHeld && summary && dailyOpen && <DailyStrip data={stripDays} />}
     </div>
   );
 }

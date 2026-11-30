@@ -11,7 +11,7 @@ import { HealthPanel } from "./HealthPanel";
 import { PacingChart } from "./PacingChart";
 import { cx, usd } from "./ui";
 import { markUsed } from "./NewDot";
-import { useJustNow, useRoll } from "./motion";
+import { SmoothHeight, useJustNow, useRoll } from "./motion";
 import { ask, busyOf } from "./chatShared";
 import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ForecastView";
 
@@ -24,19 +24,20 @@ function Figure({ label, value, tone, learn }: { label: string; value: string; t
   );
 }
 
-/** How tall the screen is, for sizing the dashboard once the conversation starts: "short" has no room for the chart,
- *  "mid" gets a shorter one, "tall" keeps it. Short is under a small laptop's window (about 700px); tall is 900px and up. */
-type Room = "short" | "mid" | "tall";
-const roomFor = (h: number): Room => (h < 700 ? "short" : h < 900 ? "mid" : "tall");
-function useRoom(): Room {
-  const [room, setRoom] = useState<Room>(() => (typeof window === "undefined" ? "tall" : roomFor(window.innerHeight)));
+/** The window's height, for sizing the dashboard once the conversation starts. */
+function useWindowHeight(): number {
+  const [h, setH] = useState(() => (typeof window === "undefined" ? 900 : window.innerHeight));
   useEffect(() => {
-    const on = () => setRoom(roomFor(window.innerHeight));
+    const on = () => setH(window.innerHeight);
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
-  return room;
+  return h;
 }
+/** Under this window height there's no room for the chart beside the conversation. */
+const NO_CHART_BELOW = 700;
+/** From this height up, the line about slowed spend fits under the chart too. */
+const SUMMARY_FROM = 1150;
 
 export function Dashboard() {
   const { demo, group } = useStore();
@@ -47,9 +48,12 @@ export function Dashboard() {
   const chartPref = useStore((st) => st.chartHidden);
   const setChartHidden = useStore((st) => st.setChartHidden);
   const started = useStore((st) => st.messages.length > 0);
-  const room = useRoom();
-  const chartHidden = chartPref ?? (started && room === "short");
-  const chartH = !started || room === "tall" ? 260 : 150;
+  // After the first view the whole dashboard stays near a quarter of the window: the chart is about a sixth of it
+  // (120 to 220px), and gone on a short window.
+  const winH = useWindowHeight();
+  const chartHidden = chartPref ?? (started && winH < NO_CHART_BELOW);
+  const chartH = started ? Math.max(120, Math.min(220, Math.round(winH * 0.17))) : 260;
+  const summary = !started || winH >= SUMMARY_FROM;
   const advanced = useStore((st) => st.advanced);
   const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => advanced || t === "chart" || t === "users" || t === "agents");
   const tab = tabs.includes(tab0) ? tab0 : "chart";
@@ -110,12 +114,15 @@ export function Dashboard() {
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
         <div className="mx-auto max-h-[42vh] w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:absolute max-sm:inset-x-0 max-sm:top-full max-sm:max-h-[60vh] max-sm:border-b max-sm:bg-canvas max-sm:shadow-lg sm:px-4 2xl:max-w-[1008px]">
-          {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} />}
+          {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
+          <SmoothHeight>
+          {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}
           {tab === "workstreams" && <Workstreams onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "users" && <Users onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "agents" && <Agents onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "health" && <HealthPanel onAsk={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "activity" && <Activity />}
+          </SmoothHeight>
         </div>
       )}
     </section>

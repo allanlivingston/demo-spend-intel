@@ -26,6 +26,8 @@ import { Composer } from "./Composer";
 
 /** How long the page has to sit still before the likely next step starts early. */
 const EARLY_RUN_DELAY_MS = 2_000;
+/** How far past the newest line a followed answer scrolls, so lines arriving one by one don't each cause a hop. */
+const LEAD = 140;
 
 
 /** The recommendations, as a card in Claude's message. Only the newest copy is live; the figures and chart are in the
@@ -40,6 +42,13 @@ function RecsCard() {
       <Recs s={{ demo, group }} live id="actions" />
     </div>
   );
+}
+
+/** The cards' place in a message: they grow open when they arrive now (not on reload) and fold away when a newer
+ *  message takes them, through SmoothHeight, so a card above the screen folding never moves what is on screen. */
+function LiveRecs({ live }: { live: boolean }) {
+  const justNow = useJustNow();
+  return <SmoothHeight enter={justNow}>{live ? <RecsCard /> : null}</SmoothHeight>;
 }
 
 // ---------- Conversation ----------
@@ -63,7 +72,7 @@ function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; live
             <p className="font-serif text-[17px] leading-[26px]">{m.text}</p>
           </div>
         )}
-        {live && <SmoothHeight enter><RecsCard /></SmoothHeight>}
+        <LiveRecs live={live} />
       </div>
     );
   }
@@ -293,8 +302,10 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       const cut = last.getBoundingClientRect().bottom + 16 - box.bottom + 120; // 120: clear of the message box
       if (cut <= 0) return;
       const ceiling = sc.scrollTop + q.getBoundingClientRect().top - box.top - 24;
-      stop?.();
-      stop = glide(sc, () => Math.min(ceiling, sc.scrollTop + Math.max(0, last.getBoundingClientRect().bottom + 16 - box.bottom + 120)));
+      // Re-aim without stopping first: glide carries the current speed into the new aim, so a card growing open is
+      // followed in one smooth move. (Stopping first reset the speed to zero every frame: a 2px-a-frame crawl.) The aim
+      // leads by LEAD, so short lines arriving one by one are followed in a few moves, not a hop per line.
+      stop = glide(sc, () => Math.min(ceiling, sc.scrollTop + Math.max(0, last.getBoundingClientRect().bottom + 16 - box.bottom + 120 + LEAD)));
     });
     [...list.children].forEach((c) => ro.observe(c));
     return () => { ro.disconnect(); stop?.(); };
@@ -305,10 +316,14 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   useEffect(() => {
     const sc = scroller.current, el = floorRef.current;
     if (!sc || !el) return;
-    const set = () => { el.style.minHeight = `${sc.scrollTop + sc.clientHeight - el.offsetTop}px`; };
+    // offsetTop counts from the column, which also holds the dashboard above the scroller: measure from the scroller.
+    const set = () => { el.style.minHeight = `${sc.scrollTop + sc.clientHeight - (el.offsetTop - sc.offsetTop)}px`; };
     set();
     sc.addEventListener("scroll", set, { passive: true });
-    return () => sc.removeEventListener("scroll", set);
+    // The scroller's height changes too (the dashboard above opens or folds its chart).
+    const ro = new ResizeObserver(set);
+    ro.observe(sc);
+    return () => { sc.removeEventListener("scroll", set); ro.disconnect(); };
   }, []);
   // Room under the newest question so it can sit at the top while the reply is still short: whatever the question and
   // its reply don't fill of (screen - 240px).
@@ -359,7 +374,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
             </SmoothHeight>
             {/* Claude's opening: the headline and the recommendations. Once a newer message carries them, this keeps
                 just the headline. */}
-            {briefingLive && <RecsCard key={epoch} />}
+            <LiveRecs key={epoch} live={briefingLive} />
           </div>
           {/* One flat list: a message never changes parent, so posting a question doesn't rebuild the messages above it
               (that made the browser re-anchor the scroll and jump). */}
