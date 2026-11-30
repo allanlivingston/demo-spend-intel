@@ -9,7 +9,7 @@ import { ArtifactCard } from "./Artifacts";
 import { cx, StatusPill, usd } from "./ui";
 import { useJustNow } from "./motion";
 import { busyOf } from "./chatShared";
-import { Frame } from "./ForecastView";
+import { Frame } from "./ViewParts";
 
 /** The page headline; a new one (another team) fades in, but not on page load. */
 export function Headline({ text }: { text: string }) {

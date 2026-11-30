@@ -1,0 +1,98 @@
+"use client";
+// Parts shared by the dashboard and the drafts in the chat: the card frame, the team switch and the figure breakdowns.
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import { GROUP_IDS, GROUPS, type GroupSelection } from "@/engine";
+import { verdictFor, type Verdict } from "@/state/nextAction";
+import { useStore, type Snapshot } from "@/state/store";
+import { cx } from "./ui";
+import { SmoothHeight } from "./motion";
+import { ask } from "./chatShared";
+
+export function Frame({ title, right, children, id }: { title: React.ReactNode; right?: React.ReactNode; children: React.ReactNode; id?: string }) {
+  // A draft's height glides when it settles, so the page never jumps.
+  return (
+    <SmoothHeight>
+    <section id={id} className="overflow-hidden rounded-xl border border-black/10 bg-white">
+      {/* From tablet width up, the title and the right side share one line, and a long title truncates rather than
+          wrapping. Below that the right side gets its own line, so the team tabs never squeeze the title to nothing. */}
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-neutral-100 px-4 py-2.5 md:flex-nowrap">
+        <h2 className="min-w-0 whitespace-nowrap text-[15px] font-semibold md:truncate">{title}</h2>
+        <div className="ml-auto flex min-w-0 max-w-full shrink-0 items-center gap-2">{right}</div>
+      </header>
+      <div>{children}</div>
+    </section>
+    </SmoothHeight>
+  );
+}
+
+export const DOT: Record<Verdict, string> = { fix: "bg-warn", fund: "bg-bad", waiting: "bg-neutral-400", "on-pace": "bg-ok", funded: "bg-ok" };
+
+export function TeamSwitch({ s }: { s: Snapshot }) {
+  const setGroup = useStore((st) => st.setGroup);
+  const items: { id: GroupSelection; label: string; dot?: string }[] = [
+    { id: "all", label: "All teams" },
+    ...GROUP_IDS.map((g) => ({ id: g as GroupSelection, label: GROUPS[g].name, dot: DOT[verdictFor(s.demo, g)] })),
+  ];
+  return (
+    <div role="group" aria-label="Team" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-lg bg-neutral-100 p-0.5 [scrollbar-width:none]">
+      {items.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          onClick={() => setGroup(t.id)}
+          aria-pressed={s.group === t.id}
+          className={cx("flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px]", s.group === t.id ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-ink")}
+        >
+          {t.dot && <span className={cx("h-1.5 w-1.5 rounded-full", t.dot)} />}
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export type Learn = { lines: { label: string; value: string }[]; note: string; q: string };
+
+/** The figure's title opens a small breakdown in place; asking Claude is one click further, inside it. */
+export function LearnMore({ learn, children }: { learn: Learn; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const hovered = useRef(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    // Opens on hover too (the dotted underline promises it); one opened by a click stays until a click elsewhere.
+    <div ref={ref} className="relative"
+      onMouseEnter={() => { if (window.matchMedia("(hover: hover)").matches && !open) { hovered.current = true; setOpen(true); } }}
+      onMouseLeave={() => { if (hovered.current) { hovered.current = false; setOpen(false); } }}>
+      <button type="button" onClick={() => { if (hovered.current) { hovered.current = false; return; } setOpen(!open); }} aria-expanded={open} className="inline-flex items-center gap-0.5 uppercase tracking-wide underline decoration-dotted underline-offset-2 hover:text-ink">
+        {children}<ChevronDown size={12} className={cx("transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div role="dialog" className="absolute left-0 top-6 z-30 w-[320px] normal-case tracking-normal rounded-xl border border-neutral-200 bg-white p-3 text-[13px] shadow-lg">
+          {learn.lines.length > 0 && (
+            <ul className="mb-2 space-y-1">
+              {learn.lines.map((l) => (
+                <li key={l.label} className="flex gap-3"><span className="flex-1 text-ink">{l.label}</span><span className="tabular-nums text-ink">{l.value}</span></li>
+              ))}
+            </ul>
+          )}
+          <p className="text-muted">{learn.note}</p>
+          <button type="button" onClick={() => { setOpen(false); ask(learn.q); }} className="mt-2 inline-flex items-center gap-1 font-medium text-accent-ink hover:underline">
+            Ask Claude <ArrowRight size={13} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type ForecastTab = "chart" | "workstreams" | "users" | "agents" | "health" | "activity";
+export const TAB_LABEL: Record<ForecastTab, string> = { chart: "This month", workstreams: "Workstreams", users: "Users", agents: "Agents", health: "Health", activity: "Activity" };

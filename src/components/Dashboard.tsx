@@ -13,7 +13,7 @@ import { cx, usd } from "./ui";
 import { markUsed } from "./NewDot";
 import { SmoothHeight, useJustNow, useRoll } from "./motion";
 import { ask, busyOf } from "./chatShared";
-import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ForecastView";
+import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ViewParts";
 
 function Figure({ label, short, value, tone, learn }: { label: string; short?: string; value: string; tone?: string; learn?: Learn }) {
   // On a phone a long label would wrap and push its figure below the others, so it shortens.

@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { cx } from "./ui";
 
-export type Feature = "chart-day" | "daily-bars" | "tab-users" | "tab-agents" | "situations" | "earlier-copy";
+export type Feature = "chart-day" | "daily-bars" | "tab-users" | "tab-agents" | "situations";
 
 const KEY = "csi-new-seen";
 const load = (): Feature[] => {
