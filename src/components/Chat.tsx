@@ -37,8 +37,10 @@ function RecsCard() {
   const justDeclined = useStore((st) => st.justDeclined);
   // Nothing left to decide: the recap says what the month came to, so a one-line "All done" box would only repeat it.
   // Except while the last decline's Undo line is up: the box stays so Undo works, and the recap waits for it to clear.
-  const anyOpen = breakdown(demo, group).rows.some((r) => r.state === "open") || !!nextAction(demo, group).cta;
-  if (!anyOpen && !justDeclined) return null;
+  // A month that never had anything to fix or fund keeps its "Nothing to do" card, so a healthy month isn't blank.
+  const rows = breakdown(demo, group).rows;
+  const anyOpen = rows.some((r) => r.state === "open") || !!nextAction(demo, group).cta;
+  if (!anyOpen && !justDeclined && rows.length > 0) return null;
   return (
     <div className="overflow-hidden rounded-xl border border-black/10 bg-white [&>div]:border-t-0">
       <Recs s={{ demo, group }} live id="actions" />

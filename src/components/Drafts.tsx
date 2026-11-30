@@ -38,18 +38,24 @@ export function settledLine(a: Artifact): string {
   return "Done";
 }
 
-/** Once approved, a card folds to one line saying what it did; it opens again on click (Undo lives inside). */
-export function Settled({ a, children }: { a: Artifact; children: React.ReactNode }) {
+/** Once approved, a card folds to one line saying what it did; it opens again on click. Applied fixes can be undone
+ *  right on the line. */
+export function Settled({ a, onUndo, children }: { a: Artifact; onUndo?: () => void; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const justNow = useJustNow();
   return (
     <div className={cx("overflow-hidden rounded-xl border border-black/10 bg-white", justNow && "settle-in")}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[14px] hover:bg-neutral-50">
-        <Check size={15} className={cx("shrink-0 text-ok-ink", justNow && "check-draw")} />
-        <span className="flex-1 text-ink">{settledLine(a)}</span>
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] text-muted">{open ? "Hide" : "Show"}<ChevronDown size={13} className={cx("transition-transform", open && "rotate-180")} /></span>
-      </button>
+      <div className="flex items-center hover:bg-neutral-50">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-2 py-2.5 pl-4 pr-2 text-left text-[14px]">
+          <Check size={15} className={cx("shrink-0 text-ok-ink", justNow && "check-draw")} />
+          <span className="flex-1 text-ink">{settledLine(a)}</span>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] text-muted">{open ? "Hide" : "Show"}<ChevronDown size={13} className={cx("transition-transform", open && "rotate-180")} /></span>
+        </button>
+        {onUndo && (
+          <button type="button" onClick={onUndo} className="mr-2 shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-ink hover:bg-neutral-100">Undo</button>
+        )}
+      </div>
       {open && <div className="border-t border-neutral-100 p-2">{children}</div>}
     </div>
   );
@@ -58,6 +64,7 @@ export function Settled({ a, children }: { a: Artifact; children: React.ReactNod
 export function Draft({ x, all }: { x: ChatMessage; all: ChatMessage[] }) {
   const superseded = isSuperseded(x, all);
   const declineDraft = useStore((s) => s.declineDraft);
+  const undoPolicy = useStore((s) => s.undoPolicy);
   const busy = busyOf(all);
   // Every draft is reviewed and approved where it is, in the conversation; nothing opens a separate page.
   const body = <ArtifactCard a={x.artifact!} status={x.artifactStatus} runOf={x.runOf} />;
@@ -81,7 +88,12 @@ export function Draft({ x, all }: { x: ChatMessage; all: ChatMessage[] }) {
       </div>
     );
   if (!superseded && (x.artifactStatus === "applied" || x.artifactStatus === "approved" || x.artifactStatus === "confirmed"))
-    return <Settled a={x.artifact!}>{body}</Settled>;
+    {
+      const a = x.artifact!;
+      // Fixes the admin applied (not ones sent to an owner) undo in one click from the folded line.
+      const undo = a.kind === "policy_diff" && x.artifactStatus === "applied" && a.rows.some((r) => !ownerOf(r.driverId)) ? () => undoPolicy(a.driverIds, a.id) : undefined;
+      return <Settled a={a} onUndo={undo}>{body}</Settled>;
+    }
   if (!superseded) return body;
   return (
     <div>

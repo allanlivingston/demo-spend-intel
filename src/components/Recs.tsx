@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { breakdown, confidenceOf, forecast, GROUPS, headline, newWorkAsk, ruleFor, usd100, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
+import { breakdown, confidenceOf, forecast, GROUPS, newWorkAsk, ruleFor, usd100, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
 import { startAgentRun } from "@/state/agentClient";
 import { runFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
@@ -194,10 +194,9 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
         ) : rows.length ? (
           shownRows.map((r, i) => <RecCard key={r.driver.id} r={r} ask={r.driver.groupId === "pe" ? newWorkAsk(s.demo) : null} live={live} draftWaiting={draftFor(r)} onDecline={onDecline} id={id && i === 0 && !briefOpen ? "first-rec" : undefined} />)
         ) : (
-          <div className={cx(CARD, "w-full items-start justify-center bg-emerald-50/40")}>
-            <div className="text-[12px] font-semibold uppercase tracking-wide text-ok-ink">Nothing to do</div>
-            <div className="mt-1.5 text-[15px] font-medium">{s.group === "all" ? "Every team" : GROUPS[s.group].name} is pacing to plan.</div>
-            <div className="mt-1 text-[13px] text-muted">{headline(s.demo, s.group)} No waste to fix and no growth that needs funding.</div>
+          <div className="w-full rounded-xl border border-emerald-100 bg-emerald-50/40 px-3.5 py-2.5 text-[14px]">
+            <Check size={14} className="-mt-0.5 mr-1.5 inline-block text-ok-ink" /><span className="font-medium">Nothing to do. {s.group === "all" ? "Every team" : GROUPS[s.group].name} is pacing to plan.</span>{" "}
+            <span className="text-muted">Forecast {usd(fc.p50)} of {usd(fc.pool)}. No waste to fix and no growth that needs funding.</span>
           </div>
         )}
       </div>

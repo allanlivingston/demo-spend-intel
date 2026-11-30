@@ -26,8 +26,9 @@ const TEAM_MS = 360;
 const dayTicks = (phone: boolean) => (phone ? { ticks: [1, 5, 10, 15, 20, 25, 30], interval: 0 as const } : { interval: 1 as const });
 
 /** Axis labels at an even step (5k, 10k, 20k, 25k, 50k or 100k), at most six steps, never above the top. */
+const tickStep = (top: number) => [5_000, 10_000, 20_000, 25_000, 50_000, 100_000].find((x) => top / x <= 6) ?? Math.ceil(top / 6 / 100_000) * 100_000;
 function evenTicks(top: number) {
-  const step = [5_000, 10_000, 20_000, 25_000, 50_000, 100_000].find((x) => top / x <= 6) ?? Math.ceil(top / 6 / 100_000) * 100_000;
+  const step = tickStep(top);
   return Array.from({ length: Math.floor(top / step) + 1 }, (_, k) => k * step);
 }
 
@@ -156,7 +157,10 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   const shownLabels = new Set([...flash, ...(pinned ? [pinned] : []), ...(hovered ? [`h-${hovered.id}`] : [])]);
   const dots = [...markers.map((d) => ({ day: d.startDay, value: yAt(d.startDay) })), ...(hovered ? [{ day: hovered.startDay, value: yAt(hovered.startDay) }] : []), ...Object.keys(blockDays).map((d) => ({ day: +d, value: yAt(+d) }))];
   const yMax = Math.max(f.pool, ...f.series.map((p) => p.p90 ?? 0), ...(ghost ?? []).map((p) => p.p90 ?? 0)) * 1.05;
-  const top = Math.ceil(yMax / 5000) * 5000;
+  // The top rounds up to half a tick step, so the budget line never floats above the last labelled tick (a $70,000
+  // budget gets an $80k tick) and keeps clear of the Today label at the top.
+  const half = tickStep(yMax) / 2;
+  const top = Math.ceil(yMax / half) * half;
   // Switching team changes the scale: it glides there instead of snapping (not on page load).
   const shownTop = Math.round(useRoll(top, !snap && justNow ? lastTop : null, 360));
   useEffect(() => { if (!snap) lastTop = top; }, [snap, top]);
@@ -197,7 +201,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
             <YAxis domain={[0, shownTop]} allowDataOverflow ticks={evenTicks(top).filter((t) => t <= shownTop + 1)} tickFormatter={usdK} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={52} />
             {/* No hover box: the axis gives the day and the labels give the events. The cursor line stays to show which day a click asks about. */}
             <Tooltip content={() => null} />
-            <Area dataKey="band" name="Likely range" fill="#D97757" fillOpacity={0.12} stroke="none" isAnimationActive />
+            <Area dataKey="band" name="Likely range" fill={f.p50 > f.pool ? "#D97757" : "#A3A3A3"} fillOpacity={f.p50 > f.pool ? 0.12 : 0.16} stroke="none" isAnimationActive />
             {advanced && <Line dataKey="plan" name="Pacing plan" stroke="#D97757" strokeWidth={1} dot={false} isAnimationActive={false} />}
             {ghost && <Line dataKey="ghost" name="Previous forecast" stroke="#94a3b8" strokeOpacity={0.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />}
             {showSaved && <Area dataKey="savedBand" name="Saved by your changes" fill="#3F8F5A" fillOpacity={0.16 * mix} stroke="none" isAnimationActive={false} />}
@@ -456,8 +460,9 @@ function DailySummary({ data, pace, open, onToggle }: { data: StripDay[]; pace: 
         On the current plan, the app would automatically{" "}
         <Term def="Slowed runs still finish. The heaviest ones move to a cheaper Claude model, or wait a few hours, on the busiest days. Nobody is cut off, and the person sees a note when it happens.">slow</Term>{" "}
         {share100} of runs{when} (cheaper model or a short wait).{" "}
-        <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open} aria-label={open ? "Hide the day-by-day bars" : "Show the day-by-day bars"} className="inline-flex items-center rounded p-0.5 align-middle text-muted hover:bg-neutral-100 hover:text-ink">
-          <ChevronDown size={15} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
+        <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open}
+          className="inline-flex items-center gap-0.5 whitespace-nowrap rounded font-medium text-accent-ink hover:underline">
+          {open ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
         </button>
       </p>
       {open && (
