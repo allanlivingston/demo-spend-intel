@@ -8,7 +8,7 @@ import { breakdown, headline } from "@/engine";
 import { dropEarlyRun, keepEarlyRun, runKey, startEarlyRun, startAgentRun } from "@/state/agentClient";
 import { chipsFor, stepOpen, type ChipSpec } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
-import { useStore, type ChatMessage } from "@/state/store";
+import { begunOf, useStore, type ChatMessage } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { anythingDone, recapOf, shouldRecap } from "@/state/recap";
 import { AgentRunCard } from "./AgentRunCard";
@@ -131,6 +131,8 @@ function ActivitySheet({ onClose }: { onClose: () => void }) {
 
 export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boolean; setActivityOpen: (v: boolean) => void }) {
   const { messages, demo, group, audit, postView, epoch, currentChatId } = useStore();
+  // A message or a decline folds the first view away (a decline posts nothing to the chat).
+  const begun = useStore(begunOf);
   const shown = messages.filter((m) => !m.runOf && !m.dismissed); // A retried run's failed card goes away.
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -350,7 +352,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       {/* First view: what needs doing, and the button that does it, at the very top. After the first action this folds
           away (its height glides); from then on the dashboard and Claude's cards carry the same information. */}
       <SmoothHeight className="shrink-0">
-        {!messages.length && (
+        {!begun && (
           <div className="mx-auto w-full max-w-[816px] px-4 pb-1 pt-6 sm:px-6 sm:pt-8 2xl:max-w-[1008px]">
             {/* Switching teams changes the headline's length and whether there is a button: the height glides instead
                 of jumping, and the new headline fades in. */}

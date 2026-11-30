@@ -118,6 +118,8 @@ interface Store {
   setChartHidden: (hidden: boolean) => void;
   /** Bumped on reset and scenario switch, so views return to their first tab. */
   epoch: number;
+  /** The admin has acted in this chat: a message, or a decline (which posts nothing). The first view folds away. */
+  begun: boolean;
   /** How many Activity entries the admin has seen; the sidebar badge counts the rest. */
   auditSeen: number;
   markAuditSeen: () => void;
@@ -231,6 +233,7 @@ const fresh = (scenario: ScenarioId = "C") => ({
   ghost: null as DayPoint[] | null,
   dailyOpen: false,
   chartHidden: null as boolean | null,
+  begun: false,
   pastChats: [] as PastChat[],
   currentChatId: null as string | null,
 });
@@ -366,7 +369,7 @@ export const useStore = create<Store>()(
           releaseHeld();
           const msgSeq = get().msgSeq + 1;
           const id = `m${msgSeq}`;
-          set({ msgSeq, messages: [...get().messages, { ...m, id }], unseen: get().unseen || (!m.anchor && !get().drawerOpen) });
+          set({ msgSeq, begun: true, messages: [...get().messages, { ...m, id }], unseen: get().unseen || (!m.anchor && !get().drawerOpen) });
           return id;
         },
         patchMessage: (id, fn) => set({ messages: get().messages.map((m) => (m.id === id ? fn(m) : m)) }),
@@ -488,6 +491,7 @@ export const useStore = create<Store>()(
             messages: get().messages.map((m) => (m.artifactStatus === "proposed" && m.runOf && runs.has(m.runOf) ? { ...m, artifactStatus: "declined" as const } : m)),
             // Its Undo line is up: the month stays open until the card clears it.
             justDeclined: driverId,
+            begun: true,
           });
           log({ actor: "Admin", action: "Declined recommendation", detail: driverId });
         },
@@ -614,14 +618,14 @@ export const useStore = create<Store>()(
         // Restart the current scenario from its starting numbers.
         newChat: () => {
           if (!get().messages.length) return;
-          set({ pastChats: saveCurrent(), currentChatId: null, messages: [], review: null, chatStart: { demo: get().demo, group: get().group } });
+          set({ pastChats: saveCurrent(), currentChatId: null, messages: [], begun: false, review: null, chatStart: { demo: get().demo, group: get().group } });
         },
         openPastChat: (id) => {
           if (id === get().currentChatId) return;
           const list = saveCurrent();
           const target = list.find((c) => c.id === id);
           if (!target) return;
-          set({ pastChats: list, currentChatId: id, messages: target.messages, chatStart: target.start ?? get().chatStart, review: null });
+          set({ pastChats: list, currentChatId: id, messages: target.messages, begun: target.messages.length > 0, chatStart: target.start ?? get().chatStart, review: null });
         },
         reset: () => {
           const id = get().demo.scenarioId;
@@ -661,3 +665,6 @@ export const artifactFor = {
   override: (driverId?: string) => draftOverride(useStore.getState().demo, "pe", driverId),
   brief: () => draftCfoBrief(useStore.getState().demo, "pe"),
 };
+
+/** The first view has folded away: the admin sent something or declined a card (older saves have no flag). */
+export const begunOf = (st: { begun?: boolean; messages: ChatMessage[] }) => !!st.begun || st.messages.length > 0;

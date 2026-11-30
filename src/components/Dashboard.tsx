@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { breakdown, forecast, GROUPS, kpis, ownerOf } from "@/engine";
-import { useStore } from "@/state/store";
+import { begunOf, useStore } from "@/state/store";
 import { Activity, Agents, Users, Workstreams } from "./Details";
 import { HealthPanel } from "./HealthPanel";
 import { PacingChart } from "./PacingChart";
@@ -56,7 +56,7 @@ export function Dashboard() {
   // tall one keeps it. The reader's own show/hide choice wins and is remembered.
   const chartPref = useStore((st) => st.chartHidden);
   const setChartHidden = useStore((st) => st.setChartHidden);
-  const started = useStore((st) => st.messages.length > 0);
+  const started = useStore(begunOf);
   // After the first view the whole dashboard stays near a quarter of the window: the chart is about a sixth of it
   // (120 to 220px), and gone on a short window.
   const winH = useWindowHeight();
