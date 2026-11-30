@@ -114,3 +114,11 @@ describe("chips once everything is handled", () => {
     expect(chips.some((c) => c.primary && c.action.type === "run")).toBe(false);
   });
 });
+
+test("the all-teams recap gives each team's own forecast and budget, so the totals add up", () => {
+  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 48_500 } };
+  const r = recapOf(s, "all");
+  expect(r.teams?.map((t) => [t.name, t.budget, t.budgetBefore])).toEqual([["Platform Engineering", 48_500, 40_000], ["FP&A", 18_000, 18_000], ["Marketing", 12_000, 12_000]]);
+  expect(recapText(r)).toContain("By team: Platform Engineering $48,200 of $48,500 (was $40,000); FP&A $16,400 of $18,000; Marketing $9,800 of $12,000.");
+  expect(recapOf(s, "pe").teams).toBeUndefined();
+});

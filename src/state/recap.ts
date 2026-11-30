@@ -1,6 +1,6 @@
 // The month recap: posted once the admin has handled everything open, so the work ends with what it achieved rather
 // than a row of finished cards. Pure: state in, recap out.
-import { breakdown, forecast, GROUPS, initialState, ownerOf, pacing, scenarioOf, TODAY, usd, usd100, type DemoState, type GroupSelection, type Status } from "@/engine";
+import { breakdown, forecast, GROUP_IDS, GROUPS, initialState, ownerOf, pacing, scenarioOf, TODAY, usd, usd100, type DemoState, type GroupSelection, type Status } from "@/engine";
 import type { Verdict } from "./nextAction";
 
 export interface Recap {
@@ -19,6 +19,9 @@ export interface Recap {
   cutOff: number;
   /** New engineers kept at full speed by the extra budget (0 when no budget was added). */
   newcomers: number;
+  /** In the all-teams recap, each team's own figures: budgets are set and approved per team, so the totals alone can
+   *  read as more budget than any team needs. */
+  teams?: { name: string; lands: number; budget: number; budgetBefore: number }[];
 }
 
 export function recapOf(demo: DemoState, group: GroupSelection): Recap {
@@ -39,6 +42,7 @@ export function recapOf(demo: DemoState, group: GroupSelection): Recap {
     rules: demo.rules?.length ?? 0,
     cutOff: pacing(demo, group).blocked,
     newcomers: now.pool > start.pool ? scenarioOf(demo).newMembers.filter((m) => group === "all" || m.groupId === group).length : 0,
+    teams: group === "all" ? GROUP_IDS.map((g) => ({ name: GROUPS[g].name, lands: forecast(demo, g).p50, budget: forecast(demo, g).pool, budgetBefore: forecast(initialState(demo.scenarioId), g).pool })) : undefined,
   };
 }
 
@@ -104,8 +108,12 @@ export function recapText(r: Recap): string {
   for (const w of r.waiting) lines.push(`Waiting on ${w.owner}: ${w.fix} (${usd(w.amount)}).`);
   if (r.declined > 0) lines.push(`Declined: ${r.declined} ${r.declined === 1 ? "recommendation" : "recommendations"}.`);
   if (r.rules > 0) lines.push(`Rules saved: ${r.rules}.`);
+  if (r.teams) lines.push(`By team: ${r.teams.map((t) => `${t.name} ${usd100(t.lands)} of ${usd(t.budget)}${teamChange(t)}`).join("; ")}.`);
   return lines.join("\n");
 }
+
+/** A team's budget change, for the by-team lines: " (was $40,000)", or nothing. */
+export const teamChange = (t: { budget: number; budgetBefore: number }) => (t.budget !== t.budgetBefore ? ` (was ${usd(t.budgetBefore)})` : "");
 
 /** Whether anything was done this month (a fix, a decline, funding). A month that started on pace gets no recap. */
 export function anythingDone(d: DemoState): boolean {

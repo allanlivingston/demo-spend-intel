@@ -357,7 +357,7 @@ export function budgetAskNote(s: DemoState): string | null {
   const waits = owners.reduce((a, e) => a + recoveryOf(e.driver), 0);
   if (pf.p50 <= pf.pool) return null;
   const parts = [work >= 100 && `${usd100(work)} of new work`, waits > 0 && `${usd(waits)} until the dev tools team ships the cache fix`].filter(Boolean);
-  return parts.length ? `${usd(ask)} covers ${parts.join(" and ")}, rounded up.` : null;
+  return parts.length ? `${usd(ask)} covers ${parts.join(" and ")}.` : null;
 }
 
 /** The line under the headline, when the headline names the ask: what the ask is made of, so it adds up. */

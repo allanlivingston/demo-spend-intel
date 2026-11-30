@@ -4,7 +4,7 @@ import { Check, ChevronDown, ClipboardCheck, Copy } from "lucide-react";
 import { driverById, ownerOf, ruleFor, usd100, type Artifact, topicOf } from "@/engine";
 import { isSuperseded } from "@/state/chipRules";
 import { useStore, type ChatMessage } from "@/state/store";
-import { peopleLine, recapText, stillTrue, type Recap } from "@/state/recap";
+import { peopleLine, recapText, stillTrue, teamChange, type Recap } from "@/state/recap";
 import { ArtifactCard } from "./Artifacts";
 import { cx, StatusPill, usd } from "./ui";
 import { useJustNow } from "./motion";
@@ -168,6 +168,23 @@ export function RecapCard({ r, earlier }: { r: Recap; earlier: boolean }) {
             );
           })}
         </dl>
+        {/* All teams: each team's own forecast and budget, since budgets are set per team and the totals alone hide that. */}
+        {r.teams && (
+          <div className="border-t border-neutral-100 px-4 py-3 text-[14px]">
+            <div className="text-[12px] uppercase tracking-wide text-muted">By team</div>
+            <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+              {r.teams.map((t) => (
+                <div key={t.name} className="contents">
+                  <dt className="whitespace-nowrap">{t.name}</dt>
+                  <dd className="min-w-0 tabular-nums">
+                    <span className={t.lands > t.budget ? "text-bad" : undefined}>{usd100(t.lands)}</span> of {usd(t.budget)}
+                    {teamChange(t) && <span className="whitespace-nowrap text-muted">{teamChange(t)}</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
         {!earlier && <KeepSkipping />}
       </Frame>
     </div>

@@ -39,5 +39,5 @@ test("the first screen's ask is what the brief asks once the admin's fixes are i
   const asked = draftCfoBrief(fixed, "pe").requested;
   expect(asked).toBe(8_500);
   expect(headline(start, "pe")).toBe("Fix $10,800 of waste, then ask for $8,500.");
-  expect(headlineNote(start, "pe")).toBe("$8,500 covers $6,100 of new work and $2,100 until the dev tools team ships the cache fix, rounded up.");
+  expect(headlineNote(start, "pe")).toBe("$8,500 covers $6,100 of new work and $2,100 until the dev tools team ships the cache fix.");
 });
