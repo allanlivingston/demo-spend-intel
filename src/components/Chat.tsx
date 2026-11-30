@@ -347,31 +347,36 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      {/* First view: what needs doing, and the button that does it, at the very top. After the first action this folds
+          away (its height glides) and the headline becomes the opening line of the conversation, under the dashboard. */}
+      <SmoothHeight className="shrink-0">
+        {!messages.length && (
+          <div className="mx-auto w-full max-w-[816px] px-4 pb-1 pt-6 sm:px-6 sm:pt-8 2xl:max-w-[1008px]">
+            {/* Switching teams changes the headline's length and whether there is a button: the height glides instead
+                of jumping, and the new headline fades in. */}
+            <SmoothHeight>
+              <Headline key={group} text={headline(demo, group)} />
+              {chips.find((c) => c.primary)?.action.type === "run" && (
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)}
+                    className="shrink-0 whitespace-nowrap rounded-lg bg-ink px-4 py-2 text-[15px] font-medium text-white hover:bg-neutral-800">
+                    {chips.find((c) => c.primary)!.text}
+                  </button>
+                </div>
+              )}
+            </SmoothHeight>
+          </div>
+        )}
+      </SmoothHeight>
       <Dashboard />
       {/* The browser's scroll anchoring is off: it locks onto a message below a folding card and pushes everything above
           down. Folds glide (SmoothHeight) and scrolls glide (glide.ts), so nothing needs it. */}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
         <div ref={floorRef} className="mx-auto w-full max-w-[816px] 2xl:max-w-[1008px] space-y-7 px-4 pb-56 pt-6 sm:px-6 sm:pt-8">
           <div className="space-y-4">
-            {/* Switching teams changes the headline's length and whether there is a button: the height glides instead of
-                jumping, and the new headline fades in. */}
-            <SmoothHeight>
-            {/* Once the chat starts, this is how things stood then; the newest forecast below is the live one. */}
-            {/* Always live: it updates after a fix and follows the team picked. Earlier figures stay in the chat history. */}
-            {/* Claude's opening line: live until the conversation starts, then as it was then (the dashboard above
-                has the live figures), so the history reads in order. */}
-            {messages.length
-              ? <Headline key="start" text={headline(chatStart.demo, chatStart.group)} />
-              : <Headline key={group} text={headline(demo, group)} />}
-            {!messages.length && chips.find((c) => c.primary)?.action.type === "run" && (
-              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)}
-                  className="shrink-0 whitespace-nowrap rounded-lg bg-ink px-4 py-2 text-[15px] font-medium text-white hover:bg-neutral-800">
-                  {chips.find((c) => c.primary)!.text}
-                </button>
-              </div>
-            )}
-            </SmoothHeight>
+            {/* Claude's opening line, as things stood when the conversation started (the dashboard above has the live
+                figures), so the history reads in order. Before then it is at the top of the page. */}
+            {messages.length > 0 && <Headline key="start" text={headline(chatStart.demo, chatStart.group)} />}
             {/* Claude's opening: the headline and the recommendations. Once a newer message carries them, this keeps
                 just the headline. */}
             <LiveRecs key={epoch} live={briefingLive} />
