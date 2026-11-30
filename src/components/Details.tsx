@@ -95,9 +95,10 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   const cols = cx("grid-cols-[1fr_56px_128px_76px]", showTeam ? "sm:grid-cols-[1.2fr_1.3fr_80px_80px_150px_80px]" : "sm:grid-cols-[2fr_80px_80px_150px_80px]");
   const blocked = users.filter((u) => u.st.kind === "over").length;
   const slowed = users.filter((u) => u.st.kind === "slowed").length;
-  // The first rows, then the rest on request: no scroll box inside the scrolling page.
+  // The first rows, then the rest on request: no scroll box inside the scrolling page. Five rows keeps the tab about the
+  // height of Agents, so switching tabs doesn't resize the dashboard much.
   const [all, setAll] = useState(false);
-  const FIRST = 10;
+  const FIRST = 5;
   const shown = all ? users : users.slice(0, FIRST);
   return (
     <div className="pb-2">
