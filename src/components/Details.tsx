@@ -10,7 +10,7 @@ const groupsOf = (g: GroupId | "all"): GroupId[] => (g === "all" ? GROUP_IDS : [
 
 type FollowUp = (question: string, context: string) => void;
 // Shown on the row the pointer is on (or keyboard focus is in); always shown where there is no hover, like touch screens.
-const FOLLOW = "rounded-md px-2 py-1 text-[13px] text-neutral-600 hover:bg-neutral-100 hover:text-ink disabled:opacity-40 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
+const FOLLOW = "whitespace-nowrap rounded-md px-2 py-1 text-[13px] text-neutral-600 hover:bg-neutral-100 hover:text-ink disabled:opacity-40 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
 
 // ---------- Workstreams ----------
 
@@ -80,9 +80,9 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
     if (!p) {
       const o = overLimitOf(demo, u);
       if (o === "funded") return { text: "Funded", tone: "text-ok-ink", rank: 2, kind: "ok", title: `Over their monthly limit, and the added budget covers their work, so nothing is slowed.${cut}` };
-      if (o === "on-budget") return { text: "Over limit, not slowed", tone: "text-muted", rank: 1, kind: "ok", title: `Over their monthly limit, but the team is within its budget, so nothing is slowed.${cut}` };
+      if (o === "on-budget") return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: `Over their monthly limit, but the team is within its budget, so nothing is slowed.${cut}` };
       if (o === "protected") return { text: "Protected: fund it", tone: "text-ok-ink", rank: 0, kind: "over", title: `Over their monthly limit, but their work is producing results, so other spend is slowed first.${cut}` };
-      return { text: "Under limit", tone: "text-muted", rank: 2, kind: "ok", title: undefined };
+      return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: undefined };
     }
     if (p.step === "blocked") return { text: `Blocked day ${p.blockDay}`, tone: "text-bad", rank: 0, kind: "over", title: `Hard caps would block them on day ${p.capsBlockDay}.` };
     const title = `From day ${TODAY + 1}: ${Math.round(p.trim * 100)}% of runs slowed or held, ${Math.round(p.hardShare * 100)}% of them held for a few hours.${p.capsBlockDay ? ` A plain monthly limit would cut them off on day ${p.capsBlockDay}.` : ""}`;
@@ -91,7 +91,8 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   const users = users0.map((u) => ({ ...u, st: statusOf(u), note: userNote(u, pace.get(u.id) ?? null) })).sort((a, b) => a.st.rank - b.st.rank || (a.blockDay ?? 99) - (b.blockDay ?? 99) || b.landing - a.landing);
   // In the default view with one team selected, every row would show the same team, so the column is dropped.
   const showTeam = !simple || group === "all";
-  const cols = showTeam ? "grid-cols-[1.2fr_1.3fr_80px_80px_70px_150px_80px]" : "grid-cols-[2fr_80px_80px_70px_150px_80px]";
+  // On a phone the name, forecast and status fit; spend so far and the team column wait for a wider screen.
+  const cols = cx("grid-cols-[1fr_56px_128px_76px]", showTeam ? "sm:grid-cols-[1.2fr_1.3fr_80px_80px_150px_80px]" : "sm:grid-cols-[2fr_80px_80px_150px_80px]");
   const blocked = users.filter((u) => u.st.kind === "over").length;
   const slowed = users.filter((u) => u.st.kind === "slowed").length;
   // The first rows, then the rest on request: no scroll box inside the scrolling page.
@@ -100,29 +101,26 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   const shown = all ? users : users.slice(0, FIRST);
   return (
     <div className="pb-2">
-      <div className="flex items-center px-4 pb-1 pt-3 text-[13px] text-muted">
+      <div className="flex flex-wrap items-center px-4 pb-1 pt-3 text-[13px] text-muted">
         {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} more slowed</span> : null}
-        {blocked > 0 && <span className="ml-auto">Over limit first</span>}
+        {blocked > 0 && <span className="ml-auto max-sm:hidden">Over limit first</span>}
       </div>
       <div>
         <div className={cx("grid gap-2", cols, " bg-white px-4 py-1.5 text-[12px] uppercase tracking-wide text-muted")}>
-          <span>Name</span>{showTeam && <span>{simple ? "Team" : "Workstream"}</span>}<span className="text-right">So far</span><span className="text-right">Forecast</span><span className="text-right">Limit</span><span className="pl-3">Status</span><span />
+          <span>Name</span>{showTeam && <span className="max-sm:hidden">{simple ? "Team" : "Workstream"}</span>}<span className="text-right max-sm:hidden">So far</span><span className="text-right">Forecast</span><span className="pl-3">Status</span><span />
         </div>
         {shown.map((u) => {
           const status = u.st.text;
-          // Over the limit is only a warning when nothing covers it (funded, protected, or the team is within budget).
-          const covered = u.st.kind !== "over" || status.startsWith("Protected");
           return (
             <div key={u.id} className={cx("group grid items-center gap-2", cols, " border-t border-neutral-50 px-4 py-1.5 text-[15px] hover:bg-neutral-50/70")}>
               <span className="truncate">
                 {u.name}
-                {u.isNew && <span className="ml-1.5 rounded bg-sky-50 px-1 text-[11px] text-sky-700">New</span>}
+                {/* On a phone the status says what matters about new engineers; the tag needs room the name hasn't got. */}
+                {u.isNew && <span className="ml-1.5 rounded bg-sky-50 px-1 text-[11px] text-sky-700 max-sm:hidden">New</span>}
               </span>
-              {showTeam && <span className="truncate text-[13px] text-muted">{simple ? u.team : `${group === "all" ? `${u.team} · ` : ""}${u.workstream}`}</span>}
-              <span className="text-right tabular-nums">{usd(u.spent)}</span>
-              {/* Over the limit is only a warning when the work isn't protected; protected work is the case for funding. */}
-              <span className={cx("text-right tabular-nums", u.landing > u.limit && !covered && "text-bad")}>{usd(u.landing)}</span>
-              <span className="text-right tabular-nums text-muted">{usd(u.limit)}</span>
+              {showTeam && <span className="truncate text-[13px] text-muted max-sm:hidden">{simple ? u.team : `${group === "all" ? `${u.team} · ` : ""}${u.workstream}`}</span>}
+              <span className="text-right tabular-nums max-sm:hidden">{usd(u.spent)}</span>
+              <span className="text-right tabular-nums">{usd(u.landing)}</span>
               <span className={cx("truncate pl-3 text-[13px]", u.st.tone)} title={`${u.st.title ? `${u.st.title}\n\n` : ""}${u.note ? `What they see: "${u.note}"` : "No note shown to them yet."}`}>{status}</span>
               <button type="button" disabled={busy} className={FOLLOW}
                 onClick={() => onFollowUp(`Follow up on ${u.name}`, `${u.name}, ${u.team}${simple ? "" : `, ${u.workstream}`}${u.isNew ? ", joined this month" : ""}: ${usd(u.spent)} so far, is forecast at ${usd(u.landing)}, limit ${usd(u.limit)}, ${status.toLowerCase()}${u.st.title ? ` (${u.st.title})` : ""}.${u.note ? ` They see: "${u.note}"` : ""}`)}>
@@ -158,18 +156,19 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
   const agents = agentsOf(demo, group).slice().sort((a, b) => b.landing - a.landing);
   // One team selected: every row would show the same team, so the column is dropped.
   const showTeam = group === "all";
-  const cols = showTeam ? "grid-cols-[2fr_1fr_100px_110px_80px]" : "grid-cols-[3fr_100px_110px_80px]";
+  // On a phone the team column waits for a wider screen, as in Users.
+  const cols = cx("grid-cols-[1fr_64px_100px_76px]", showTeam ? "sm:grid-cols-[2fr_1fr_100px_110px_80px]" : "sm:grid-cols-[3fr_100px_110px_80px]");
   return (
     <div className="pb-2">
       <div className={cx("grid gap-2 px-4 pb-1.5 pt-3 text-[12px] uppercase tracking-wide text-muted", cols)}>
-        <span>Agent source</span>{showTeam && <span>Team</span>}<span className="text-right">This month</span><span className="pl-3">Status</span><span />
+        <span>Agent source</span>{showTeam && <span className="max-sm:hidden">Team</span>}<span className="text-right">This month</span><span className="pl-3">Status</span><span />
       </div>
       {agents.map((a) => {
         const st = agentStatus(a);
         return (
         <div key={a.id} className={cx("group grid items-center gap-2 border-t border-neutral-50 px-4 py-1.5 text-[15px] hover:bg-neutral-50/70", cols)}>
           <span className="leading-snug" title={a.label}>{a.label}</span>
-          {showTeam && <span className="truncate text-[13px] text-muted">{a.team}</span>}
+          {showTeam && <span className="truncate text-[13px] text-muted max-sm:hidden">{a.team}</span>}
           <span className="text-right tabular-nums">{usd(a.landing)}</span>
           <span className={cx("pl-3 text-[13px]", st.tone)}>{st.text}</span>
           <button type="button" disabled={busy} className={FOLLOW}

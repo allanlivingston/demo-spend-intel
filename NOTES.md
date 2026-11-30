@@ -41,7 +41,7 @@ Detail kept out of the README to keep it short: the write-up in brief, the full 
 
 ## Demo details
 
-**Tabs (default view):** This month (chart, the slowing summary and, on request, daily bars), Users (everyone's spend, limit and whether they are slowed; the new engineers show "Protected: fund it"; hover a status to see the private note that person sees about their own spend), Agents (subagents, connectors and scheduled runs).
+**Tabs (default view):** This month (chart, the slowing summary and, on request, daily bars), Users (everyone's spend and whether they are slowed; the new engineers show "Protected: fund it" until the budget owner approves, then "Funded"; hover a status to see the private note that person sees about their own spend), Agents (subagents, connectors and scheduled runs).
 
 **··· menu:** switch scenario (Waste and new work, Normal month, Agents wasting spend, New engineers ramping), turn on **Advanced view**, turn on **Offline replay**, and see the version.
 
