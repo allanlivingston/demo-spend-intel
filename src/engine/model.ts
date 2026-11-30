@@ -238,6 +238,9 @@ export interface Throttle {
   /** Blocking days, for chart markers: day -> count. */
   blockDays: Record<number, number>;
   newHiresBlockedByDay22: number;
+  /** New engineers a plain monthly limit cuts off this month, and the day the last of them is cut off. */
+  newHiresCutOff: number;
+  newHiresCutOffBy: number | null;
 }
 
 /** Members over today's limit after any funding, plus the value still at risk. Shared by caps (throttle) and pacing. */
@@ -282,6 +285,8 @@ export function throttle(s: DemoState, g: GroupId): Throttle {
     value,
     blockDays,
     newHiresBlockedByDay22: still.filter((m) => m.cohort === "new" && m.blockDay! <= 22).length,
+    newHiresCutOff: still.filter((m) => m.cohort === "new").length,
+    newHiresCutOffBy: still.filter((m) => m.cohort === "new").reduce<number | null>((d, m) => Math.max(d ?? 0, m.blockDay!), null),
   };
 }
 

@@ -96,9 +96,9 @@ describe("ANSWER_ARCH=shaped", () => {
 
   test("compare_choices keeps doing nothing (limits) and pacing apart", () => {
     const d = run(initialState("C"), "compare_choices");
-    expect(d.doing_nothing.people_cut_off_this_month).toBe(15);
+    expect(d.doing_nothing.people_cut_off_this_month).toBe(18);
     expect(d.doing_nothing.lands_at).toBe(56_900);
-    expect(d.doing_nothing.work_at_risk).toBe(3_900);
+    expect(d.doing_nothing.work_at_risk).toBe(3_500);
     expect(d.pacing_instead.people_cut_off).toBe(0);
     expect(d.fixing_the_waste.of_it_waiting_on_an_owner).toBe(2_100);
   });
@@ -114,14 +114,14 @@ describe("ANSWER_ARCH=shaped", () => {
 
   test("people_summary gives counts and points to the Users tab for names", () => {
     const d = run(initialState("C"), "people_summary");
-    expect(d.over_monthly_limit_this_month).toBe(15);
+    expect(d.over_monthly_limit_this_month).toBe(18);
     expect(d.names_and_ranking).toMatch(/Users tab/);
-    // The 9 new engineers over their limit aren't slowed; the 34 slowed include the other 6.
+    // The 9 new engineers over their limit aren't slowed; the 70 slowed include the other 9.
     expect(d.of_them_new_engineers).toBe(9);
-    expect(d.under_pacing).toMatchObject({ people_slowed_or_held: 34, of_them_over_their_limit: 6, new_engineers_slowed: 0 });
+    expect(d.under_pacing).toMatchObject({ people_slowed_or_held: 70, of_them_over_their_limit: 9, new_engineers_slowed: 0 });
     expect(d.of_them_new_engineers_already_over_today).toBe(9);
-    expect(d.about_the_new_engineers).toBe("9 of the 15 over their limit are new engineers. The results so far belong to all 14 new engineers ramping on the payments refactor together, not only those over their limit: 31 PRs merged, 212 tests newly passing. Too early to tell if the code lasts. Confidence that this spend is paying off: Medium.");
-    expect(d.under_pacing.how_the_groups_overlap).toBe("The 34 slowed include 6 of the 15 over their limit; the 9 new engineers over their limit are not slowed, because the workstream they are on is producing results.");
+    expect(d.about_the_new_engineers).toBe("9 of the 18 over their limit are new engineers. The results so far belong to all 14 new engineers ramping on the payments refactor together, not only those over their limit: 31 PRs merged, 212 tests newly passing. Too early to tell if the code lasts. Confidence that this spend is paying off: Medium.");
+    expect(d.under_pacing.how_the_groups_overlap).toBe("The 70 slowed include 9 of the 18 over their limit; the 9 new engineers over their limit are not slowed, because the workstream they are on is producing results.");
     expect(JSON.stringify(d)).not.toMatch(/\b[A-Z][a-z]+ [A-Z]\./);
   });
 });

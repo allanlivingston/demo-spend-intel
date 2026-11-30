@@ -6,8 +6,8 @@ import type { ProfileName } from "./calendar";
 export const GROUPS: Record<GroupId, Group> = {
   pe: {
     id: "pe", name: "Platform Engineering", pool: 40_000, surfaces: ["Claude Code", "Chat"],
-    tenuredMembers: 34, originalForecast: 39_200, baseSigma: 1_794.6,
-    memberLimit: 1_200, newMemberLimit: 250, memberShare: 0.7, hurdle: 1.0,
+    tenuredMembers: 70, originalForecast: 39_200, baseSigma: 1_794.6,
+    memberLimit: 600, newMemberLimit: 250, memberShare: 0.7, hurdle: 1.0,
   },
   fpa: {
     id: "fpa", name: "FP&A", pool: 18_000, surfaces: ["Cowork", "Chat"],
@@ -72,7 +72,8 @@ export const NEW_HIRE_DEMAND = [612, 615, 618, 622, 626, 630, 635, 642, 650, 140
 
 export function newHires(): Member[] {
   return NEW_HIRE_DEMAND.map((d, i) => ({
-    id: `PE-${pad(35 + i)}`,
+    // Numbered after the team's existing engineers, so the ids never collide.
+    id: `PE-${pad(GROUPS.pe.tenuredMembers + 1 + i)}`,
     groupId: "pe" as const,
     workstreamId: "pe-pay",
     cohort: "new" as const,

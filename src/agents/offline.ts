@@ -253,7 +253,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
 
   if (/work.*risk|at risk/.test(p)) {
     return plan(t.value > 0
-      ? `${usd(t.value)} of useful work is at risk: ${t.blockedMonth} engineers on ${GROUPS[g].name} go over their monthly limit this month, ${t.newHiresBlockedByDay22} of them new engineers on the payments refactor by day 22. ${(() => { const pc = pacing(s, g); return pc.members.length ? `With pacing, about ${Math.round(pc.teamShare * 100)}% of the team's runs are slowed or held each day instead.` : "Pacing slows them instead of cutting them off."; })()}`
+      ? `${usd(t.value)} of useful work is at risk: ${t.blockedMonth} engineers on ${GROUPS[g].name} go over their monthly limit this month, ${t.newHiresCutOff} of them new engineers on the payments refactor by day ${t.newHiresCutOffBy}. ${(() => { const pc = pacing(s, g); return pc.members.length ? `With pacing, about ${Math.round(pc.teamShare * 100)}% of the team's runs are slowed or held each day instead.` : "Pacing slows them instead of cutting them off."; })()}`
       : `No work is at risk on ${GROUPS[g].name}: nobody doing useful work goes over their limit this month.`, [...base, { tool: "get_evidence", input: { group: g } }]);
   }
 
@@ -290,7 +290,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
   if (/do nothing/.test(p)) {
     const pc = pacing(s, g);
     const waste = k.fixableWaste > 0 ? ` and ${usd(k.fixableWaste)} of waste keeps running` : "";
-    const people = t.blockedMonth > 0 ? ` ${t.blockedMonth} engineers on the team go over their monthly limit${t.newHiresBlockedByDay22 ? ` (${t.newHiresBlockedByDay22} of them new engineers, by day 22)` : ""}, and about ${Math.round(pc.teamShare * 100)}% of the team's runs stay slowed each day.` : "";
+    const people = t.blockedMonth > 0 ? ` ${t.blockedMonth} engineers on the team go over their monthly limit${t.newHiresCutOff ? ` (${t.newHiresCutOff} of them new engineers, by day ${t.newHiresCutOffBy})` : ""}, and about ${Math.round(pc.teamShare * 100)}% of the team's runs stay slowed each day.` : "";
     return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}${waste}.${people}${nextStep(s, sel)}`, [...base, { tool: "get_evidence", input: { group: g } }]);
   }
 

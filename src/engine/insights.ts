@@ -162,7 +162,7 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
     const pc = pacing(s, "pe");
     if (!isAdvanced()) return lead(fundLine(s));
     if (pc.members.length) return lead(`About ${Math.round(pc.teamShare * 100)}% of runs are slowed or held each day to stay within limits. Move unused budget to the payments refactor.`);
-    return lead(`${t.newHiresBlockedByDay22} engineers reach their monthly limit by day 22. Move unused budget to the payments refactor.`);
+    return lead(`${t.newHiresCutOff} engineers reach their monthly limit by day ${t.newHiresCutOffBy}. Move unused budget to the payments refactor.`);
   }
   return over > 0 ? `${usd100(over)} over budget.` : "All teams on pace.";
 }
@@ -280,7 +280,11 @@ const LAST = ["A", "B", "C", "D", "E", "F", "G", "H", "K", "L", "M", "N", "P", "
 let NAMES: Map<string, string> | null = null;
 export function memberName(id: string): string {
   if (!NAMES) {
-    const ids = [...GROUP_IDS.flatMap((g) => tenuredMembers(g).map((m) => m.id)), ...newHires().map((m) => m.id)];
+    // Platform Engineering grew from 34 to 70 existing engineers; the 36 added are named last, so everyone named
+    // before (and quoted in the answer evals) keeps their name.
+    const tenured = GROUP_IDS.flatMap((g) => tenuredMembers(g));
+    const added = (m: { id: string; groupId: string }) => m.groupId === "pe" && Number(m.id.slice(3)) > 34;
+    const ids = [...tenured.filter((m) => !added(m)), ...newHires(), ...tenured.filter(added)].map((m) => m.id);
     // 7 is coprime with 25, so first names never repeat within a block of 25; the last initial changes per block.
     NAMES = new Map(ids.map((x, i) => [x, `${FIRST[(i * 7) % FIRST.length]} ${LAST[Math.floor(i / FIRST.length) % LAST.length]}.`]));
   }

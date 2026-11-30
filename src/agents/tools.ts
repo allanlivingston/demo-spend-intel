@@ -422,7 +422,7 @@ const SHAPED_TOOLS: ToolDef[] = [
         doing_nothing: {
           means: "Nothing changes: the waste keeps running, and each person's monthly limit stops them when they reach it. Turning on hard monthly limits for everyone today leads to the same for people.",
           lands_at: r(f.p50), waste_still_running: r(k.wasteRunning),
-          people_cut_off_this_month: t.blockedMonth, of_them_already_today: t.blockedToday, new_engineers_cut_off_by_day_22: t.newHiresBlockedByDay22,
+          people_cut_off_this_month: t.blockedMonth, of_them_already_today: t.blockedToday, new_engineers_cut_off: t.newHiresCutOff, new_engineers_all_cut_off_by_day: t.newHiresCutOffBy,
           work_at_risk: r100(t.value), work_at_risk_is: "spend on work producing results that the limits stop",
           about_the_new_engineers: overlapOf(ctx.demo, g).about_the_new_engineers ?? null,
         },

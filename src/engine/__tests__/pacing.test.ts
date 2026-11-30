@@ -6,7 +6,7 @@ const fixed = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents
 describe("pacing this month", () => {
   test("slows before it blocks, and blocks later than caps", () => {
     const p = pacing(initialState("A"), "pe");
-    expect(p.capsBlocked).toBe(6);
+    expect(p.capsBlocked).toBe(9);
     expect(p.blocked).toBe(0); // small overages are absorbed by a cheaper model and deferred runs
     expect(p.lateShare.caps).toBe(1); // caps hold everything back in the last five days
     expect(p.lateShare.pacing).toBeLessThan(0.5);

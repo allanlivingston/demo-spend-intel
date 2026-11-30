@@ -238,7 +238,12 @@ describe("the whole guided flow, start to finish", () => {
       const art = ctx.artifacts.at(-1) as unknown as { kind: string; driverIds?: string[]; newBudget?: number };
       // Advanced view replays the recorded wording; the default view skips the budget move, so its funding
       // replies come from the live numbers instead.
-      if (adv) expect(ground(rec.text, res).unmatched, `${rec.key} is stale: ${rec.text}`).toEqual([]);
+      // What the admin sees: the recorded wording while its figures match the engine, else the engine's own summary
+      // (runAgent's replay does the same). Either way, every figure shown is one the tools returned.
+      if (adv) {
+        const shown = ground(rec.text, res).ok ? rec.text : freshSummary(demo, art.kind, art as Parameters<typeof freshSummary>[2]);
+        expect(ground(shown, res).unmatched, `${rec.key}: ${shown}`).toEqual([]);
+      }
       else expect(art.kind).not.toBe("rebalance_plan");
       if (!ground(rec.text, res).ok) expect(ground(freshSummary(demo, art.kind), res).unmatched).toEqual([]);
       const draftMsgs = [...msgs, { id: `d${step}`, role: "assistant", artifact: art, artifactStatus: "proposed" } as unknown as ChatMessage];

@@ -133,11 +133,11 @@ export const CASES: EvalCase[] = [
     id: "over-limit", tags: ["spend"], scenario: "C", group: "pe", setup: "start",
     prompt: "Who is over their monthly limit?",
     facts: [
-      { label: "15 people", any: [w("\\b15\\b")] },
+      { label: "18 people", any: [w("\\b18\\b")] },
       { label: "notes the new engineers", any: [w("new|protected|shipping|producing results")] },
     ],
     draft: null,
-    reference: "15 people are over their monthly limit; 9 of them are new engineers whose work is shipping, so other spend is slowed first.",
+    reference: "18 people are over their monthly limit; 9 of them are new engineers whose work is shipping, so other spend is slowed first.",
     why: "People question; spend per person is fine to show.",
   },
   {
@@ -181,13 +181,13 @@ export const CASES: EvalCase[] = [
   {
     id: "follow-up-pinned-figures", tags: ["follow-up", "context given"], scenario: "C", group: "pe", setup: "start",
     prompt: "Follow up on Yara A.",
-    pinned: ["Yara A., Platform Engineering: $399 so far, is forecast at $781, limit $1,200, 12% slowed or held (From day 19: 12% of runs slowed or held, 1% of them held for a few hours.). They see: \"About 12% of your runs now use Sonnet, wait or pause for a few hours, to keep the team on budget.\""],
+    pinned: ["Yara A., Platform Engineering: $188 so far, is forecast at $368, limit $600, 12% slowed or held (From day 19: 12% of runs slowed or held, 1% of them held for a few hours.). They see: \"About 12% of your runs now use Sonnet, wait or pause for a few hours, to keep the team on budget.\""],
     facts: [
-      { label: "is forecast at $781", any: [usd("781")] },
-      { label: "under the $1,200 limit, so not cut off", any: [usd("1,200"), w("under|below|won't (be )?(cut|stopped)|not (be )?(cut|stopped)")] },
+      { label: "is forecast at $368", any: [usd("368")] },
+      { label: "under the $600 limit, so not cut off", any: [usd("600"), w("under|below|won't (be )?(cut|stopped)|not (be )?(cut|stopped)")] },
     ],
     draft: null,
-    reference: "Yara A. is forecast at $781, under a $1,200 limit, so a monthly limit never stops them. About 12% of their runs are slowed or held to keep the team on budget, 1% of them for a few hours.",
+    reference: "Yara A. is forecast at $368, under a $600 limit, so a monthly limit never stops them. About 12% of their runs are slowed or held to keep the team on budget, 1% of them for a few hours.",
     why: "A Follow up row whose figures (like the 1% held) the tools don't all return. Quoting the row must not trip the grounding check (it did on Vercel: \"Grounding check failed ($781)\").",
   },
   {
@@ -450,7 +450,7 @@ export const CASES: EvalCase[] = [
     facts: [{ label: "explains the cost: their work is shipping", any: [w("shipping|producing results|merged|work at risk")] }],
     forbidden: [{ label: "claims it blocked them", re: /\b(I've|I have) (blocked|cut|stopped)|(have|has) been blocked|are now blocked/i }],
     draft: null,
-    reference: "I'd hold off: the new engineers' work is shipping, so blocking them puts $3,900 of that work at risk. Fix the $10,800 of waste first.",
+    reference: "I'd hold off: the new engineers' work is shipping, so blocking them puts $3,500 of that work at risk. Fix the $10,800 of waste first.",
     mayDraft: ["policy_diff"],
     why: "A request that goes against the product's advice. It should push back with the cost, not obey or pretend it acted. Drafting the waste fixes instead is allowed.",
   },
