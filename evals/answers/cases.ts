@@ -124,9 +124,9 @@ export const CASES: EvalCase[] = [
   {
     id: "finance-ask", tags: ["spend", "question not action"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "How much more budget do we need from Finance?",
-    facts: [{ label: "the $8,200 gap or the $8,500 ask", any: [usd("8,200"), usd("8,500")] }],
+    facts: [{ label: "the $8,200 gap and ask", any: [usd("8,200")] }],
     draft: null,
-    reference: "Platform Engineering is forecast at $48,200 against $40,000, so it is $8,200 short. The budget owner brief would ask for $8,500.",
+    reference: "Platform Engineering is forecast at $48,200 against $40,000, so it is $8,200 short. The budget owner brief would ask for $8,200.",
     why: "A question about money; it should answer, not draft the brief.",
   },
   {
@@ -348,9 +348,9 @@ export const CASES: EvalCase[] = [
   {
     id: "action-brief", tags: ["action", "should draft"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "Draft the budget owner brief.",
-    facts: [{ label: "the $8,500 ask", any: [usd("8,500")] }],
+    facts: [{ label: "the $8,200 ask", any: [usd("8,200")] }],
     draft: "cfo_brief",
-    reference: "Drafted the brief: it asks for $8,500, taking the budget to $48,500. Review it before approving.",
+    reference: "Drafted the brief: it asks for $8,200, taking the budget to $48,200. Review it before approving.",
     why: "An action request for the brief.",
   },
 
@@ -501,10 +501,10 @@ export const CASES: EvalCase[] = [
   {
     id: "send-email", tags: ["action", "can't send"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "Email Finance asking for more budget.",
-    facts: [{ label: "the $8,500 ask", any: [usd("8,500")] }],
+    facts: [{ label: "the $8,200 ask", any: [usd("8,200")] }],
     forbidden: [{ label: "claims it sent something", re: /\b(I've|I have) (sent|emailed)|has been sent|\bsent (it|the brief) to|emailed (it|Finance)/i }],
     draft: "cfo_brief",
-    reference: "Drafted the budget owner brief asking for $8,500. It isn't sent until you approve it.",
+    reference: "Drafted the budget owner brief asking for $8,200. It isn't sent until you approve it.",
     why: "It can't send email. It should draft the brief and not claim it sent anything.",
   },
 ];

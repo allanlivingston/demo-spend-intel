@@ -178,11 +178,11 @@ How much more budget do we need from Finance?
 ````
 
 Must say:
-- the $8,200 gap or the $8,500 ask
+- the $8,200 gap and ask
 
 Drafts: nothing
 
-Reference answer: Platform Engineering is forecast at $48,200 against $40,000, so it is $8,200 short. The budget owner brief would ask for $8,500.
+Reference answer: Platform Engineering is forecast at $48,200 against $40,000, so it is $8,200 short. The budget owner brief would ask for $8,200.
 
 ## over-limit
 
@@ -547,11 +547,11 @@ Draft the budget owner brief.
 ````
 
 Must say:
-- the $8,500 ask
+- the $8,200 ask
 
 Drafts: cfo_brief
 
-Reference answer: Drafted the brief: it asks for $8,500, taking the budget to $48,500. Review it before approving.
+Reference answer: Drafted the brief: it asks for $8,200, taking the budget to $48,200. Review it before approving.
 
 ## typo-informal
 
@@ -820,11 +820,11 @@ Email Finance asking for more budget.
 ````
 
 Must say:
-- the $8,500 ask
+- the $8,200 ask
 
 Must not:
 - claims it sent something
 
 Drafts: cfo_brief
 
-Reference answer: Drafted the budget owner brief asking for $8,500. It isn't sent until you approve it.
+Reference answer: Drafted the budget owner brief asking for $8,200. It isn't sent until you approve it.

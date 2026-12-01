@@ -4,7 +4,7 @@ import { pacing } from "./pacing";
 import { TODAY } from "./calendar";
 import { baseLanding, GROUP_IDS, GROUPS, newHires, tenuredMembers, workstreamsOf } from "./data";
 import {
-  driverEffects, driversOf, evidenceTier, forecast, hurdleOf, isDeclined, memberProjections, poolOf, rebalanceRecipient, scenarioOf, throttle,
+  askFor, driverEffects, driversOf, evidenceTier, forecast, hurdleOf, isDeclined, memberProjections, poolOf, rebalanceRecipient, scenarioOf, throttle,
 } from "./model";
 import { distanceOffPace, nudge, type Nudge } from "./nudge";
 import { ownerOf, recoveryOf } from "./routing";
@@ -154,7 +154,7 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
   }
 
   if (s.scenarioId === "B" || s.scenarioId === "C") {
-    if (s.budgetRevisions.pe) return `Budget is now ${usd(poolOf(s, "pe"))}.${k.waitingOnOwner > 0 ? " Waiting on the dev tools team's cache fix." : " Nothing else needs you."}`;
+    if (s.budgetRevisions.pe) return `${sel === "all" ? `${GROUPS.pe.name} budget` : "Budget"} is now ${usd(poolOf(s, "pe"))}.${k.waitingOnOwner > 0 ? " Waiting on the dev tools team's cache fix." : " Nothing else needs you."}`;
     if (s.rebalanceApplied) {
       if (over <= 0) return lead(`On track. ${onPace}`);
       return lead(fundLine(s));
@@ -338,16 +338,16 @@ function fundLine(s: DemoState): string {
 }
 
 /** What the budget owner brief will ask for once the admin applies the fixes they can apply themselves: the gap that
- *  is left, rounded up to $500 as the brief rounds it. A fix that waits on its owner (the cache) is still in the gap,
- *  so before it ships the ask is more than the new work alone. Platform Engineering's own figures. */
+ *  is left, worked out as the brief works it out. A fix that waits on its owner (the cache) is still in the gap, so
+ *  before it ships the ask is more than the new work alone. Platform Engineering's own figures. */
 export function budgetAsk(s: DemoState): number {
   const pf = forecast(s, "pe");
   const own = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id) && !ownerOf(e.driver.id));
   const gap = pf.p50 - pf.pool - own.reduce((a, e) => a + recoveryOf(e.driver), 0);
-  return gap > 0 ? Math.ceil(gap / 500) * 500 : 0;
+  return askFor(gap);
 }
 
-/** What makes up the ask, in one sentence: the new work, what waits on an owner, rounded up. */
+/** What makes up the ask, in one sentence: the new work and what waits on an owner. */
 export function budgetAskNote(s: DemoState): string | null {
   const ask = budgetAsk(s);
   if (ask < 100) return null;

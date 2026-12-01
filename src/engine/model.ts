@@ -116,8 +116,12 @@ function groupDaily(s: DemoState, g: GroupId): { daily: number[]; variance: numb
   return { daily, variance };
 }
 
+/** What to ask the budget owner for, given how far spend lands over budget: the gap itself, to the $100 the app shows. */
+export const askFor = (gap: number) => Math.max(0, Math.ceil(Math.round(gap) / 100) * 100);
+
 export function statusFor(p50: number, pool: number): Status {
-  if (p50 > pool) return "Over budget";
+  // Whole dollars: a budget set to exactly where spend lands is on budget, not over by a rounding error.
+  if (Math.round(p50) > pool) return "Over budget";
   if (p50 < 0.85 * pool) return "Budget remaining";
   return "On track";
 }

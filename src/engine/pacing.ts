@@ -188,7 +188,7 @@ export function monthStrip(s: DemoState, sel: GroupSelection): MonthStrip {
 /** The team's forecast is within its budget, an approved increase included. */
 export function withinBudget(s: DemoState, g: GroupId): boolean {
   const f = forecast(s, g);
-  return f.p50 <= f.pool;
+  return Math.round(f.p50) <= f.pool;
 }
 
 /** Where someone over their own monthly limit stands, when pacing isn't slowing them: covered by approved or moved

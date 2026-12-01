@@ -11,7 +11,7 @@ beforeAll(() => setAdvancedView(false));
 /** "Waste and new work" after Fix all (the cache fix goes to its owner), Apply, and the approved brief. */
 function finished(): DemoState {
   const fixed = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
-  const budget = Math.ceil((forecast(fixed, "pe").p50 - 40_000) / 500) * 500 + 40_000;
+  const budget = Math.round(forecast(fixed, "pe").p50 - 40_000) + 40_000;
   return { ...fixed, budgetRevisions: { pe: budget } };
 }
 
@@ -116,9 +116,9 @@ describe("chips once everything is handled", () => {
 });
 
 test("the all-teams recap gives each team's own forecast and budget, so the totals add up", () => {
-  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 48_500 } };
+  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 48_200 } };
   const r = recapOf(s, "all");
-  expect(r.teams?.map((t) => [t.name, t.budget, t.budgetBefore])).toEqual([["Platform Engineering", 48_500, 40_000], ["FP&A", 18_000, 18_000], ["Marketing", 12_000, 12_000]]);
-  expect(recapText(r)).toContain("By team: Platform Engineering $48,200 of $48,500 (was $40,000); FP&A $16,400 of $18,000; Marketing $9,800 of $12,000.");
+  expect(r.teams?.map((t) => [t.name, t.budget, t.budgetBefore])).toEqual([["Platform Engineering", 48_200, 40_000], ["FP&A", 18_000, 18_000], ["Marketing", 12_000, 12_000]]);
+  expect(recapText(r)).toContain("By team: Platform Engineering $48,200 of $48,200 (was $40,000); FP&A $16,400 of $18,000; Marketing $9,800 of $12,000.");
   expect(recapOf(s, "pe").teams).toBeUndefined();
 });

@@ -70,7 +70,7 @@ Default scenario, **Waste and new work**, Platform Engineering: heading for $56,
 
 1. **Fix all the waste** (the button under the headline). Claude drafts **Proposed changes**: you apply the connector and subagent fixes, and the cache fix goes to the dev tools team. Apply them: spend drops to $48,200.
 2. **Draft the budget owner brief.** A request for the rest, backed by the new engineers' evidence. Mark it approved (demo).
-3. **A recap closes the month:** landing at $48,200 on a $48,500 budget, $8,700 of waste fixed, the $2,100 cache fix still with the dev tools team, and nobody cut off.
+3. **A recap closes the month:** landing at $48,200 on a $48,200 budget, $8,700 of waste fixed, the $2,100 cache fix still with the dev tools team, and nobody cut off.
 
 At any point, the chips under the message box suggest the next step first, then useful questions ("Why are we over budget?", "What happens if we do nothing?"). Click any day on the chart to ask what happened that day. The **Users** and **Agents** tabs show who and what is affected, and the **··· menu** switches scenario, turns on **Advanced view** or **Offline replay**. More in [NOTES.md](NOTES.md).
 

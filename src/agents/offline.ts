@@ -107,6 +107,12 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
   }
   const b = draftCfoBrief(s, g);
   if (/risk|says no/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays over budget and the new engineers' runs stay slowed for the rest of the month.`;
+  if (/amount/.test(p) && b.requested > 0) {
+    // Where the figure comes from, not the reply again: the gap, its parts, and what happens once the owner's fix ships.
+    const waiting = kpis(s, g).waitingOnOwner;
+    const after = Math.round(b.newBudget - (b.p50 - waiting));
+    return `${usd(b.requested)} is the gap between the ${usd100(b.p50)} forecast and the ${usd(b.currentBudget)} budget. ${b.covers}${waiting > 0 ? ` Once that fix ships, the team lands ${usd(after)} under the new budget.` : ""}`;
+  }
   return `${s.rebalanceApplied ? "After moving budget and the approvals" : s.overrides.length ? "After the approvals" : "As things stand"}, ${GROUPS[g].name} is still forecast at ${usd100(b.p50)}. The brief asks for ${usd(b.requested)} more, taking the budget to ${usd(b.newBudget)}. ${b.covers}`;
 }
 
