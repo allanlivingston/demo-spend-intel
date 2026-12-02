@@ -60,3 +60,9 @@ test("the Agents tab names waste as the cards do, shows what it adds by month en
     expect(row.landing).toBe(e.forward);
   }
 });
+
+test("the brief reply is one short line: the brief carries the detail", async () => {
+  const { freshSummary } = await import("@/agents/offline");
+  const demo = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
+  expect(freshSummary(demo, "cfo_brief")).toBe("Here's the brief: $6,100 to fund the 14 new engineers' work.");
+});
