@@ -3,7 +3,7 @@ import { isAdvanced } from "@/engine";
 // Used when Offline replay is on, and as the fallback when a live chat run fails. Never drafts anything.
 import {
   agentsOf, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
-  headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, waitingOnOwner,
+  headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, unfundedOver, waitingOnOwner,
   type DemoState, type Driver, type GroupId, type GroupSelection, isProtected, memberProjections, overLimitOf, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
 import { bestSection, firstSentences, sections } from "@/knowledge/knowledge";
 import type { AgentRequest } from "./types";
@@ -291,6 +291,25 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
   if (fixAsk) {
     const d = driverEffects(s, "pe").find((e) => e.driver.id === fixAsk)?.driver;
     if (d) return plan(`Press Fix it on the "${d.plain ?? d.label}" card to draft the change; it saves ${usd(recoveryOf(d))}. Offline replay doesn't draft changes from typed requests.`);
+  }
+
+  // "Who is over their limit?": the counts the Users tab shows, never names or a ranking (as people_summary answers live).
+  // A question about how limits work ("what happens when someone goes over their limit?") is left to the FAQ.
+  if (!/^(what happens|what if|how do|how does)/.test(p.trim()) && /\bover (their|the|my|our|a|his|her) (monthly )?limits?\b|\bwho('s| is| are| gets?)? (affected|slowed|cut off|throttled)\b|\bspends? the most\b|\btop spenders?\b/.test(p)) {
+    const calls: OfflinePlan["calls"] = [{ tool: "people_summary", input: { group: g } }];
+    const team = GROUPS[g].name;
+    if (/\bspends? the most\b|\btop spenders?\b/.test(p)) return plan(`Chat doesn't name or rank people. The Users tab lists everyone on ${team} with what they've spent and their limit, the people who need attention first.`, calls);
+    const over = unfundedOver(s, g).still;
+    const pc = pacing(s, g);
+    const slowedIds = new Set(pc.members.map((m) => m.id));
+    const newOver = over.filter((m) => m.cohort === "new").length;
+    const overSlowed = over.filter((m) => slowedIds.has(m.id)).length;
+    const newSlowed = over.some((m) => m.cohort === "new" && slowedIds.has(m.id));
+    const who = over.length === 0 ? `Nobody on ${team} goes over their monthly limit this month.`
+      : `${over.length} people on ${team} go over their monthly limit this month${newOver === over.length ? `, all of them new engineers` : newOver ? `, ${newOver} of them new engineers` : ""}.`;
+    const slowed = pc.members.length === 0 ? (over.length ? " Nobody is slowed." : " Nobody is slowed either.")
+      : ` Claude slows runs for ${pc.members.length} people${overSlowed ? `, ${overSlowed} of them over their limit` : ""}${newOver && !newSlowed ? `; the new engineers aren't slowed, because their work is producing results` : ""}.`;
+    return plan(`${who}${slowed} The Users tab lists each person; chat doesn't name or rank people.`, calls);
   }
 
   if (/over budget|how much.*\bover\b|\bover by\b/.test(p)) {

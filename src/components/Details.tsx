@@ -186,7 +186,8 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
         <div key={a.id} className={cx("group grid items-center gap-2 border-t border-neutral-50 px-4 py-1.5 text-[15px] hover:bg-neutral-50/70", cols)}>
           <span className="leading-snug" title={a.label}>{a.label}</span>
           {showTeam && <span className="truncate text-[13px] text-muted max-sm:hidden">{a.team}</span>}
-          <span className="text-right tabular-nums">{usd(a.landing)}</span>
+          {/* A waste row's figure is what the waste adds to month end (the caption says so); "+" keeps it from reading as the whole cost. */}
+          <span className="text-right tabular-nums">{a.kind === "waste" && a.landing > 0 ? `+${usd(a.landing)}` : usd(a.landing)}</span>
           <span className={cx("pl-3 text-[13px]", st.tone)}>{st.text}</span>
           <button type="button" disabled={busy} className={FOLLOW}
             onClick={() => onFollowUp(`Follow up on agent: ${a.label}`, `${a.label} (${a.team}): ${a.kind === "waste" ? `adds ${usd(a.landing)} from today to month end` : `is forecast at ${usd(a.landing)} this month`}, ${st.text.toLowerCase()}.`)}>

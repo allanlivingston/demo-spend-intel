@@ -282,13 +282,19 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       if (r && clip.current) {
         const v = viewOf(clip.current);
         const top = Math.max(r.top, v.top + 8);
-        const bottom = Math.min(r.bottom, v.bottom - 2);
+        // 14px clear of the message box, so the ring visibly ends above it rather than seeming to run under it.
+        const bottom = Math.min(r.bottom, v.bottom - 12);
         r = bottom - top > 8 ? new DOMRect(r.left, top, r.width, bottom - top) : null;
       }
       const g = ring.current;
       if (g) {
         g.style.opacity = r ? "1" : "0";
-        if (r) Object.assign(g.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+        // Drawn 6px outside its element, but always inside the window: the pinned forecast starts at the very top.
+        if (r) {
+          const L = Math.max(2, r.left - 6), T = Math.max(2, r.top - 6);
+          const R = Math.min(window.innerWidth - 2, r.right + 6), B = Math.min(window.innerHeight - 2, r.bottom + 6);
+          Object.assign(g.style, { left: `${L}px`, top: `${T}px`, width: `${R - L}px`, height: `${B - T}px` });
+        }
       }
       if (card.current) place(card.current, r);
       f = requestAnimationFrame(tick);

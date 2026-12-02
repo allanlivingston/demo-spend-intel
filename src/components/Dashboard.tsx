@@ -2,7 +2,7 @@
 // The month, pinned above the conversation: always the live figures, so every change made in the chat shows its effect
 // here at once (the forecast rolls, the line glides). The chart and the Users/Agents tables open below the figures;
 // the recommendations and drafts live in the conversation, where the admin acts on them.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { breakdown, forecast, GROUPS, kpis, ownerOf } from "@/engine";
 import { begunOf, useStore } from "@/state/store";
@@ -76,6 +76,21 @@ export function Dashboard() {
   const tab = tabs.includes(tab0) ? tab0 : "chart";
   // A tab other than the chart is opened on purpose, so it shows; the chart follows the show/hide choice.
   const open = tab !== "chart" || !chartHidden;
+  // A capped panel that scrolls (a long Users list) fades at its bottom edge while more rows are below, so a row cut
+  // by the edge reads as "more below" and stays apart from the conversation under it.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) { setMore(false); return; }
+    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => { el.removeEventListener("scroll", check); ro.disconnect(); };
+  }, [open, tab, epoch]);
   const auditCount = useStore((st) => st.audit.length);
   const busy = busyOf(useStore((st) => st.messages));
   const f = forecast(demo, group);
@@ -135,7 +150,7 @@ export function Dashboard() {
       {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
-        <div key={epoch} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:border-b sm:px-4 2xl:max-w-[1008px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
+        <div key={epoch} ref={panelRef} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:border-b sm:px-4 2xl:max-w-[1008px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
           {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}
@@ -145,6 +160,7 @@ export function Dashboard() {
           {tab === "health" && <HealthPanel onAsk={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "activity" && <Activity />}
           </SmoothHeight>
+          {more && <div aria-hidden className="pointer-events-none sticky bottom-0 -mt-10 h-10 bg-gradient-to-t from-canvas to-transparent" />}
         </div>
       )}
     </section>

@@ -10,6 +10,7 @@ import { ownerOf, headline, usd, usd100, GROUPS, GROUP_IDS, kpis, driverEffects,
   type PrefRule, type RuleLevel, type DeclineReasonId,
 } from "@/engine";
 import type { AgentId, Backend, StepPhase } from "@/agents/types";
+import { nextAction } from "./nextAction";
 
 export interface PinnedContext {
   id: string;
@@ -302,9 +303,13 @@ export const useStore = create<Store>()(
       const releaseHeld = () => {
         const h = get().messages.find((m) => m.held);
         if (!h?.held) return;
+        const cleared = get().messages.map((m) => (m.id === h.id ? { ...m, held: undefined } : m));
+        // Nothing left open (funded first, then the fixes): the month's recap follows and says it, so the held
+        // headline ("Budget is now $46,100. Nothing else needs you.") would only answer the question with old news.
+        if (!nextAction(get().demo, get().group).cta) return set({ messages: cleared });
         const msgSeq = get().msgSeq + 1;
         const { view, text, snap } = h.held;
-        set({ msgSeq, messages: [...get().messages.map((m) => (m.id === h.id ? { ...m, held: undefined } : m)), { role: "assistant", view, text, snap, id: `m${msgSeq}` }] });
+        set({ msgSeq, messages: [...cleared, { role: "assistant", view, text, snap, id: `m${msgSeq}` }] });
       };
       const update = (what: string) => get().postView("forecast", `${what} ${headline(get().demo, get().group)}`);
       return {
