@@ -10,12 +10,12 @@ const B_REBAL = (): DemoState => ({ ...initialState("B"), rebalanceApplied: true
 
 describe("section 3 target numbers (Platform Engineering)", () => {
   const cases: [string, DemoState, number, number | null, string][] = [
-    ["Baseline", initialState("baseline"), 38_900, 41_200, "On track"],
+    ["Baseline", initialState("baseline"), 38_900, 41_200, "On budget"],
     ["A before", initialState("A"), 50_400, 53_800, "Over budget"],
-    ["A after Apply Policy", { ...initialState("A"), appliedFixes: ALL_FIXES }, 39_600, 41_900, "On track"],
+    ["A after Apply Policy", { ...initialState("A"), appliedFixes: ALL_FIXES }, 39_600, 41_900, "On budget"],
     ["B before", initialState("B"), 48_000, 50_900, "Over budget"],
     ["B after rebalance", B_REBAL(), 48_400, 51_200, "Over budget"],
-    ["B after revision approved", { ...B_REBAL(), overrides: ["b-soc2"], budgetRevisions: { pe: 48_500 } }, 48_400, null, "On track"],
+    ["B after revision approved", { ...B_REBAL(), overrides: ["b-soc2"], budgetRevisions: { pe: 48_500 } }, 48_400, null, "On budget"],
   ];
   test.each(cases)("%s", (_n, s, p50, p90, status) => {
     const f = forecast(s, "pe");
@@ -139,7 +139,7 @@ describe("fixes owned by someone else", () => {
     expect(Math.round(forecast(sent, "pe").p50)).toBe(39_600);
     expect(kpis(sent, "pe").fixableWaste).toBe(0);
     expect(kpis(sent, "pe").waitingOnOwner).toBe(0);
-    expect(headline(sent, "pe")).toBe("On track. Forecast $39,600 of $40,000.");
+    expect(headline(sent, "pe")).toBe("On budget. Forecast $39,600 of $40,000.");
   });
 });
 

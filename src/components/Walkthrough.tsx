@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MousePointer2, Pause, Play, SkipForward, X } from "lucide-react";
 import { useStore } from "@/state/store";
 import { useUi } from "@/state/ui";
-import { atStart, WALK, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
+import { atStart, dwell, WALK, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
 import { glide } from "./glide";
 import { cx } from "./ui";
 
@@ -30,9 +30,6 @@ const DONE: Partial<Record<WalkId, () => boolean>> = {
   fund: () => !running() && waiting("cfo_brief"),
   brief: () => !!useStore.getState().demo.budgetRevisions.pe,
 };
-
-/** Reading time for a caption: about four words a second, 3.5 to 9 seconds. */
-const dwell = (t: WalkText) => Math.min(9000, Math.max(3500, 1000 + `${t.title} ${t.body}`.split(/\s+/).length * 250));
 
 /** The nearest scrolling container above an element. */
 function scrollerOf(el: HTMLElement): HTMLElement | null {
@@ -63,6 +60,17 @@ function bring(el: HTMLElement) {
     const room = vv.bottom - vv.top;
     return box.scrollTop + rr.top - vv.top - (rr.height < room - 48 ? (room - rr.height) / 2 : 24);
   });
+}
+
+/** A card taller than the view, read from its top: move on to its end, so the button the step clicks is on screen
+ *  (just above the message box) before the pointer goes to it. */
+function showEnd(el: HTMLElement, btn: HTMLElement | null) {
+  const box = scrollerOf(el);
+  if (!box) return;
+  const end = btn && el.contains(btn) ? btn : el;
+  const v = viewOf(box);
+  if (end.getBoundingClientRect().bottom <= v.bottom - 8) return;
+  glide(box, () => box.scrollTop + end.getBoundingClientRect().bottom - (viewOf(box).bottom - 16));
 }
 
 /** Wait until an element stops moving (a reply growing, the app's own scroll), up to 2.5 seconds. */
@@ -155,12 +163,13 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       clip.current = el ? scrollerOf(el) : null;
     };
 
-    /** `ms` of unpaused time, filling the progress line; Next ends it early. */
-    const read = async (ms: number) => {
+    /** `ms` of unpaused time, filling the progress line; Next ends it early. `half` runs once, halfway. */
+    const read = async (ms: number, half?: () => void) => {
       let done = 0;
       while (alive() && done < ms && !ctl.current.skip) {
         await sleep(50);
         if (!ctl.current.paused) done += 50;
+        if (half && done >= ms / 2) { half(); half = undefined; }
         if (bar.current) bar.current.style.width = `${Math.min(100, (done / ms) * 100)}%`;
       }
       ctl.current.skip = false;
@@ -249,7 +258,10 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         if (k === WALK.length - 1) return setPhase("end");
         setPhase("read");
         if (bar.current) bar.current.style.width = "0%";
-        await read(dwell(t));
+        // A card taller than the view shows its top first, then its end with the button, halfway through.
+        const v = scrollerOf(el);
+        const tall = !!step.click && !!v && el.getBoundingClientRect().height > viewOf(v).bottom - viewOf(v).top - 16;
+        await read(dwell(t, step.readCard ? el.innerText.split(/\s+/).filter(Boolean).length : 0), tall ? () => showEnd(el, newest(step.click!)) : undefined);
         await unpaused();
         if (!alive() || !step.click) continue;
         const btn = await until(() => { const b = newest(step.click!) as HTMLButtonElement | null; return b && !b.disabled ? b : null; }, 15000);

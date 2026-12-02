@@ -43,8 +43,20 @@ function useWindowHeight(): number {
   }, []);
   return h;
 }
-/** Under this window height there's no room for the chart beside the conversation. */
+/** Under this window height there's no room for the chart beside the conversation or the cards. */
 const NO_CHART_BELOW = 700;
+/** On arrival, the window height the chart doesn't get: the headline, figures and tabs above it (382px), the first
+ *  card down to its buttons (257px) and the message box (104px). What's left is the chart's, 120 to 260px, so the
+ *  first card's Decline, Ask and Fix it sit above the message box from about 865px tall. */
+const FIRST_VIEW_OTHER = 743;
+
+/** The chart's height: on arrival what the first card leaves (120 to 260px); once the chat starts the smaller of that
+ *  and about a sixth of the window (120 to 220px), so it never grows; 120 with the daily bars open; 170 on a phone. */
+export function chartHeight(winH: number, started: boolean, barsOpen: boolean, phone: boolean): number {
+  const first = Math.max(120, Math.min(260, winH - FIRST_VIEW_OTHER));
+  const later = Math.min(first, Math.max(120, Math.min(220, Math.round(winH * 0.17))));
+  return Math.min(phone ? 170 : started ? later : first, barsOpen ? 120 : Infinity);
+}
 /** From this height up, the line about slowed spend fits under the chart too. */
 const SUMMARY_FROM = 1150;
 
@@ -54,9 +66,9 @@ export function Dashboard() {
   // Reset demo and a new situation start on the chart, with every table folded again.
   const epoch = useStore((st) => st.epoch);
   useEffect(() => setTab("chart"), [epoch]);
-  // The chart can be hidden; the figures can't. On arrival it shows in full. Once the conversation starts, the
-  // dashboard gives the conversation room by screen height: a short screen hides the chart, a mid one shortens it, a
-  // tall one keeps it. The reader's own show/hide choice wins and is remembered.
+  // The chart can be hidden; the figures can't. On arrival it takes what the first card leaves; once the
+  // conversation starts, what the conversation leaves. A short screen hides it, a mid one shortens it, a tall one
+  // keeps it. The reader's own show/hide choice wins and is remembered.
   const chartPref = useStore((st) => st.chartHidden);
   const setChartHidden = useStore((st) => st.setChartHidden);
   const started = useStore(begunOf);
@@ -65,12 +77,12 @@ export function Dashboard() {
   const winH = useWindowHeight();
   // On a phone the chart starts folded, so the recommendations are on screen; tapping Chart opens it.
   const phone = useMedia(PHONE);
-  const chartHidden = chartPref ?? (phone || (started && winH < NO_CHART_BELOW));
+  const chartHidden = chartPref ?? (phone || winH < NO_CHART_BELOW);
   const summary = !started || winH >= SUMMARY_FROM;
   // With the daily bars open the chart drops to its shortest (120, as once the chat starts), so the chart and the bars
   // together take about the room the chart alone did and the cards below keep theirs.
   const barsOpen = useStore((st) => !!st.dailyOpen) && summary;
-  const chartH = Math.min(phone ? 170 : started ? Math.max(120, Math.min(220, Math.round(winH * 0.17))) : 260, barsOpen ? 120 : Infinity);
+  const chartH = chartHeight(winH, started, barsOpen, phone);
   const advanced = useStore((st) => st.advanced);
   const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => advanced || t === "chart" || t === "users" || t === "agents");
   const tab = tabs.includes(tab0) ? tab0 : "chart";

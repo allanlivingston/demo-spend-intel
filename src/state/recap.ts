@@ -88,7 +88,7 @@ export function questionOpen(messages: { role?: string; why?: { answer?: string 
 export function recapText(r: Recap): string {
   const lines = [
     `${r.team}, this month (day ${r.day} of 30)`,
-    `Forecast ${usd100(r.after.lands)} against a ${usd(r.after.budget)} budget: ${r.after.status.toLowerCase()}.${usd100(r.after.lands) === usd100(r.before.lands) ? "" : ` With nothing changed it was heading for ${usd100(r.before.lands)}.`}`,
+    `${(r.after.status as string) === "On track" ? "On budget" : r.after.status}: forecast ${usd100(r.after.lands)} against a ${usd(r.after.budget)} budget.${usd100(r.after.lands) === usd100(r.before.lands) ? "" : ` With nothing changed it was heading for ${usd100(r.before.lands)}.`}`,
   ];
   if (stillTrue(r)) lines.push(stillTrue(r));
   if (r.fixed > 0) lines.push(`Waste fixed: ${usd(r.fixed)}.`);

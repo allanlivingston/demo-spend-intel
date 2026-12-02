@@ -14,6 +14,8 @@ export interface WalkStep {
   click?: string;
   /** Skipped when its element doesn't appear (the rules question is only asked once). */
   optional?: boolean;
+  /** The ringed card is read too, not just the caption, so its words add to the reading time. */
+  readCard?: boolean;
 }
 
 export const WALK: WalkStep[] = [
@@ -21,11 +23,11 @@ export const WALK: WalkStep[] = [
   { id: "slowing", show: ["#slowed", "#forecast"] },
   { id: "cards", show: ['[data-walk="recs"]'] },
   { id: "fix", show: ['[data-walk="start"]'], click: '[data-walk="start"]' },
-  { id: "changes", show: ['[data-walk="changes"]'], click: '[data-walk="apply"]' },
+  { id: "changes", show: ['[data-walk="changes"]'], click: '[data-walk="apply"]', readCard: true },
   { id: "saved", show: ["#forecast"] },
   { id: "rules", show: ["[data-rule-suggestion]"], click: '[data-walk="rules-no"]', optional: true },
   { id: "fund", show: ['[data-walk="fund-card"]'], click: '[data-walk="fund"]' },
-  { id: "brief", show: ['[data-walk="brief"]'], click: '[data-walk="approve"]' },
+  { id: "brief", show: ['[data-walk="brief"]'], click: '[data-walk="approve"]', readCard: true },
   { id: "done", show: ['[data-walk="recap"]'] },
 ];
 
@@ -45,6 +47,13 @@ export function atStart(demo: DemoState, group: GroupSelection, messageCount: nu
 }
 
 export interface WalkText { title: string; body: string }
+
+/** Reading time: about four words a second for the caption, 3.5 to 9 seconds. A card read along with it adds its
+ *  words at half that weight (it is skimmed), up to 12 seconds in all. */
+export function dwell(t: WalkText, cardWords = 0): number {
+  const words = `${t.title} ${t.body}`.split(/\s+/).length;
+  return cardWords > 0 ? Math.min(12_000, Math.max(3500, 1000 + words * 250 + cardWords * 125)) : Math.min(9000, Math.max(3500, 1000 + words * 250));
+}
 
 /** The caption for a step, from the state on screen when it shows. */
 export function walkText(id: WalkId, demo: DemoState): WalkText {

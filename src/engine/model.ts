@@ -126,7 +126,7 @@ export function statusFor(p50: number, pool: number): Status {
   // Whole dollars: a budget set to exactly where spend lands is on budget, not over by a rounding error.
   if (Math.round(p50) > pool) return "Over budget";
   if (p50 < 0.85 * pool) return "Budget remaining";
-  return "On track";
+  return "On budget";
 }
 
 export function forecast(s: DemoState, sel: GroupSelection): Forecast {

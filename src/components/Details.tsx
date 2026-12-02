@@ -262,7 +262,7 @@ export function Activity() {
               <span className={cx("mt-[7px] h-2 w-2 shrink-0 rounded-full", what.tone)} />
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] font-[450] text-ink">{what.title}</div>
-                <div className={cx("text-[14px] text-muted", !/rule/i.test(e.action) && "truncate")}>{/rule/i.test(e.action) && !e.action.endsWith("by your rule") ? e.detail : readable(e.detail)}</div>
+                <div className="text-[14px] text-muted">{/rule/i.test(e.action) && !e.action.endsWith("by your rule") ? e.detail : readable(e.detail)}</div>
                 {(e.reasonCode || e.fundingPath) && <div className="text-[13px] text-muted">{[e.reasonCode, e.fundingPath].filter(Boolean).join(" · ")}</div>}
               </div>
               <div className="shrink-0 text-right text-[13px] leading-5 text-muted">

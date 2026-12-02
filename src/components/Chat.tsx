@@ -148,8 +148,32 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   const liveIds = new Set(lastView ? [lastView] : []);
   const briefingLive = !lastView;
 
-  // Reset demo starts at the top, with the headline and the recommendations in full view.
-  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [epoch]);
+  // Reset demo starts at the top, with the headline and the recommendations in full view. Opening the page with a chat
+  // under way (a reload) starts at its newest message instead, like claude.ai.
+  // (The epoch it opened on, not a flag: in development React runs the effect twice on opening.)
+  const openedAt = useRef<number | null>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const reload = (openedAt.current === null || openedAt.current === epoch) && useStore.getState().messages.length > 0;
+    openedAt.current = epoch;
+    if (!reload) return void el.scrollTo({ top: 0 });
+    // Charts and cards get their heights over the first frames: stay at the end until the page stops growing (6 equal
+    // frames, at most about a second), unless the reader scrolls first.
+    let h = -1, same = 0, frames = 0, stop = false;
+    const mine = () => { stop = true; };
+    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    events.forEach((e) => el.addEventListener(e, mine, { passive: true }));
+    const stay = () => {
+      if (stop) return;
+      el.scrollTop = el.scrollHeight;
+      same = el.scrollHeight === h ? same + 1 : 0;
+      h = el.scrollHeight;
+      if (same < 6 && frames++ < 60) requestAnimationFrame(stay);
+    };
+    requestAnimationFrame(stay);
+    return () => { stop = true; events.forEach((e) => el.removeEventListener(e, mine)); };
+  }, [epoch]);
 
   const chips = chipsFor({ demo, group, messages, auditCount: audit.length, forecastVisible: true });
 

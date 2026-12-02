@@ -73,7 +73,7 @@ export function freshSummary(s: DemoState, kind: string, art?: { kind: string; g
     const owner = theirs.length ? ownerOf(theirs[0].driverId)! : null;
     const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...art.rows.map((r) => r.driverId)] }, g).p50;
     if (mine.length)
-      return `It ${mine.map((r) => doesOf(r.driverId, label(r.driverId))).join(" and ")}.${owner ? ` Fixing ${label(theirs[0].driverId)} is a code change, so it goes to ${owner.short}, and it counts as saved once sent.` : ""} With ${art.rows.length > 1 ? "all of them" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
+      return `It ${mine.map((r) => doesOf(r.driverId, label(r.driverId))).join(" and ")}.${owner ? ` Fixing ${label(theirs[0].driverId)} is a code change, so it goes to ${owner.short}, and it counts as saved once sent.` : ""} With ${art.rows.length > 2 ? "all of them" : art.rows.length > 1 ? "both" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
     if (owner) {
       const what = label(theirs[0].driverId);
       return `${what.charAt(0).toUpperCase()}${what.slice(1)}. The fix is a code change, so it goes to ${owner.short}. It saves ${usd(theirs[0].savings)}, counted as soon as it is sent.`;
@@ -104,7 +104,7 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
       return `Low. Each change can be undone${ids.includes("a-subagents") ? ", and Opus stays available when asked for" : ""}.`;
     }
     if (/part/.test(p)) return `Each row stands on its own: ${open.map((d) => `${lc(d.plain ?? d.label)} saves ${usd(recoveryOf(d))}`).join(", ")}. Tell me which to leave out and I will redraft it.`;
-    return `It ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}.${theirs.length ? ` Fixing ${lc(theirs[0].plain ?? theirs[0].label)} is a code change, so it goes to ${ownerOf(theirs[0].id)!.short}, and it counts as saved once sent.` : ""} With ${open.length > 1 ? "all of them" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
+    return `It ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}.${theirs.length ? ` Fixing ${lc(theirs[0].plain ?? theirs[0].label)} is a code change, so it goes to ${ownerOf(theirs[0].id)!.short}, and it counts as saved once sent.` : ""} With ${open.length > 2 ? "all of them" : open.length > 1 ? "both" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
   }
   if (kind === "rebalance_plan") {
     const r = draftRebalance(s, g);

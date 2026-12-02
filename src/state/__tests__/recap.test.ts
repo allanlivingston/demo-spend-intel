@@ -20,7 +20,7 @@ describe("recap", () => {
     const r = recapOf(finished(), "pe");
     expect(r.team).toBe("Platform Engineering");
     expect(r.before).toEqual({ lands: forecast(initialState("C"), "pe").p50, budget: 40_000 });
-    expect(r.after.status).toBe("On track");
+    expect(r.after.status).toBe("On budget");
     expect(r.after.lands).toBeLessThan(r.before.lands);
     expect(r.fixed).toBe(10_800);
     expect(r.budgetAdded).toBe(r.after.budget - 40_000);
@@ -31,7 +31,7 @@ describe("recap", () => {
   test("the copied summary is plain lines, one per change", () => {
     const text = recapText(recapOf(finished(), "pe"));
     expect(text.split("\n")[0]).toBe("Platform Engineering, this month (day 18 of 30)");
-    expect(text).toMatch(/^Forecast \$[\d,]+ against a \$[\d,]+ budget: on track\./m);
+    expect(text).toMatch(/^On budget: forecast \$[\d,]+ against a \$[\d,]+ budget\./m);
     expect(text).toContain("Waste fixed: $10,800.");
     expect(text).not.toContain("Waiting on");
     expect(text).not.toMatch(/Declined|Rules saved/);
@@ -40,7 +40,7 @@ describe("recap", () => {
   test("nothing is left waiting once the fixes are applied and sent, and over with nothing left to do says how far over", () => {
     // "Agents wasting spend" after Apply: the cache fix sent to its owner counts as saved, so it is on track.
     const sent = recapOf({ ...initialState("A"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] }, "pe");
-    expect(sent.after.status).toBe("On track");
+    expect(sent.after.status).toBe("On budget");
     expect(stillTrue(sent)).toBe("");
     expect(stillTrue(recapOf(finished(), "pe"))).toBe("");
     // Over with nothing left to do (the funding declined): says how far over.

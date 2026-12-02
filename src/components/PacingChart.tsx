@@ -461,7 +461,7 @@ function StripTip({ active, payload, label }: { active?: boolean; payload?: { pa
 /**
  * The daily bars in one line: from today, the share of runs pacing slows (the same figure the brief and Claude give),
  * and the step most of it takes. Once nobody is over their own limit, all of it is on people's busiest days, and the
- * line says so (otherwise "On track" next to "7% slowed" reads as a contradiction). Opens the bars on click.
+ * line says so (otherwise "On budget" next to "7% slowed" reads as a contradiction). Opens the bars on click.
  */
 function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; team: string | null; open: boolean; onToggle: () => void }) {
   const share = pace.teamShare;

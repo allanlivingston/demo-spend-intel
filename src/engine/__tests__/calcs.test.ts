@@ -26,7 +26,7 @@ describe("CALCS.md", () => {
     expect(rows).toEqual([
       [56_900, 40_000, 60_700, "Over budget"],
       [46_100, 40_000, 49_000, "Over budget"],
-      [46_100, 46_100, 49_000, "On track"],
+      [46_100, 46_100, 49_000, "On budget"],
     ]);
   }));
 

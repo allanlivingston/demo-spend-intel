@@ -151,14 +151,14 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
   if (s.scenarioId === "A") {
     if (k.fixableWaste > 0) return lead(`Fix ${usd(k.fixableWaste)} of waste.`);
     if (k.waitingOnOwner > 0)
-      return lead(over > 0 ? `${usd100(over)} over budget until the dev tools team fixes the prompt cache.` : `On track. ${onPace} Waiting on the dev tools team's cache fix.`);
-    return lead(over > 0 ? `${usd100(over)} over budget.` : `On track. ${onPace}`);
+      return lead(over > 0 ? `${usd100(over)} over budget until the dev tools team fixes the prompt cache.` : `On budget. ${onPace} Waiting on the dev tools team's cache fix.`);
+    return lead(over > 0 ? `${usd100(over)} over budget.` : `On budget. ${onPace}`);
   }
 
   if (s.scenarioId === "B" || s.scenarioId === "C") {
     if (s.budgetRevisions.pe) return `${sel === "all" ? `${GROUPS.pe.name} budget` : "Budget"} is now ${usd(poolOf(s, "pe"))}.${k.waitingOnOwner > 0 ? " Waiting on the dev tools team's cache fix." : " Nothing else needs you."}`;
     if (s.rebalanceApplied) {
-      if (over <= 0) return lead(`On track. ${onPace}`);
+      if (over <= 0) return lead(`On budget. ${onPace}`);
       return lead(fundLine(s));
     }
     const pc = pacing(s, "pe");

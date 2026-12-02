@@ -104,9 +104,9 @@ export function RuleSuggestion({ m }: { m: ChatMessage }) {
     <Note text={m.text}>
       <div data-rule-suggestion="" className="mt-2 rounded-xl border border-neutral-200 bg-white p-3.5">
         <div className="flex items-center text-[12px] font-semibold uppercase tracking-wide text-accent-ink">
-          Suggested rule
+          {rules.length > 1 ? "Suggested rules" : "Suggested rule"}
           <span className="ml-auto text-[12px] font-normal normal-case tracking-normal text-muted">
-            {m.rulesWording === "pending" ? "Claude is wording it…" : null}
+            {m.rulesWording === "pending" ? `Claude is wording ${rules.length > 1 ? "them" : "it"}…` : null}
           </span>
         </div>
         <p className="mt-1 text-[13px] leading-[18px] text-muted">If the same problem comes back next month, Claude fixes it on its own or asks you first.</p>
