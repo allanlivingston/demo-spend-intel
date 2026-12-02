@@ -354,19 +354,21 @@ export function budgetAsk(s: DemoState): number {
   return askFor(gap);
 }
 
-/** What makes up the ask, in one sentence: the new work and what waits on an owner. */
+/** What the ask is for, in one plain sentence (the Fund card's hover text). */
 export function budgetAskNote(s: DemoState): string | null {
   const ask = budgetAsk(s);
   if (ask < 100) return null;
   const pf = forecast(s, "pe");
   if (pf.p50 <= pf.pool) return null;
   const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
-  return `${usd(ask)} covers ${hires ? `the ${hires} new engineers' work` : "the new work"}, which is still over budget once all the waste is fixed.`;
+  return `${usd(ask)} funds ${hires ? `the ${hires} new engineers' work` : "the new work"}.`;
 }
 
-/** The line under the headline, when the headline names the ask: what the ask is made of, so it adds up. */
+/** The line under the headline, when the headline names the ask: what the money is for. */
 export function headlineNote(s: DemoState, sel: GroupSelection = "all"): string | null {
-  return s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAsk(s) >= 100 ? budgetAskNote(s) : null;
+  if (!(s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAskNote(s))) return null;
+  const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
+  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"}.`;
 }
 
 /** What to ask for the new engineers' work: what is still over budget once all waste is fixed (scenario C only). */
