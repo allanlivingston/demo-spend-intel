@@ -145,7 +145,7 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
     // Their team's figures, not all teams': other teams' unused budget doesn't pay for them. The line names who it is
     // about, so it needs no team prefix in the all-teams view.
     const ask = budgetAsk(s);
-    return ask >= 100 ? `Fix ${usd(k.fixableWaste)} of waste, then ask for ${usd(ask)}.` : lead(`Fix ${usd(k.fixableWaste)} of waste.`);
+    return ask >= 100 ? lead(`${sel === "all" ? "fix" : "Fix"} ${usd(k.fixableWaste)} of waste, then ask for ${usd(ask)}.`) : lead(`Fix ${usd(k.fixableWaste)} of waste.`);
   }
 
   if (s.scenarioId === "A") {
@@ -368,7 +368,7 @@ export function budgetAskNote(s: DemoState): string | null {
 export function headlineNote(s: DemoState, sel: GroupSelection = "all"): string | null {
   if (!(s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAskNote(s))) return null;
   const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
-  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"}.`;
+  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"}. Until then, Claude slows a few runs so fewer people hit a hard stop.`;
 }
 
 /** What to ask for the new engineers' work: what is still over budget once all waste is fixed (scenario C only). */

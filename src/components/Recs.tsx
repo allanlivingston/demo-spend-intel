@@ -29,7 +29,8 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
   const byRule = useStore((s) => r.state === "declined" && !(s.demo.declined ?? []).includes(r.driver.id) && ruleFor(s.demo, r.driver.id)?.level === "skip");
   const fix = r.side === "fix";
   const c = confidenceOf(r.driver);
-  const done = { applied: "Fixed", funded: "Funded", overridden: "Approved as planned", sent: "Sent to owner", declined: byRule ? "Skipped by your rule" : "Declined" }[r.state as string];
+  const sentOn = useStore((s) => (s.demo.handedOff ?? []).includes(r.driver.id));
+  const done = { applied: sentOn ? "Sent to owner" : "Fixed", funded: "Funded", overridden: "Approved as planned", sent: "Sent to owner", declined: byRule ? "Skipped by your rule" : "Declined" }[r.state as string];
   const notWorth = fix && r.driver.kind === "growth";
   return (
     <div id={id} className={cx(CARD, done && "bg-neutral-50", r.state === "declined" && "opacity-75")}

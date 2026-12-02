@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Area, Bar, BarChart, Cell, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, usePlotArea, useXAxisScale, useYAxisScale, XAxis, YAxis, ZIndexLayer } from "recharts";
-import { DAYS, dayInfo, driverEffects, forecast, GROUP_IDS, monthStrip, pacing, TODAY, usd100, type GroupId } from "@/engine";
+import { DAYS, dayInfo, driverEffects, forecast, GROUP_IDS, GROUPS, monthStrip, pacing, TODAY, usd100, type GroupId } from "@/engine";
 import { useStore, type Snapshot } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { cx, PHONE, Term, usd, usdK, useMedia } from "./ui";
@@ -117,6 +117,10 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   const thrArr = ms.throttled;
   const blkArr = ms.blocked;
   const anyHeld = ms.people > 0;
+  // In All teams, the slowing line is about the one team being slowed (its share of runs), and names it.
+  const slowedTeams = group === "all" ? GROUP_IDS.filter((g) => pacing(demo, g).members.length > 0) : [];
+  const paceGroup = slowedTeams.length === 1 ? slowedTeams[0] : group;
+  const paceTeam = slowedTeams.length === 1 ? GROUPS[slowedTeams[0]].name : null;
   // Spend with limits on, from day 1: the no-limits line minus what was held back up to each day.
   let heldSoFar = 0;
   // The payoff of a change: the forecast came down from where it was heading. The space between the old line and the
@@ -258,7 +262,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
         </ResponsiveContainer>
       </div>
       <div className="h-3" />
-      {anyHeld && summary && <DailySummary data={stripDays} pace={pacing(demo, group)} open={!!dailyOpen} onToggle={() => setDailyOpen(!dailyOpen)} />}
+      {anyHeld && summary && <DailySummary data={stripDays} pace={pacing(demo, paceGroup)} team={paceTeam} open={!!dailyOpen} onToggle={() => setDailyOpen(!dailyOpen)} />}
       {anyHeld && summary && dailyOpen && <DailyStrip data={stripDays} />}
     </div>
   );
@@ -455,7 +459,7 @@ function StripTip({ active, payload, label }: { active?: boolean; payload?: { pa
  * and the step most of it takes. Once nobody is over their own limit, all of it is on people's busiest days, and the
  * line says so (otherwise "On track" next to "7% slowed" reads as a contradiction). Opens the bars on click.
  */
-function DailySummary({ data, pace, open, onToggle }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; open: boolean; onToggle: () => void }) {
+function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; team: string | null; open: boolean; onToggle: () => void }) {
   const share = pace.teamShare;
   const when = pace.capsBlocked === 0 ? " on people's busiest days" : "";
   const t = (k: StepKey, from = 1) => data.filter((d) => d.day >= from).reduce((a, d) => a + d[k], 0);
@@ -470,8 +474,8 @@ function DailySummary({ data, pace, open, onToggle }: { data: StripDay[]; pace: 
       {/* A link at the end of the sentence opens the day-by-day bars it summarises. */}
       <p className="text-ink">
         On the current plan, the app would automatically{" "}
-        <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours. Nobody is cut off, and the person sees a note when it happens.">slow</Term>{" "}
-        {share100} of runs{when} (a cheaper model, a short wait or held a few hours).{" "}
+        <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slow</Term>{" "}
+        {share100} of {team ? `${team}'s ` : ""}runs{when} (a cheaper model, a short wait or held a few hours).{" "}
         <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open}
           className="inline-flex items-center gap-0.5 whitespace-nowrap rounded font-medium text-accent-ink hover:underline">
           {open ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={open ? "rotate-180 transition-transform" : "transition-transform"} />

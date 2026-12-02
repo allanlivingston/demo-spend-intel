@@ -383,7 +383,7 @@ export const useStore = create<Store>()(
           set({ ...fresh(id), demo: state, group: focusGroup(id), review: null, audit: [], auditSeen: 0, epoch: get().epoch + 1, seq: 0, threads: [], chatStart: { demo: state, group: focusGroup(id) } });
           applied.forEach((x) => log({ actor: "Your rule", action: "Applied by your rule", detail: x, evidenceTier: 1 }));
           approved.forEach((x) => log({ actor: "Your rule", action: "Approved by your rule", detail: x }));
-          const done = [...applied, ...approved].map((x) => driverById(x)?.label).filter(Boolean);
+          const done = [...applied, ...approved].map((x) => { const d = driverById(x); return d ? d.plain ?? d.label : null; }).filter(Boolean);
           if (done.length)
             get().say({ role: "assistant", title: "Handled by your rules", text: `Your rules already handled ${done.length === 1 ? "one thing" : `${done.length} things`} this month: ${done.join("; ")}. ${done.length === 1 ? "It is" : "They are"} listed in Activity, under your rules.` });
         },

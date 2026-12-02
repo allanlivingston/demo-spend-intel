@@ -72,7 +72,8 @@ function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; live
     return (
       <div className="space-y-3">
         {m.text && (
-          <div className="flex gap-2">
+          <div>
+            <div className="mb-1 text-[13px] font-medium text-neutral-600">Claude</div>
             <p className="font-serif text-[17px] leading-[26px]">{m.text}</p>
           </div>
         )}
@@ -90,7 +91,8 @@ function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; live
     // A plain note from Claude (for example after a decline).
     if (!m.text || m.artifact) return null;
     return (
-      <div className="flex gap-2">
+      <div>
+        <div className="mb-1 text-[13px] font-medium text-neutral-600">Claude</div>
         <p className="font-serif text-[17px] leading-[26px]">{m.text}</p>
       </div>
     );

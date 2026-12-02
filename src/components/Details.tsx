@@ -202,7 +202,7 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
 
 /** Audit rows store ids; show names. */
 const NAMES: Record<string, string> = {
-  ...Object.fromEntries(Object.values(SCENARIOS).flatMap((sc) => sc.drivers.map((d) => [d.id, d.label]))),
+  ...Object.fromEntries(Object.values(SCENARIOS).flatMap((sc) => sc.drivers.map((d) => [d.id, d.plain ?? d.label]))),
   ...Object.fromEntries(GROUP_IDS.map((g) => [g, GROUPS[g].name])),
   ...LEVEL_LABEL,
 };

@@ -9,7 +9,7 @@ import { begunOf, useStore } from "@/state/store";
 import { Activity, Agents, Users, Workstreams } from "./Details";
 import { HealthPanel } from "./HealthPanel";
 import { PacingChart } from "./PacingChart";
-import { cx, usd } from "./ui";
+import { cx, PHONE, usd, useMedia } from "./ui";
 import { markUsed } from "./NewDot";
 import { SmoothHeight, useJustNow, useRoll } from "./motion";
 import { ask, busyOf } from "./chatShared";
@@ -60,7 +60,9 @@ export function Dashboard() {
   // After the first view the whole dashboard stays near a quarter of the window: the chart is about a sixth of it
   // (120 to 220px), and gone on a short window.
   const winH = useWindowHeight();
-  const chartHidden = chartPref ?? (started && winH < NO_CHART_BELOW);
+  // On a phone the chart starts folded, so the recommendations are on screen; tapping Chart opens it.
+  const phone = useMedia(PHONE);
+  const chartHidden = chartPref ?? (phone || (started && winH < NO_CHART_BELOW));
   const chartH = started ? Math.max(120, Math.min(220, Math.round(winH * 0.17))) : 260;
   const summary = !started || winH >= SUMMARY_FROM;
   const advanced = useStore((st) => st.advanced);
@@ -121,7 +123,7 @@ export function Dashboard() {
       {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
-        <div className="mx-auto max-h-[42vh] w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:absolute max-sm:inset-x-0 max-sm:top-full max-sm:max-h-[60vh] max-sm:border-b max-sm:bg-canvas max-sm:shadow-lg sm:px-4 2xl:max-w-[1008px]">
+        <div className="mx-auto max-h-[42vh] w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:max-h-[34vh] max-sm:border-b sm:px-4 2xl:max-w-[1008px]">
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
           {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}

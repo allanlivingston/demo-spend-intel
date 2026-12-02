@@ -30,7 +30,7 @@ function Note({ text, children }: { text?: string; children?: React.ReactNode })
   return (
     <div className="flex gap-2">
       <div className="min-w-0 flex-1">
-        {text && <p className="font-serif text-[17px] leading-[26px]">{text}</p>}
+        {text && <><div className="mb-1 text-[13px] font-medium text-neutral-600">Claude</div><p className="font-serif text-[17px] leading-[26px]">{text}</p></>}
         {children}
       </div>
     </div>
