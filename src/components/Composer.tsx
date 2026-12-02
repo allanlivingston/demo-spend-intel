@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { type ChipSpec } from "@/state/chipRules";
 import { useStore } from "@/state/store";
-import { cx } from "./ui";
+import { cx, PHONE, useMedia } from "./ui";
 import { ask, busyOf, declineByText, typed } from "./chatShared";
 
 export const MODEL_OPTIONS: { id: "auto" | "haiku" | "sonnet" | "opus"; name: string; hint: string }[] = [
@@ -98,6 +98,7 @@ function useFirstLine(chips: ChipSpec[]) {
 
 export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip: (c: ChipSpec) => void; onJump?: () => void }) {
   const busy = busyOf(useStore((s) => s.messages));
+  const phone = useMedia(PHONE);
   const line = useFirstLine(chips);
   const [text, setText] = useState("");
   const send = () => {
@@ -117,7 +118,7 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
               disabled={busy}
-              placeholder={busy ? "Claude is working…" : "Ask about spend, or tell Claude what to fix"}
+              placeholder={busy ? "Claude is working…" : phone ? "Ask about spend or fixes" : "Ask about spend, or tell Claude what to fix"}
               className="h-7 min-w-0 flex-1 bg-transparent text-[16px] leading-[23px] text-ink outline-none placeholder:text-faint"
             />
             {/* In the box, not in the chip row, so it never covers a card's buttons or pushes a chip onto a second line. */}

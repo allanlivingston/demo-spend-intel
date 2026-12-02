@@ -170,7 +170,8 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   // The top rounds up to half a tick step, so the budget line never floats above the last labelled tick (a $70,000
   // budget gets an $80k tick) and keeps clear of the Today label at the top.
   const half = tickStep(yMax) / 2;
-  const top = Math.ceil(yMax / half) * half;
+  const top0 = Math.ceil(yMax / half) * half;
+  const top = top0 - f.pool < top0 * 0.1 ? top0 + half : top0;
   // Switching team changes the scale: it glides there instead of snapping (not on page load).
   const shownTop = Math.round(useRoll(top, !snap && justNow ? lastTop : null, 360));
   useEffect(() => { if (!snap) lastTop = top; }, [snap, top]);

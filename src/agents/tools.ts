@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ownerOf,
   breakdown, draftCfoBrief, draftHandoff, draftOverride, draftPolicyDiff, draftRebalance, evidenceTier, forecast,
   GROUPS, kpis, MAX_TARGET_CHANGE, overrideRate, rebalancePlan, throttle, windowsCounterfactual, confidenceOf,
-  type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver, overLimitOf } from "@/engine";
+  type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, memberProjections, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver, overLimitOf } from "@/engine";
 import type { AgentId, StepPhase } from "./types";
 import { answerArch } from "./arch";
 import { inView } from "./viewScope";
@@ -121,7 +121,7 @@ export const TOOLS: ToolDef[] = [
         members_blocked_by_day_22: t.blockedByDay22,
         work_at_risk: t.value,
         planned_spend_approval_rate_pct: Math.round(overrideRate(ctx.demo, g) * 100),
-        ...(() => { const b = draftCfoBrief(ctx.demo, g); return { brief_new_work_to_fund: b.fund, brief_waiting_on_owner: b.waiting ?? 0 }; })(),
+        ...(() => { const b = draftCfoBrief(ctx.demo, g); return { brief_new_work_to_fund: b.fund, brief_waiting_on_owner: b.waiting ?? 0, new_engineers_month_forecast: Math.round(memberProjections(ctx.demo, g).filter((m) => m.cohort === "new").reduce((a, m) => a + m.total, 0) / 100) * 100 }; })(),
         rebalance: { sharing_level: rp.rungLabel, allowed: rp.allowed, reason: rp.reason, headroom_movable: rp.moved },
         pacing: (() => {
           const p = pacing(ctx.demo, g);

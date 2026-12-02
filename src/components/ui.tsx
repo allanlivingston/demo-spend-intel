@@ -123,7 +123,9 @@ export function Term({ children, def }: { children: ReactNode; def: string }) {
     // Below the word when there is room, otherwise above it.
     setPos(window.innerHeight - r.bottom > 140 ? { left, top: r.bottom + 4 } : { left, bottom: window.innerHeight - r.top + 4 });
   };
-  const hide = () => setPos(null);
+  const hide = () => { setPos(null); pinned.current = false; };
+  // A click keeps it open (hovering first already showed it, so a click must not close it); a second click closes it.
+  const pinned = useRef(false);
   useEffect(() => {
     if (!pos) return;
     window.addEventListener("scroll", hide, true);
@@ -131,7 +133,7 @@ export function Term({ children, def }: { children: ReactNode; def: string }) {
   }, [pos]);
   return (
     <span className="relative inline-block">
-      <button ref={ref} type="button" onClick={(e) => { e.stopPropagation(); if (pos) hide(); else show(); }} onMouseEnter={show} onMouseLeave={hide}
+      <button ref={ref} type="button" onClick={(e) => { e.stopPropagation(); if (pinned.current) hide(); else { pinned.current = true; show(); } }} onMouseEnter={show} onMouseLeave={() => { if (!pinned.current) hide(); }}
         onFocus={show} onBlur={hide} aria-expanded={!!pos}
         className="cursor-help underline decoration-dotted decoration-from-font underline-offset-[3px] [text-transform:inherit]">
         {children}

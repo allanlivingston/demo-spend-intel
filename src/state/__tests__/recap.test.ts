@@ -87,6 +87,8 @@ test("an unanswered Why or suggested rule holds the recap back", () => {
   expect(questionOpen([{ why: { answer: "The team needs it" } }])).toBe(false);
   expect(questionOpen([{ rulesStatus: "proposed" }])).toBe(true);
   expect(questionOpen([{ rulesStatus: "dismissed" }, { rulesStatus: "saved" }])).toBe(false);
+  // Moving on to the next step (the brief) leaves the rules question behind, so the wrap-up still comes.
+  expect(questionOpen([{ role: "assistant", rulesStatus: "proposed" }, { role: "user" }, { role: "assistant" }])).toBe(false);
 });
 
 describe("chips once everything is handled", () => {

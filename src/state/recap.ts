@@ -93,8 +93,10 @@ export function doneLine(r: Recap): string {
 }
 
 /** A question waiting for the admin's answer (why they declined, or a suggested rule). The recap waits for it. */
-export function questionOpen(messages: { why?: { answer?: string }; rulesStatus?: string }[]): boolean {
-  return messages.some((m) => (m.why && !m.why.answer) || m.rulesStatus === "proposed");
+export function questionOpen(messages: { role?: string; why?: { answer?: string }; rulesStatus?: string }[]): boolean {
+  // A question the admin moved on from (they asked or chose something after it) no longer holds back the wrap-up.
+  const lastUser = messages.map((m) => m.role).lastIndexOf("user");
+  return messages.some((m, i) => i > lastUser && ((m.why && !m.why.answer) || m.rulesStatus === "proposed"));
 }
 
 /** The recap as plain text, to paste into a message to the team or the budget owner. */

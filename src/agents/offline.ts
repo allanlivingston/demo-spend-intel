@@ -88,6 +88,8 @@ const DOES: Record<string, string> = {
 const doesOf = (id: string, label: string) => DOES[id] ?? `fixes ${label}`;
 
 /** Whether pacing leaves anyone on the team alone because their work is producing results (the new engineers). */
+/** The new engineers' forecast for the month, as the Users tab adds it up (to the nearest $100). */
+const newEngineersForecast = (s: DemoState, g: GroupId) => Math.round(memberProjections(s, g).filter((m) => m.cohort === "new").reduce((a, m) => a + m.total, 0) / 100) * 100;
 const protects = (s: DemoState, g: GroupId) => memberProjections(s, g).some((m) => isProtected(s, g, m));
 
 function draftAnswer(s: DemoState, p: string, kind: string): string {
@@ -97,7 +99,13 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
     const mine = open.filter((d) => !ownerOf(d.id));
     const theirs = open.filter((d) => ownerOf(d.id));
     const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...open.map((d) => d.id)] }, g).p50;
-    if (/risk/.test(p)) return "Low. Nobody is capped or blocked, Opus stays one click away for anyone who needs it, and Sonnet's occasional retries are already counted in the savings. You can undo it from the card.";
+    if (/risk/.test(p)) {
+      const ids = open.map((d) => d.id);
+      // Three sentences at most: the verdict, what changes for people, and what the owner's ticket means.
+      const people = [ids.includes("a-subagents") && "Opus stays one click away for anyone who needs it", ids.includes("a-connector") && "the Jira retries being stopped were all failing"].filter(Boolean).join(", and ");
+      const owner = theirs.length ? `${ownerOf(theirs[0].id)!.short.replace(/^the /, "The ")} ${theirs.length > 1 ? "get tickets for the code fixes" : "gets a ticket for the code fix"}, so nothing in your setup changes.` : "";
+      return [`Low: nobody is capped or blocked, and each change can be undone.`, people && `${people.charAt(0).toUpperCase()}${people.slice(1)}.`, owner].filter(Boolean).join(" ");
+    }
     if (/part/.test(p)) return `Each row stands on its own: ${open.map((d) => `${lc(d.plain ?? d.label)} saves ${usd(recoveryOf(d))}`).join(", ")}. Tell me which to leave out and I will redraft it.`;
     return `It ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}.${theirs.length ? ` Fixing ${lc(theirs[0].plain ?? theirs[0].label)} is a code change, so it goes to ${ownerOf(theirs[0].id)!.short}, and it counts as saved once sent.` : ""} With ${open.length > 1 ? "all of them" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
   }
@@ -117,7 +125,12 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
     // What the money is for, in plain words: what is still over once all the waste is fixed.
     const growth = driverEffects(s, g).find((e) => e.driver.kind === "growth" && e.driver.cohort === "new");
     const who = growth ? `the ${growth.driver.plain?.match(/^\d+ new engineers/)?.[0] ?? "new engineers"}' work` : "the new work";
-    return `It's what's still over budget once all the waste is fixed: ${who}. That takes ${GROUPS[g].name} from ${usd(b.currentBudget)} to ${usd(b.newBudget)}.`;
+    const n = growth?.driver.plain?.match(/^(\d+) new engineers/)?.[1];
+    const newSum = newEngineersForecast(s, g);
+    const lead = n && newSum > 0
+      ? `It's what's still over budget once all the waste is fixed. The ${n} new engineers' work is forecast at ${usd(newSum)} this month, and the current budget has room for a little of it.`
+      : `It's what's still over budget once all the waste is fixed: ${who}.`;
+    return `${lead} That takes ${GROUPS[g].name} from ${usd(b.currentBudget)} to ${usd(b.newBudget)}.`;
   }
   // Short: the brief itself carries the detail.
   if (b.requested <= 0) return `No increase needed: ${GROUPS[g].name}'s budget covers its forecast.`;

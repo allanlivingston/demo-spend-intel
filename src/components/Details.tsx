@@ -68,12 +68,12 @@ export function Workstreams({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: 
 
 
 /** "Monthly limit $600, or $250 for new engineers." For several teams, each limit with the teams that use it. */
-function limitsLine(groups: GroupId[], anyNew: boolean): string {
+function limitsLine(groups: GroupId[], anyNew: boolean, funded = false): string {
   const by = new Map<number, string[]>();
   for (const g of groups) by.set(GROUPS[g].memberLimit, [...(by.get(GROUPS[g].memberLimit) ?? []), GROUPS[g].name]);
   const main = groups.length === 1 ? `Monthly limit ${usd(GROUPS[groups[0]].memberLimit)}`
     : `Monthly limits: ${[...by].map(([lim, names]) => `${usd(lim)} in ${names.join(" and ")}`).join(", ")}`;
-  return `${main}${anyNew ? `, or ${usd(GROUPS.pe.newMemberLimit)} for new engineers` : ""}.`;
+  return `${main}${anyNew ? `, or ${usd(GROUPS.pe.newMemberLimit)} for new engineers` : ""}.${anyNew && funded ? " The approved budget covers the new engineers' work." : ""}`;
 }
 
 export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolean }) {
@@ -116,7 +116,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
         {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} more slowed</span> : null}
         {blocked > 0 && <span className="ml-auto max-sm:hidden">Over limit first</span>}
         {/* The limit each status is measured against, so "over their monthly limit" can be checked against the rows. */}
-        <span className="basis-full">{limitsLine(group === "all" ? GROUP_IDS : [group], users.some((u) => u.isNew))}</span>
+        <span className="basis-full">{limitsLine(group === "all" ? GROUP_IDS : [group], users.some((u) => u.isNew), Object.keys(demo.budgetRevisions ?? {}).length > 0)}</span>
       </div>
       <div>
         <div className={cx("grid gap-2", cols, " bg-white px-4 py-1.5 text-[12px] uppercase tracking-wide text-muted")}>

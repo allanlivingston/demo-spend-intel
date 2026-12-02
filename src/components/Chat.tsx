@@ -148,20 +148,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   const liveIds = new Set(lastView ? [lastView] : []);
   const briefingLive = !lastView;
 
-  // Whether the waiting draft's own Apply/Review and Decline buttons are on screen; if so, the chips don't repeat them.
-  const [draftVisible, setDraftVisible] = useState(false);
-  const draftKey = messages.filter((m) => m.artifactStatus === "proposed").map((m) => m.id).join(",");
-  useEffect(() => {
-    const root = scroller.current;
-    setDraftVisible(false);
-    if (!root || !draftKey) return;
-    const io = new IntersectionObserver((entries) => setDraftVisible(entries.some((e) => e.isIntersecting)), { root, threshold: 0, rootMargin: "0px 0px -200px 0px" });
-    const els = document.querySelectorAll<HTMLElement>("[data-draft-actions]");
-    if (els.length) io.observe(els[els.length - 1]);
-    return () => io.disconnect();
-  }, [draftKey]);
-
-  const chips = chipsFor({ demo, group, messages, auditCount: audit.length, forecastVisible: true, draftActionsVisible: draftVisible });
+  const chips = chipsFor({ demo, group, messages, auditCount: audit.length, forecastVisible: true });
 
   // Start the likely next step early, while the admin reads (see agentClient): only when it is a draft, the tour is
   // closed, nothing else is running and nothing has changed for a moment. Anything else stops it.
@@ -207,6 +194,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       const art = st.messages.find((m) => m.artifact?.id === a.artifactId)?.artifact;
       if (art?.kind === "policy_diff") st.applyPolicy(art.driverIds, art.id);
       else if (art?.kind === "rebalance_plan") st.applyRebalance(art.id);
+      else if (art?.kind === "cfo_brief") st.approveRevision(art.groupId, art.newBudget, art.id);
     }
     else if (a.type === "group") useStore.getState().setGroup(a.group);
     else if (a.type === "situations") useUi.getState().set({ situations: true });

@@ -40,7 +40,7 @@ test("applying a fix suggests a rule (Ask me first by default); saved as Apply w
   expect(proposal.text).toMatch(/^Applied\. That saves \$[\d,]+ by month end\. Platform Engineering is now forecast at \$[\d,]+ against a \$40,000 budget.* Want a rule for changes like this next month\?/);
   expect(proposal.held?.view).toBe("forecast");
   // Only the next step shows beside the question: no other chips compete with it.
-  const held = chipsFor({ demo: st().demo, group: st().group, messages: st().messages, auditCount: st().audit.length, forecastVisible: false, draftActionsVisible: true });
+  const held = chipsFor({ demo: st().demo, group: st().group, messages: st().messages, auditCount: st().audit.length, forecastVisible: false });
   expect(held).toHaveLength(1);
   expect(held[0].primary).toBe(true);
   expect(proposal.rules?.map((r) => [r.topic, r.level])).toEqual([["loop", "ask"]]);
