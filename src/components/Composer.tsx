@@ -132,9 +132,9 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
             </button>
           </div>
         </div>
-        <div className="mt-2 flex items-start gap-2">
+        <div className="mt-2 flex items-start gap-2 max-sm:flex-col max-sm:items-end max-sm:gap-1">
         {/* A phone scrolls the chips sideways; a wider screen shows those that fit on one line (see useFirstLine). */}
-        <div ref={line.ref} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] sm:h-7 sm:flex-wrap sm:overflow-x-visible sm:overflow-y-clip">
+        <div ref={line.ref} className="flex min-w-0 flex-1 gap-1.5 max-sm:w-full overflow-x-auto [scrollbar-width:none] sm:h-7 sm:flex-wrap sm:overflow-x-visible sm:overflow-y-clip">
             {chips.map((c, i) => (
               <button
                 key={c.text}

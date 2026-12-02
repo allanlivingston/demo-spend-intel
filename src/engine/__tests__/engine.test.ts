@@ -52,7 +52,7 @@ describe("headlines", () => {
   test("computed per scenario", () => {
     expect(headline(initialState("baseline"))).toBe("All teams on pace.");
     expect(headline(initialState("A"))).toBe("Platform Engineering: Fix $10,800 of waste.");
-    expect(headline(initialState("B"))).toBe("Platform Engineering: About 7% of runs are slowed each day to stay within limits. Move unused budget to the payments refactor.");
+    expect(headline(initialState("B"))).toBe("Platform Engineering: About 10% of runs are slowed each day to stay within limits. Move unused budget to the payments refactor.");
   });
 });
 

@@ -39,7 +39,7 @@ test("the first screen's ask is what the brief asks once the admin's fixes are i
   const asked = draftCfoBrief(fixed, "pe").requested;
   expect(asked).toBe(6_100);
   expect(headline(start, "pe")).toBe("Fix $10,800 of waste, then ask for $6,100.");
-  expect(headlineNote(start, "pe")).toBe("The rest is to fund the 14 new engineers' work. Until then, Claude slows a few runs so fewer people hit a hard stop.");
+  expect(headlineNote(start, "pe")).toBe("The rest is to fund the 14 new engineers' work. Instead of cutting people off at their limit, Claude slows about 12% of runs until the budget is fixed.");
 });
 
 test("\"Why this amount?\" says where the $6,100 comes from instead of repeating the brief reply", async () => {

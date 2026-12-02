@@ -195,11 +195,13 @@ Pacing replaces cut-offs for **people**:
 - New engineers whose work is producing results are **protected**: none of their runs are slowed.
 - When a team is within its budget (an approved increase included), nobody is slowed.
 
-| Stage | Slowed from today | Cheaper model | Wait | Held a few hours | Share of team's runs |
+| Stage | Slowed from today | Cheaper model | Short wait | Held a few hours | Share of a slowed person's runs |
 |---|---|---|---|---|---|
-| Start | **$1,903** | $1,159 | $521 | $223 | **9%** |
-| After fixes | **$1,111** | $667 | $311 | $133 | **7%** |
+| Start | **$1,903** | $1,159 | $521 | $223 | **12%** |
+| After fixes | **$1,111** | $667 | $311 | $133 | **10%** |
 | After approval | $0 | | | | 0% |
+
+The share is the middle of the Users rows (each slowed person's share of runs), so the chart, the headline and every answer give the same figure as the Users tab. The protected new engineers aren't in it.
 
 Pacing **does not change the forecast and does not close the budget gap.** The forecast is where spend lands if nothing is cut off. $1,111 of slowing against a $6,100 gap is not a contradiction: the gap is closed only by the fixes ($10,800) and the approved increase ($6,100).
 

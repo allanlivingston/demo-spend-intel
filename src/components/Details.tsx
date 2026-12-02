@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { evidenceAge, levelOfTier, overLimitOf, pacing, userNote, SCENARIOS, TODAY, RUNG_LABEL as LEVEL_LABEL, GROUP_IDS, GROUPS, agentsOf, usersOf, workstreamPaces, type GroupId } from "@/engine";
 import { useStore } from "@/state/store";
-import { TierBadge, cx, usd } from "./ui";
+import { Term, TierBadge, cx, usd } from "./ui";
 import { YourRules } from "./Rules";
 
 const groupsOf = (g: GroupId | "all"): GroupId[] => (g === "all" ? GROUP_IDS : [g]);
@@ -135,7 +135,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
               <span className="text-right tabular-nums">{usd(u.landing)}</span>
               <span className={cx("truncate pl-3 text-[13px]", u.st.tone)} title={`${u.st.title ? `${u.st.title}\n\n` : ""}${u.note ? `What they see: "${u.note}"` : "No note shown to them yet."}`}>
                 {/* On a phone "Over limit · protected" doesn't fit; the header already says "over their monthly limit". */}
-                {status.startsWith("Over limit · ") ? <><span className="sm:hidden">{status.replace("Over limit · ", "Over · ")}</span><span className="max-sm:hidden">{status}</span></> : status}
+                {status.startsWith("Over limit · ") ? <><span className="sm:hidden">{withTerm(status.replace("Over limit · ", "Over · "))}</span><span className="max-sm:hidden">{withTerm(status)}</span></> : status}
               </span>
               <button type="button" disabled={busy} className={FOLLOW}
                 onClick={() => onFollowUp(`Follow up on ${u.name}`, `${u.name}, ${u.team}${simple ? "" : `, ${u.workstream}`}${u.isNew ? ", joined this month" : ""}: ${usd(u.spent)} so far, is forecast at ${usd(u.landing)}, limit ${usd(u.limit)}, ${status.toLowerCase()}${u.st.title ? ` (${u.st.title})` : ""}.${u.note ? ` They see: "${u.note}"` : ""}`)}>
@@ -201,6 +201,9 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
 // ---------- Activity ----------
 
 /** Audit rows store ids; show names. */
+/** "protected" in a status, with what it means on hover or tap. */
+const withTerm = (st: string) => st.endsWith("protected") ? <>{st.slice(0, -"protected".length)}<Term def="Their work is producing results, so their runs aren't slowed.">protected</Term></> : st;
+
 const NAMES: Record<string, string> = {
   ...Object.fromEntries(Object.values(SCENARIOS).flatMap((sc) => sc.drivers.map((d) => [d.id, d.plain ?? d.label]))),
   ...Object.fromEntries(GROUP_IDS.map((g) => [g, GROUPS[g].name])),

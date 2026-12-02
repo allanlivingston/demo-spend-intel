@@ -366,7 +366,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
               {/* The tour's "Start here" rings the headline and its button together, so its card sits below both. */}
               <div id="start-here">
               <Headline key={group} text={headline(demo, group)} />
-              {headlineNote(demo, group) && <p className="mt-1.5 text-[15px] leading-[22px] text-muted">{headlineNote(demo, group)}</p>}
+              {headlineNote(demo, group) && <p className="mt-1.5 text-balance text-[15px] leading-[22px] text-muted">{headlineNote(demo, group)}</p>}
               {chips.find((c) => c.primary)?.action.type === "run" && (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)}

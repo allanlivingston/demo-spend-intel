@@ -76,9 +76,9 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
   if (i.messages.some((m) => m.run?.status === "running")) return [];
   // One question at a time: while Claude's question holds the forecast back, its card's buttons are the only step.
   // Typing still works, and posts the held forecast first.
-  if (i.messages.some((m) => m.held)) return [];
-  const asked = new Set(i.messages.filter((m) => m.role === "user").map((m) => m.text));
   const next = nextAction(i.demo, i.group);
+  if (i.messages.some((m) => m.held)) return next.cta ? [{ text: next.cta.label, primary: true, action: { type: "run", run: { ...next.cta.run, say: next.cta.label } } }] : [];
+  const asked = new Set(i.messages.filter((m) => m.role === "user").map((m) => m.text));
   const f = forecast(i.demo, i.group);
   const draft = pendingDraft(i.messages);
   const main: ChipSpec[] = [];

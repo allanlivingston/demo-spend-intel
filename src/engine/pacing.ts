@@ -72,7 +72,8 @@ export interface PacingResult {
   lateShare: { pacing: number; caps: number };
   /** From today to month end: cheaper model, paused, hard throttled. */
   split: { cheaper: number; deferred: number; held: number };
-  /** Share of the team's runs from today to month end that is slowed or held, all steps together. */
+  /** From today to month end, the share of a slowed person's runs that is slowed (the middle of the Users rows), so
+   *  the caption, the headline and every answer give the same figure as the Users tab. */
   teamShare: number;
 }
 
@@ -256,7 +257,7 @@ export function pacing(s: DemoState, sel: GroupSelection): PacingResult {
     pacingStartDay: firstHeld || null,
     lateShare: { pacing: late(heldPacingMonth), caps: late(heldCaps) },
     split: { cheaper: Math.round(fromToday(ms.rerouted)), deferred: Math.round(fromToday(ms.paused)), held: Math.round(fromToday(ms.hardThrottled)) },
-    teamShare: fromToday(heldPacingMonth) / Math.max(1, fromToday(ms.demand)),
+    teamShare: (() => { const t = members.map((m) => m.trim).filter((x) => x > 0.005).sort((a, b) => a - b); return t.length ? t[Math.floor(t.length / 2)] : 0; })(),
   };
 }
 
