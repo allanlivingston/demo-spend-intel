@@ -287,13 +287,25 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   }, [messages.length]);
   // After a clicked question, follow its answer as it streams in: scroll only when new text would be cut off at the
   // bottom, and never so far that the question leaves the top. A typed question is already at the top.
+  // Once the reader scrolls themselves, stop following, as glide does: re-checking after they scrolled up to the cards
+  // pulled the page back down to the question.
+  useEffect(() => {
+    const sc = scroller.current;
+    if (!sc) return;
+    const mine = () => { follow.current = null; };
+    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    events.forEach((e) => sc.addEventListener(e, mine, { passive: true }));
+    return () => events.forEach((e) => sc.removeEventListener(e, mine));
+  }, []);
+  // Rebuilt only when the list changes, not on every render: a new watcher checks once as it starts.
+  const lastShownId = shown.at(-1)?.id;
   useEffect(() => {
     const sc = scroller.current, list = floorRef.current;
     if (!sc || !list) return;
     let stop: (() => void) | null = null;
     const ro = new ResizeObserver(() => {
       const qid = follow.current;
-      const lastId = shown.at(-1)?.id;
+      const lastId = lastShownId;
       const q = qid ? document.getElementById(`msg-${qid}`) : null;
       const last = lastId ? document.getElementById(`msg-${lastId}`) : null;
       if (!q || !last) return;
@@ -311,7 +323,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     });
     [...list.children].forEach((c) => ro.observe(c));
     return () => { ro.disconnect(); stop?.(); };
-  }, [shown]);
+  }, [shown.length, lastShownId]);
   // A floor under the conversation: the page never gets shorter than the bottom of what is on screen. Otherwise, when
   // something folds (an approved draft), the browser pulls the scroll back and the content above slides down.
   const floorRef = useRef<HTMLDivElement>(null);

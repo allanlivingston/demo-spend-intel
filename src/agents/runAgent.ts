@@ -206,7 +206,7 @@ async function* replay(req: AgentRequest, reason: string, started: number): Asyn
   const results: unknown[] = [];
   for (const c of rec.calls) {
     await sleep(REPLAY_STEP_MS);
-    const r = callTool(ctx, c.tool, c.input);
+    const r = callTool(ctx, c.tool, stillOpen(req.demo, c));
     results.push(r.output.data);
     const def = TOOLS.find((t) => t.name === c.tool);
     if (def) yield { type: "step", phase: def.phase, tool: c.tool, summary: r.output.summary };
@@ -220,6 +220,15 @@ async function* replay(req: AgentRequest, reason: string, started: number): Asyn
   yield { type: "text", text: scoped(req, polish(grounded ? rec.text : fresh)) };
   for (const a of ctx.artifacts) yield { type: "artifact", artifact: a };
   yield { type: "done", costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, latencyMs: Date.now() - started, grounded, steps: rec.calls.length };
+}
+
+/** A recorded what-if names the fixes that were open when it was recorded. Leave out any the admin has since declined,
+ *  so the "Checked the result" step shows the same forecast as the draft. */
+export function stillOpen(s: DemoState, c: { tool: string; input: unknown }): unknown {
+  const input = c.input as { apply_fixes?: string[] } | undefined;
+  const declined = s.declined ?? [];
+  if (c.tool !== "simulate_policy" || !input?.apply_fixes || !declined.length) return c.input;
+  return { ...input, apply_fixes: input.apply_fixes.filter((id) => !declined.includes(id)) };
 }
 
 /**

@@ -338,8 +338,11 @@ function fundLine(s: DemoState): string {
   if (soc2 && isAdvanced() && !s.overrides.includes("b-soc2") && !isDeclined(s, "b-soc2"))
     return `${usd100(over)} over budget from ${who} and a planned ${usd(soc2.forward)} SOC 2 sprint starting tomorrow. Approve the sprint, then ask the budget owner for the rest.`;
   const waiting = kpis(s, "pe").waitingOnOwner;
-  if (waiting > 0 && over > waiting)
-    return `${usd100(over)} over budget: ${usd100(over - waiting)} from ${who} and ${usd(waiting)} until the dev tools team ships their fix. Ask the budget owner for ${usd(budgetAsk(s))}.`;
+  // Waste the admin declined stays in the forecast, so it is part of the ask: say so rather than put it on the new work.
+  const declined = declinedWaste(s);
+  const rest = [waiting > 0 && `${usd(waiting)} until the dev tools team ships their fix`, declined > 0 && `${usd(declined)} of waste you declined to fix`].filter(Boolean);
+  if (rest.length && over > waiting + declined)
+    return `${usd100(over)} over budget: ${usd100(over - waiting - declined)} from ${who}${rest.length > 1 ? `, ${rest[0]}` : ""} and ${rest.at(-1)}. Ask the budget owner for ${usd(budgetAsk(s))}.`;
   return `${usd100(over)} over budget from ${who}. Ask the budget owner for ${usd(budgetAsk(s))}.`;
 }
 
@@ -354,6 +357,11 @@ export function budgetAsk(s: DemoState): number {
   return askFor(gap);
 }
 
+/** Platform Engineering's waste the admin declined, to the nearest $100: it stays in the forecast, so it is in the ask. */
+export function declinedWaste(s: DemoState): number {
+  return Math.round(breakdown(s, "pe").rows.filter((r) => r.side === "fix" && r.state === "declined" && r.driver.kind === "waste").reduce((a, r) => a + r.recoverable, 0) / 100) * 100;
+}
+
 /** What the ask is for, in one plain sentence (the Fund card's hover text). */
 export function budgetAskNote(s: DemoState): string | null {
   const ask = budgetAsk(s);
@@ -361,7 +369,10 @@ export function budgetAskNote(s: DemoState): string | null {
   const pf = forecast(s, "pe");
   if (pf.p50 <= pf.pool) return null;
   const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
-  return `${usd(ask)} funds ${hires ? `the ${hires} new engineers' work` : "the new work"}.`;
+  const work = hires ? `the ${hires} new engineers' work` : "the new work";
+  const declined = declinedWaste(s);
+  if (declined > 0 && ask > declined) return `${usd(ask - declined)} funds ${work}; ${usd(declined)} is waste you declined to fix.`;
+  return `${usd(ask)} funds ${work}.`;
 }
 
 /** The line under the headline, when the headline names the ask: what the money is for. */

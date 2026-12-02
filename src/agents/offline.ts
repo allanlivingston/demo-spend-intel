@@ -1,5 +1,5 @@
 // Offline answers for questions (no Claude call): built from the engine's numbers and the FAQ, scoped to what was asked.
-import { isAdvanced } from "@/engine";
+import { isAdvanced, isDeclined } from "@/engine";
 // Used when Offline replay is on, and as the fallback when a live chat run fails. Never drafts anything.
 import {
   agentsOf, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
@@ -95,7 +95,7 @@ const protects = (s: DemoState, g: GroupId) => memberProjections(s, g).some((m) 
 function draftAnswer(s: DemoState, p: string, kind: string): string {
   const g: GroupId = "pe";
   if (kind === "policy_diff") {
-    const open = driverEffects(s, g).filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id)).map((e) => e.driver);
+    const open = driverEffects(s, g).filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id)).map((e) => e.driver);
     const mine = open.filter((d) => !ownerOf(d.id));
     const theirs = open.filter((d) => ownerOf(d.id));
     const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...open.map((d) => d.id)] }, g).p50;
@@ -118,11 +118,15 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
   }
   const b = draftCfoBrief(s, g);
   if (/risk|says no/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays ${usd100(b.p50 - b.currentBudget)} over budget. The new engineers' work is protected, so it keeps running; the rest of the team's runs stay slowed instead.`;
-  if (/amount/.test(p) && b.requested > 0) return `It's the forecast once all the waste is fixed, ${usd(b.newBudget)}, minus the ${usd(b.currentBudget)} budget.`;
+  const declinedW = b.declinedWaste ?? 0;
+  if (/amount/.test(p) && b.requested > 0) return declinedW > 0
+    ? `It's the forecast once the other waste is fixed, ${usd(b.newBudget)}, minus the ${usd(b.currentBudget)} budget. That includes ${usd(declinedW)} of waste you declined to fix.`
+    : `It's the forecast once all the waste is fixed, ${usd(b.newBudget)}, minus the ${usd(b.currentBudget)} budget.`;
   // Short: the brief itself carries the detail.
   if (b.requested <= 0) return `No increase needed: ${GROUPS[g].name}'s budget covers its forecast.`;
   const growth = driverEffects(s, g).find((e) => e.driver.kind === "growth" && e.driver.cohort === "new");
   const what = growth ? `the ${growth.driver.plain?.match(/^\d+ new engineers/)?.[0] ?? "new engineers"}' work` : "the new work";
+  if (declinedW > 0) return `Here's the brief: ${usd(b.requested)}, ${usd(b.fund - declinedW)} for ${what} and ${usd(declinedW)} of waste you declined to fix.`;
   return `Here's the brief: ${usd(b.requested)} to fund ${what}.`;
 }
 
@@ -135,6 +139,11 @@ const FIX_WORDS: [string, RegExp][] = [
 const namedFix = (p: string) => FIX_WORDS.find(([, re]) => re.test(p))?.[0];
 /** Words that make a question about this app; anything without them is out of scope. */
 const IN_SCOPE = /spend|budget|forecast|\bover\b|waste|fix|cost|\$|team|engineer|\bruns?\b|slow|limit|pac|model|opus|sonnet|haiku|claude|agent|cache|connector|jira|rule|draft|approve|declin|fund|owner|month|\bday\b|user|\bwho\b|\bwhy\b|what if|confidence|recommend|saving|save|money|usage|token|offline|replay/;
+
+const ALIASES: [RegExp, string, string][] = [
+  [/\bcaps?\b|\bcapp(?:ed|ing)\b|hard limits?|cut (?:people|them|everyone) off/, "Why pacing instead of caps?", ""],
+  [/\bcfo\b|\bfinance\b/, "What is a budget owner brief?", "Use the budget owner brief: "],
+];
 
 export function offlinePlan(req: AgentRequest): OfflinePlan {
   const s = req.demo;
@@ -152,7 +161,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const kind = ctx.match(/Draft waiting: (\w+)/)?.[1] ?? (s.scenarioId === "B" || (s.scenarioId === "C" && kpis(s, "pe").fixableWaste === 0) ? (isAdvanced() ? "rebalance_plan" : "cfo_brief") : "policy_diff");
     // Figures about "after you approve" come from a real what-if step, not arithmetic in this file.
     // Every open fix, the owner's included: a fix sent to its owner counts as saved.
-    const mine = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id)).map((e) => e.driver.id);
+    const mine = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id)).map((e) => e.driver.id);
     const sim = kind === "policy_diff" ? [{ tool: "simulate_policy", input: { group: "pe", apply_fixes: mine } }]
       : kind === "rebalance_plan" ? [{ tool: "simulate_policy", input: { group: "pe", rebalance: true } }]
       : kind === "cfo_brief" ? [{ tool: "simulate_policy", input: { group: "pe", new_budget: draftCfoBrief(s, "pe").newBudget } }, { tool: "get_evidence", input: { group: "pe" } }] : [];
@@ -316,12 +325,17 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     if (f.p50 <= f.pool) return plan(`${GROUPS[g].name} is not over budget: it is forecast at ${usd100(f.p50)} of ${usd(f.pool)}.`);
     // Name each growth driver with its own figure: a sum would be a number no tool returned.
     // The new engineers' figure is what is left of their work once all the waste is fixed, when that is smaller (spare budget covers a little).
-    const ask = g === "pe" ? newWorkAsk(s) : null;
+    // A declined fix stays in the forecast: it is its own part of the overage, and the new engineers' share of the ask is
+    // what is left without it (else the parts don't add up: $8,700 + $6,200 of $16,900 over).
+    const declinedW = breakdown(s, g).rows.filter((r) => r.side === "fix" && r.state === "declined" && r.driver.kind === "waste").reduce((t, r) => t + r.recoverable, 0);
+    const ask0 = g === "pe" ? newWorkAsk(s) : null;
+    const ask = ask0 != null ? ask0 - declinedW : null;
     let askShown = false;
     const funded = new Set(breakdown(s, g).rows.filter((r) => r.state === "funded").map((r) => r.driver.id));
     const growth = driverEffects(s, g).filter((e) => e.driver.kind === "growth" && !funded.has(e.driver.id)).map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${e.driver.id === "b-newhires" && ask != null && ask >= 100 && ask <= e.driver.forward && (askShown = true) ? `${usd100(ask)} once all the waste is fixed` : usd(e.driver.forward)}${s.overrides.includes(e.driver.id) ? ", approved as planned" : ""})`);
-    const parts = [k.fixableWaste > 0 && `${usd(k.fixableWaste)} of fixable waste`, k.waitingOnOwner > 0 && `${usd(k.waitingOnOwner)} waiting on the dev tools team`, growth.length > 0 && `new work that is producing results: ${growth.join(", ")}`].filter(Boolean);
-    return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}, ${usd100(f.p50 - f.pool)} over. It comes from ${parts.join(" and ")}.${nextStep(s, sel)}`, askShown ? [...base, { tool: "explain_overage", input: { group: g } }] : base);
+    const parts = [k.fixableWaste > 0 && `${usd(k.fixableWaste)} of fixable waste`, declinedW > 0 && `${usd(declinedW)} of waste you declined to fix`, k.waitingOnOwner > 0 && `${usd(k.waitingOnOwner)} waiting on the dev tools team`, growth.length > 0 && `new work that is producing results: ${growth.join(", ")}`].filter((x): x is string => !!x);
+    const list = parts.length < 3 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+    return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}, ${usd100(f.p50 - f.pool)} over. It comes from ${list}.${nextStep(s, sel)}`, askShown || declinedW > 0 ? [...base, { tool: "explain_overage", input: { group: g } }] : base);
   }
 
   if (/do nothing/.test(p)) {
@@ -352,12 +366,19 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     return plan(whatNext(recapOf(s, g)), s.handedOff.length ? [...base, { tool: "simulate_policy", input: { group: g, apply_fixes: s.handedOff } }] : base);
   }
 
+  // Common wordings of two saved questions that share too few words with their headings to match below ("Why not hard
+  // caps?", "How do I explain this to my CFO?").
+  const alias = ALIASES.find(([re]) => re.test(p));
+  const aliased = alias && sections("FAQ.md").find((x) => x.q === alias[1]);
+  if (aliased) { const a = firstSentences(aliased.a, 3); return plan(alias[2] ? alias[2] + a.charAt(0).toLowerCase() + a.slice(1) : a, [{ tool: "lookup_faq", input: { question: req.prompt } }]); }
+
   // Only a saved answer to this question: half its words must be in the heading, or the plain fallback below says so.
   const faq = bestSection(req.prompt, sections("FAQ.md"), 2, 0.5);
   if (faq) return plan(firstSentences(faq.a, 3), [{ tool: "lookup_faq", input: { question: req.prompt } }]);
 
   if (!IN_SCOPE.test(p)) return plan("That's outside what I can help with here. I can answer questions about your team's Claude spend, its forecast and the recommendations.", []);
-  return plan(`${name(sel)}: ${headline(s, sel)} Offline replay covers the suggested questions; turn it off in the ⋯ menu to ask Claude anything.`);
+  // No answer for this question: say so plainly. (Leading with the team's status read as an answer to something else.)
+  return plan("I can't answer that offline. Offline replay covers the suggested questions; turn it off in the ⋯ menu to ask Claude anything.", []);
 }
 
 /** Demo guide questions, offline: the matching section of DEMO_GUIDE.md. */

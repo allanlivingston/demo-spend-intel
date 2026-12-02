@@ -106,6 +106,8 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
     if (!q || busy) return;
     setText("");
     typed.at = Date.now();
+    // On a phone, close the keyboard so the answer has the screen. Elsewhere the box keeps focus for a follow-up.
+    if (phone) (document.activeElement as HTMLElement | null)?.blur();
     if (!declineByText(q)) ask(q);
   };
   return (
@@ -117,7 +119,6 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
-              disabled={busy}
               placeholder={busy ? "Claude is working…" : phone ? "Ask about spend or fixes" : "Ask about spend, or tell Claude what to fix"}
               className="h-7 min-w-0 flex-1 bg-transparent text-[16px] leading-[23px] text-ink outline-none placeholder:text-faint"
             />

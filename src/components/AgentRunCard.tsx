@@ -17,6 +17,8 @@ export function AgentRunCard({ m }: { m: ChatMessage }) {
   const running = run.status === "running";
   const [showSteps, setShowSteps] = useState(false);
   const stepsVisible = running || showSteps;
+  // The count matches the rows it opens to: steps in a row with the same phase show as one.
+  const shownSteps = mergeSteps(run.steps).length;
   const canEscalate = run.status === "done" && run.backend !== "replay" && run.model !== "claude-opus-5-5";
   return (
     <div className="space-y-2">
@@ -25,7 +27,7 @@ export function AgentRunCard({ m }: { m: ChatMessage }) {
         {running && <><Loader2 size={12} className="animate-spin" /> {run.steps.at(-1)?.phase ?? "Thinking"}…</>}
         {!running && run.steps.length > 0 && (
           <button type="button" onClick={() => setShowSteps(!showSteps)} className="flex items-center gap-0.5 hover:text-ink">
-            · {run.steps.length} {run.steps.length === 1 ? "step" : "steps"} <ChevronRight size={12} className={cx("transition", showSteps && "rotate-90")} />
+            · {shownSteps} {shownSteps === 1 ? "step" : "steps"} <ChevronRight size={12} className={cx("transition", showSteps && "rotate-90")} />
           </button>
         )}
       </div>

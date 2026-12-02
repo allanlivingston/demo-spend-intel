@@ -83,7 +83,8 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
   // One question at a time: while Claude's question holds the forecast back, its card's buttons are the only step.
   // Typing still works, and posts the held forecast first.
   const next = nextAction(i.demo, i.group);
-  if (i.messages.some((m) => m.held)) { const c = nextChip(i, next); return c ? [c] : []; }
+  // With nothing left to do, a way on rather than an empty row; asking moves on from the question, so the recap follows.
+  if (i.messages.some((m) => m.held)) { const c = nextChip(i, next); return [c ?? ask("What happens next?")]; }
   const asked = new Set(i.messages.filter((m) => m.role === "user").map((m) => m.text));
   const f = forecast(i.demo, i.group);
   const draft = pendingDraft(i.messages);

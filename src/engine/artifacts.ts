@@ -78,6 +78,8 @@ export const CfoBriefZ = z.object({
   fix: z.number(),
   fund: z.number(),
   waiting: z.number().optional(),
+  /** Waste the admin declined to fix: part of the request, not new work. */
+  declinedWaste: z.number().optional(),
   covers: z.string().optional(),
   /** The brief in three lines: the request, why, and what is already done. */
   why: z.string().optional(),
@@ -183,6 +185,8 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
   const newBudget = pool + requested;
   // New work to fund: what is still over budget once every fix, including the owner's, has shipped.
   const fund = Math.max(0, Math.round((f.p50 - fix - waiting - pool) / 100) * 100);
+  // A fix the admin declined stays in the forecast, so the request covers it too: say so, never call it new work.
+  const declinedWaste = Math.min(fund, Math.round(b.rows.filter((r) => r.side === "fix" && r.state === "declined" && r.driver.kind === "waste").reduce((a, r) => a + r.recoverable, 0) / 100) * 100);
   const counts = SIGNAL_COUNTS[g];
   const drivers = driverEffects(s, g).map((e) => e.driver);
   const evidence = [
@@ -198,7 +202,9 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
   const recommendation =
     requested === 0
       ? "No increase needed: the budget covers where spend lands."
-      : `Approve ${usd(requested)}. The extra spend is new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, not waste.`;
+      : declinedWaste > 0
+        ? `Approve ${usd(requested)}: new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, and ${usd(declinedWaste)} of waste you declined to fix.`
+        : `Approve ${usd(requested)}. The extra spend is new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, not waste.`;
   const name = GROUPS[g].name;
   // Why: the new work and its two strongest signs that it is paying off.
   const growth = drivers.filter((d) => d.kind === "growth");
@@ -206,9 +212,10 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
     ? `Why: ${growth.map((d) => `${(d.plain ?? d.label).charAt(0).toLowerCase()}${(d.plain ?? d.label).slice(1)} (${(d.plainEvidence ?? d.evidence).join(", ")})`).join("; ")}.`
     : "";
   const saved = Math.round(driverEffects(s, g).filter((e) => e.driver.kind === "waste" && e.fixed).reduce((a, e) => a + e.recovered, 0) / 100) * 100;
-  const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`].filter(Boolean).join(" ");
+  const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`, requested > 0 && declinedWaste > 0 && `${usd(declinedWaste)} of the request is waste you declined to fix.`].filter(Boolean).join(" ");
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;
-  const covers = requested > 0 ? `It covers ${usd(fund)} of new work${waiting > 0 ? ` and ${usd(waiting)} until the dev tools team ships their fix` : ""}${fix > 0 ? ` and ${usd(fix)} of waste not yet fixed` : ""}.` : "";
+  const coverParts = [`${usd(fund - declinedWaste)} of new work`, declinedWaste > 0 && `${usd(declinedWaste)} of waste you declined to fix`, waiting > 0 && `${usd(waiting)} until the dev tools team ships their fix`, fix > 0 && `${usd(fix)} of waste not yet fixed`].filter((x): x is string => !!x);
+  const covers = requested > 0 ? `It covers ${coverParts.length < 3 ? coverParts.join(" and ") : `${coverParts.slice(0, -1).join(", ")} and ${coverParts.at(-1)}`}.` : "";
   const statusAfter = forecast({ ...s, budgetRevisions: { ...s.budgetRevisions, [g]: newBudget } }, g).status;
   // The same three lines as the card.
   const markdown = [
@@ -220,7 +227,7 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
   ].filter((l, i) => i < 3 || l).join("\n");
   return {
     kind: "cfo_brief", id: `cfo-${g}`, groupId: g, groupName: name, currentBudget: pool, requested, newBudget,
-    p50: f.p50, p90: f.p90, statusBefore: f.status, statusAfter, fix, fund, waiting, covers, evidence, overrideRate: rate,
+    p50: f.p50, p90: f.p90, statusBefore: f.status, statusAfter, fix, fund, waiting, declinedWaste, covers, evidence, overrideRate: rate,
     throttledAvoided: throttledBase, recommendation, outputPer1k, markdown, why, done,
   };
 }

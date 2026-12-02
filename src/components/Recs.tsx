@@ -111,7 +111,8 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
   const fc = forecast(s.demo, s.group);
   const busy = busyOf(messages);
   // Declined cards leave the row; they wait behind "N declined". Right after a decline, one line under the row offers
-  // Undo and an optional reason, and clears itself after a few seconds or on the next thing the user does.
+  // Undo and an optional reason. It stays until a reason is picked (then clears after a moment), Undo, or the next thing
+  // the user does in the chat: a 10-second timer took it away while people were still reading it.
   const { declineInPlace, giveDeclineReason, restoreRec } = useStore();
   const [showDeclined, setShowDeclined] = useState(false);
   const [showDone, setShowDone] = useState(false);
@@ -125,8 +126,8 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
     if (msgCount !== seenCount.current) { seenCount.current = msgCount; setJust(null); }
   }, [msgCount]);
   useEffect(() => {
-    if (!just) return;
-    const t = setTimeout(() => setJust(null), just.reason ? 3000 : 10000);
+    if (!just?.reason) return;
+    const t = setTimeout(() => setJust(null), 3000);
     return () => clearTimeout(t);
   }, [just]);
   const onDecline = (driverId: string) => { useUi.getState().set({ hoverDriver: null }); declineInPlace(driverId); setJust({ id: driverId }); };
