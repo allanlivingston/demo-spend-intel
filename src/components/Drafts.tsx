@@ -4,7 +4,7 @@ import { Check, ChevronDown, ClipboardCheck, Copy } from "lucide-react";
 import { driverById, ownerOf, ruleFor, usd100, type Artifact, topicOf } from "@/engine";
 import { isSuperseded } from "@/state/chipRules";
 import { useStore, type ChatMessage } from "@/state/store";
-import { peopleLine, recapText, stillTrue, teamChange, type Recap } from "@/state/recap";
+import { recapText, stillTrue, teamChange, type Recap } from "@/state/recap";
 import { ArtifactCard } from "./Artifacts";
 import { cx, StatusPill, usd } from "./ui";
 import { useJustNow } from "./motion";
@@ -143,7 +143,7 @@ export function RecapCard({ r, earlier }: { r: Recap; earlier: boolean }) {
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <p className="font-serif text-[17px] leading-[26px]">That&rsquo;s everything open for {r.team === "All teams" ? "every team" : r.team}. {stillTrue(r, "It")} {peopleLine(r)}</p>
+        <p className="font-serif text-[17px] leading-[26px]">That&rsquo;s everything open for {r.team === "All teams" ? "every team" : r.team}. {stillTrue(r, "It")}</p>
       </div>
       <Frame
         title={`${r.team}, this month`}

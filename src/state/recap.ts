@@ -1,6 +1,6 @@
 // The month recap: posted once the admin has handled everything open, so the work ends with what it achieved rather
 // than a row of finished cards. Pure: state in, recap out.
-import { breakdown, forecast, GROUP_IDS, GROUPS, initialState, ownerOf, pacing, scenarioOf, TODAY, usd, usd100, type DemoState, type GroupSelection, type Status } from "@/engine";
+import { breakdown, forecast, GROUP_IDS, GROUPS, initialState, ownerOf, TODAY, usd, usd100, type DemoState, type GroupSelection, type Status } from "@/engine";
 import type { Verdict } from "./nextAction";
 
 export interface Recap {
@@ -15,12 +15,6 @@ export interface Recap {
   waiting: { owner: string; fix: string; amount: number }[];
   declined: number;
   rules: number;
-  /** People cut off this month under pacing. */
-  cutOff: number;
-  /** Nobody on the team is slowed any more. */
-  slowingOff?: boolean;
-  /** New engineers kept at full speed by the extra budget (0 when no budget was added). */
-  newcomers: number;
   /** In the all-teams recap, each team's own figures: budgets are set and approved per team, so the totals alone can
    *  read as more budget than any team needs. */
   teams?: { name: string; lands: number; budget: number; budgetBefore: number }[];
@@ -42,17 +36,8 @@ export function recapOf(demo: DemoState, group: GroupSelection): Recap {
     waiting: rows.filter((r) => r.state === "sent").map((r) => ({ owner: ownerOf(r.driver.id)?.short ?? "its owner", fix: FIX_NAME[r.driver.id] ?? "the fix", amount: r.recoverable })),
     declined: rows.filter((r) => r.state === "declined").length,
     rules: demo.rules?.length ?? 0,
-    cutOff: pacing(demo, group).blocked,
-    slowingOff: pacing(demo, group).members.length === 0,
-    newcomers: now.pool > start.pool ? scenarioOf(demo).newMembers.filter((m) => group === "all" || m.groupId === group).length : 0,
     teams: group === "all" ? GROUP_IDS.map((g) => ({ name: GROUPS[g].name, lands: forecast(demo, g).p50, budget: forecast(demo, g).pool, budgetBefore: forecast(initialState(demo.scenarioId), g).pool })) : undefined,
   };
-}
-
-/** The people side, in one sentence, when the engine says it holds: nobody cut off, new engineers kept at full speed. */
-export function peopleLine(r: Recap): string {
-  if (r.cutOff > 0) return "";
-  return `Nobody was cut off this month${r.newcomers ? `, and the ${r.newcomers} new engineers were not slowed` : ""}.${r.slowingOff ? " Slowing is now off for everyone." : ""}`;
 }
 
 /** What the owner's fix is called, as the headline says it ("the dev tools team's cache fix"). */
@@ -106,7 +91,6 @@ export function recapText(r: Recap): string {
     `Forecast ${usd100(r.after.lands)} against a ${usd(r.after.budget)} budget: ${r.after.status.toLowerCase()}.${usd100(r.after.lands) === usd100(r.before.lands) ? "" : ` With nothing changed it was heading for ${usd100(r.before.lands)}.`}`,
   ];
   if (stillTrue(r)) lines.push(stillTrue(r));
-  if (peopleLine(r)) lines.push(peopleLine(r));
   if (r.fixed > 0) lines.push(`Waste fixed: ${usd(r.fixed)}.`);
   if (r.budgetAdded > 0) lines.push(`Budget added: ${usd(r.budgetAdded)}, from ${usd(r.before.budget)} to ${usd(r.after.budget)}.`);
   for (const a of r.approved) lines.push(`Approved as planned: ${a}.`);

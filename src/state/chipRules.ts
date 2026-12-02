@@ -58,7 +58,7 @@ export function runFor(r: BreakdownRow): StartRun {
     prompt: fix ? `Fix with agent: ${r.driver.label}.`
       : r.driver.id === "b-soc2" ? `Fund with agent: ${r.driver.label}. Draft the planned spend approval.`
       : isAdvanced() ? `Fund with agent: ${r.driver.label}. Plan a rebalance.` : "Draft the budget owner brief.",
-    say: fix ? `Fix the ${SHORT[r.driver.id] ?? r.driver.label.charAt(0).toLowerCase() + r.driver.label.slice(1)}.` : r.driver.id === "b-soc2" ? "Approve the SOC 2 sprint as planned spend." : `Fund ${r.driver.label.toLowerCase()}.`,
+    say: fix ? `Fix the ${SHORT[r.driver.id] ?? r.driver.label.charAt(0).toLowerCase() + r.driver.label.slice(1)}.` : r.driver.id === "b-soc2" ? "Approve the SOC 2 sprint as planned spend." : `Fund ${(r.driver.plain ?? r.driver.label).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.`,
   };
 }
 

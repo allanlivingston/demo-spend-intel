@@ -55,7 +55,9 @@ specific correction, the example is in brackets.
 ## 4. Write like a real admin app
 
 - **Plain words.** Say the amount and what to do. No jargon, no internal labels. Confidence is only High, Medium or Low. [Evidence tiers like "T4" were removed everywhere.]
-- **Never sell.** No marketing tone, no reassurance lines, nothing that sounds written by an AI. If a sentence could appear in a pitch deck, cut it. [These were cut:]
+- **Never sell.** No marketing tone, no reassurance lines, nothing that sounds written by an AI. If a sentence could appear in a pitch deck, cut it. A reviewer asking for copy that explains or argues the idea is not a reason to add it: if only persuasion would satisfy them, the reviewer is wrong. [These were cut:]
+  - "Instead of a hard stop at people's limits, Claude slows about 12% of runs until the new budget is approved."
+  - "Nobody was cut off this month, and the 14 new engineers were not slowed. Slowing is now off for everyone."
   - "Nobody is capped. Frontier escalation stays one click away."
   - "None of these measures needs to know what any single piece of work is worth."
 - **Short beats complete.** If text explains how something works, it is usually bloat: delete it or move it behind a "?" or a defined term. [A paragraph explaining bar heights under the chart.]
@@ -115,12 +117,12 @@ When asked to rate the app, score the same five things every time, 1 to 10 each,
 
 | | What it measures | A 10 means |
 |---|---|---|
-| **Idea** | A clear, arguable point the whole app serves | "Pacing, not caps" is obvious from the headline and every step supports it |
+| **Idea** | One clear job the whole app does | Fix the waste, fund the new work, slow instead of cut off: every step does it. Judged by what the app does, never by copy that argues it |
 | **Numbers** | Every figure right and consistent | Engine-computed, checked in Claude's answers, the same in cards, charts, chat, tour and docs |
 | **First use** | A newcomer gets it without help | Someone who hasn't seen it can explain what it does after 2 minutes, no tour, no voice-over |
 | **Polish** | Looks and feels like Claude | Plain words, nothing jumps or snaps, every chip fits the state, no dead ends |
 | **Robustness** | Holds up everywhere | Phone, tablet and desktop, reduced motion, Offline replay and live, a failed run recovers |
 
-**Who the cold reader is.** The app is for Anthropic reviewers judging whether it could ship as a Claude feature. The cold reader plays that person: a PM or reviewer at Anthropic who uses Claude.ai and the Claude admin console every day, has not seen this app, and reads it for 2 to 3 minutes with no tour. Claude.ai's own patterns (the chat, the message box, the model picker, chips) are familiar to them, not jargon; don't count them against First use. Do count anything that would stop that reader: a word or number they can't explain, a click that misses, a step that seems to vanish, figures that don't match.
+**Who the cold reader is.** The app is for Anthropic reviewers judging whether it could ship as a Claude feature. The cold reader plays that person: a PM or reviewer at Anthropic who uses Claude.ai and the Claude admin console every day, has not seen this app, and reads it for 2 to 3 minutes with no tour. Claude.ai's own patterns (the chat, the message box, the model picker, chips) are familiar to them, not jargon; don't count them against First use. Do count anything that would stop that reader: a word or number they can't explain, a click that misses, a step that seems to vanish, figures that don't match. Don't count a wish for more explanation or a stronger pitch; the app states facts and doesn't sell.
 
 Don't move a score without naming what changed. A half point between sessions with no change named is noise.

@@ -368,8 +368,7 @@ export function budgetAskNote(s: DemoState): string | null {
 export function headlineNote(s: DemoState, sel: GroupSelection = "all"): string | null {
   if (!(s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAskNote(s))) return null;
   const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
-  const pct = Math.round(pacing(s, "pe").teamShare * 100);
-  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"} this month. Instead of a hard stop at people's limits, Claude slows about ${pct}% of ${sel === "all" ? `${GROUPS.pe.name}'s ` : ""}runs until the new budget is approved.`;
+  return `The rest is ${hires ? `the ${hires} new engineers' work` : "the new work"}.`;
 }
 
 /** What to ask for the new engineers' work: what is still over budget once all waste is fixed (scenario C only). */

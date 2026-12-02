@@ -1,7 +1,7 @@
 // The end of the work: a recap once everything open is handled, and chips that point forward instead of trailing off.
 import { beforeAll, describe, expect, test } from "vitest";
 import { forecast, initialState, setAdvancedView, type DemoState } from "@/engine";
-import { anythingDone, peopleLine, questionOpen, recapOf, recapText, shouldRecap, stillTrue, whatNext } from "@/state/recap";
+import { anythingDone, questionOpen, recapOf, recapText, shouldRecap, stillTrue, whatNext } from "@/state/recap";
 import { offlinePlan } from "@/agents/offline";
 import { chipsFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
@@ -45,12 +45,6 @@ describe("recap", () => {
     expect(stillTrue(recapOf(finished(), "pe"))).toBe("");
     // Over with nothing left to do (the funding declined): says how far over.
     expect(stillTrue(recapOf({ ...initialState("B"), declined: ["b-newhires"] }, "pe"))).toMatch(/^Platform Engineering is still forecast \$[\d,]+ over budget\.$/);
-  });
-
-  test("the people line comes from the engine: nobody cut off, and the new engineers when budget was added", () => {
-    expect(peopleLine(recapOf(finished(), "pe"))).toBe("Nobody was cut off this month, and the 14 new engineers were not slowed. Slowing is now off for everyone.");
-    expect(peopleLine(recapOf({ ...initialState("A"), appliedFixes: ["a-connector"] }, "pe"))).toBe("Nobody was cut off this month.");
-    expect(peopleLine({ ...recapOf(finished(), "pe"), cutOff: 2 })).toBe("");
   });
 
   test("What happens next? says what is still true before saying nothing else needs you", () => {

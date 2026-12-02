@@ -39,14 +39,14 @@ test("the first screen's ask is what the brief asks once the admin's fixes are i
   const asked = draftCfoBrief(fixed, "pe").requested;
   expect(asked).toBe(6_100);
   expect(headline(start, "pe")).toBe("Fix $10,800 of waste, then ask for $6,100.");
-  expect(headlineNote(start, "pe")).toBe("The rest is to fund the 14 new engineers' work this month. Instead of a hard stop at people's limits, Claude slows about 12% of runs until the new budget is approved.");
+  expect(headlineNote(start, "pe")).toBe("The rest is the 14 new engineers' work.");
 });
 
 test("\"Why this amount?\" says where the $6,100 comes from instead of repeating the brief reply", async () => {
   const { offlinePlan } = await import("@/agents/offline");
   const demo = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
   const text = offlinePlan({ agent: "chat", prompt: "Why this amount?", demo, group: "pe", pinned: ["Draft waiting: cfo_brief"] }).text;
-  expect(text).toBe("It's what's still over budget once all the waste is fixed. The 14 new engineers' work is forecast at $6,500 this month, and the $40,000 budget covers little of it: their lower monthly limit caps each person; it doesn't set money aside. That takes Platform Engineering from $40,000 to $46,100.");
+  expect(text).toBe("It's the forecast once all the waste is fixed, $46,100, minus the $40,000 budget.");
 });
 
 test("the Agents tab names waste as the cards do, shows what it adds by month end and the card's saving", async () => {

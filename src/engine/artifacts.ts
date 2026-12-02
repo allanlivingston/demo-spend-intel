@@ -175,11 +175,12 @@ export function overrideRate(s: DemoState, g: GroupId): number {
 export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
   const f = forecast(s, g);
   const pool = poolOf(s, g);
-  const requested = askFor(f.p50 - pool);
-  const newBudget = pool + requested;
   const b = breakdown(s, g);
   const fix = b.rows.filter((r) => r.side === "fix" && r.state === "open").reduce((a, r) => a + r.recoverable, 0);
   const waiting = kpis(s, g).waitingOnOwner;
+  // What is left once every fix is in: the card's figure, whether or not the waste is fixed yet.
+  const requested = askFor(f.p50 - fix - waiting - pool);
+  const newBudget = pool + requested;
   // New work to fund: what is still over budget once every fix, including the owner's, has shipped.
   const fund = Math.max(0, Math.round((f.p50 - fix - waiting - pool) / 100) * 100);
   const counts = SIGNAL_COUNTS[g];
