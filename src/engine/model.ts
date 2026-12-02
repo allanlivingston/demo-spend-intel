@@ -109,8 +109,10 @@ function groupDaily(s: DemoState, g: GroupId): { daily: number[]; variance: numb
   let variance = GROUPS[g].baseSigma ** 2;
   for (const e of driverEffects(s, g)) {
     addInto(daily, driverDaily(g, e));
-    // Totals stay as booked: the driver's extra past spend at its real rate comes out of the team's other past spend.
-    if (e.pastRate > e.sunk) addInto(daily, spread(g, e.sunk - e.pastRate, e.driver.startDay, TODAY));
+    // Totals stay as booked: the driver's extra past spend at its real rate comes out of the team's other past spend,
+    // across every past day. (Taken from the driver's own days, it cancelled out and the past stayed flat, so the
+    // bars jumped at today; this way they rise from the day the driver started, and every total is the same.)
+    if (e.pastRate > e.sunk) addInto(daily, spread(g, e.sunk - e.pastRate, 1, TODAY));
     variance += e.sigma ** 2;
   }
   if (s.rebalanceApplied && g === "pe") addInto(daily, spread(g, REBALANCE_MIX_COST, TODAY + 1, DAYS));
@@ -143,8 +145,11 @@ export function forecast(s: DemoState, sel: GroupSelection): Forecast {
     addInto(planDaily, spread(g, poolOf(s, g)));
   }
   const sigma = Math.sqrt(variance);
-  const p50 = sum(daily);
-  const actualToDate = sum(daily.slice(0, TODAY));
+  // To the cent: spreading across days leaves trillionths of a dollar, and a budget set to exactly the forecast
+  // must not read as over by them.
+  const cents = (x: number) => Math.round(x * 100) / 100;
+  const p50 = cents(sum(daily));
+  const actualToDate = cents(sum(daily.slice(0, TODAY)));
   const p90 = p50 + Z90 * sigma;
   const status = statusFor(p50, pool);
 

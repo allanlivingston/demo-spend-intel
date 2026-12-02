@@ -245,7 +245,7 @@ All of these pass:
 
 ## 10. Where the numbers disagreed, and what changed
 
-The core figures were already right. Items 1 to 7 are wording only. Item 8 is a rule change, and item 9 a fix to per-person past spend.
+The core figures were already right. Items 1 to 7 are wording only. Item 8 is a rule change, item 9 a fix to per-person past spend, and item 10 a fix to the shape of the daily bars.
 
 | # | Problem | Fix (done) |
 |---|---|---|
@@ -258,5 +258,6 @@ The core figures were already right. Items 1 to 7 are wording only. Item 8 is a 
 | 7 | "On budget" while the high case is over ($2,900 after approval) | Kept: "on budget" describes the forecast, and the brief shows the high case |
 | 8 | The cache fix sent to the dev tools team counted only "once they ship it", so the ask carried an extra $2,100 and the app had a waiting state | A fix sent to its owner counts as saved right away. Forecast after the fixes $46,100, ask $6,100, no waiting state |
 | 9 | A person's spend so far dropped when a fix applied (Hiro B. $319 to $298), because each cause was spread evenly over the month at its new rate | A fix changes only the days after today; past days stay at the rate before the fix. Pacing after the fixes moved from $1,000 to $1,111, because people's real past spend brings them closer to their limits. Nothing else moved |
+| 10 | The daily bars were flat at about $1,600 a weekday up to today, then jumped to $3,183 (day 18 $1,655, day 19 $3,183), because each cause's past at its real rate was taken back down to the stored figure on that cause's own days, which cancelled it out | The difference now comes out of every past day, so the bars rise from day 9 as the new engineers and then the waste start: $1,013 a weekday before, $2,670 on day 18, $3,183 on day 19. Every total is unchanged: forecast, spend to date, high case, waste, slowing and each person's figures |
 
 Known and left as is: per person, the new engineers' "so far" adds up to $2,811, while the team's past spend counts $300 for them (the stored figure in item 1). No screen shows the two side by side.
