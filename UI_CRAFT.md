@@ -99,6 +99,7 @@ specific correction, the example is in brackets.
 - **The whole card is always on screen.** It sits below, above or beside the element it describes (narrowing to fit beside it if needed) and never covers it. When nothing fits, a step with an example drops the highlight and centers the card; any other step puts the card at the top and the element's top just under it. It never pushes off the edge at any window size, short windows included.
 - **No persistent overlays that can drift out of step** with what the user did. [The story strip and pop-up hints were removed as janky.]
 - **`?first` replays the first visit** for testing.
+- **The demo walkthrough plays the main flow on the real page** (sidebar, Demo walkthrough). It rings each element, clicks the real button and waits for the app; its captions are computed from the engine and state facts only. Its card never covers what it describes (in the sidebar's column on a wide window). Scrolling or clicking the page pauses it, Esc stops it, and Offline replay and Advanced view go back to how they were. Buttons it clicks carry `data-walk`, so changing their wording can't break it.
 
 ## 8. Working agreement
 

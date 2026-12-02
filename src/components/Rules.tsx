@@ -121,7 +121,7 @@ export function RuleSuggestion({ m }: { m: ChatMessage }) {
           );
         })}
         <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
-          <button type="button" onClick={() => dismissRules(m.id)} className="rounded-md px-2.5 py-1.5 text-[13px] text-muted hover:bg-neutral-100 hover:text-ink">No thanks</button>
+          <button type="button" onClick={() => dismissRules(m.id)} data-walk="rules-no" className="rounded-md px-2.5 py-1.5 text-[13px] text-muted hover:bg-neutral-100 hover:text-ink">No thanks</button>
           {rules.length > 1 ? (
             <button type="button" onClick={() => saveRules(m.id, levels)} className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Save rules</button>
           ) : (

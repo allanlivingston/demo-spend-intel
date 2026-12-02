@@ -1,0 +1,353 @@
+"use client";
+// Demo walkthrough: plays the demo script on the real page. Each step rings an element and says what it is; a step that
+// clicks moves a pointer to the real button, clicks it and waits for the app to finish. It runs on recorded Claude runs
+// (Offline replay) in the default view, and puts both settings back when it closes. Scrolling, clicking or typing on the
+// page pauses it; Esc stops it. The script and its captions are in src/state/walkthrough.ts.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MousePointer2, Pause, Play, SkipForward, X } from "lucide-react";
+import { useStore } from "@/state/store";
+import { useUi } from "@/state/ui";
+import { atStart, WALK, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
+import { glide } from "./glide";
+
+type Phase = "start" | "read" | "click" | "wait" | "end" | "lost";
+
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const shown = (el: HTMLElement) => el.isConnected && el.getClientRects().length > 0;
+/** The newest element matching a selector: only the newest message carries live controls. */
+const newest = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter(shown).at(-1) ?? null;
+const firstOf = (sels: string[]) => sels.map(newest).find(Boolean) ?? null;
+const reduced = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+const running = () => useStore.getState().messages.some((m) => m.run?.status === "running");
+const waiting = (kind: string) => useStore.getState().messages.some((m) => m.artifact?.kind === kind && m.artifactStatus === "proposed");
+/** What the app shows once a step's click has done its work. */
+const DONE: Partial<Record<WalkId, () => boolean>> = {
+  fix: () => !running() && waiting("policy_diff"),
+  changes: () => useStore.getState().demo.appliedFixes.length > 0,
+  rules: () => !document.querySelector("[data-rule-suggestion]"),
+  fund: () => !running() && waiting("cfo_brief"),
+  brief: () => !!useStore.getState().demo.budgetRevisions.pe,
+};
+
+/** Reading time for a caption: about four words a second, 3.5 to 9 seconds. */
+const dwell = (t: WalkText) => Math.min(9000, Math.max(3500, 1000 + `${t.title} ${t.body}`.split(/\s+/).length * 250));
+
+/** The nearest scrolling container above an element. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  let p = el.parentElement;
+  while (p && !(p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+  return p;
+}
+
+/** Bring an element on screen with the app's own calm scroll, centred when it fits. Leaves it alone when it's in view. */
+function bring(el: HTMLElement) {
+  const box = scrollerOf(el);
+  if (!box) return;
+  const view = () => {
+    const b = box.getBoundingClientRect();
+    return { top: b.top, bottom: Math.min(b.bottom, (document.getElementById("composer")?.getBoundingClientRect().top ?? b.bottom) - 8) };
+  };
+  const r = el.getBoundingClientRect();
+  const v = view();
+  if (r.top >= v.top + 8 && r.bottom <= v.bottom - 8) return;
+  glide(box, () => {
+    const rr = el.getBoundingClientRect();
+    const vv = view();
+    const room = vv.bottom - vv.top;
+    return box.scrollTop + rr.top - vv.top - (rr.height < room - 48 ? (room - rr.height) / 2 : 24);
+  });
+}
+
+/** Wait until an element stops moving (a reply growing, the app's own scroll), up to 2.5 seconds. */
+async function settled(el: HTMLElement, alive: () => boolean) {
+  let last = el.getBoundingClientRect().top;
+  let still = 0;
+  for (let t = 0; t < 2500 && alive() && still < 300; t += 100) {
+    await sleep(100);
+    const top = el.getBoundingClientRect().top;
+    still = Math.abs(top - last) < 1 ? still + 100 : 0;
+    last = top;
+  }
+}
+
+/** Where the card goes: in the open sidebar's column on a wide window, so it never covers the page; otherwise above
+ *  the message box, or at the top when that would cover what it describes. */
+function place(card: HTMLElement, r: DOMRect | null) {
+  const M = 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const h = card.offsetHeight;
+  const put = (left: number, top: number, width: number) => {
+    card.style.left = `${left}px`;
+    card.style.top = `${Math.max(M, top)}px`;
+    card.style.width = `${width}px`;
+  };
+  const sb = document.getElementById("sidebar")?.getBoundingClientRect();
+  if (sb && sb.height > sb.width && sb.width >= 240) return put(sb.left + M, vh - h - 64, sb.width - 2 * M);
+  const w = Math.min(340, vw - 2 * M);
+  const left = vw - w - M;
+  const low = (document.getElementById("composer")?.getBoundingClientRect().top ?? vh) - M - h;
+  const high = (sb && sb.width > sb.height ? sb.bottom : 0) + M;
+  const covers = (top: number) => !!r && r.bottom > top && r.top < top + h && r.right > left && r.left < left + w;
+  put(left, !covers(low) ? low : !covers(high) ? high : low, w);
+}
+
+export function Walkthrough({ onClose }: { onClose: () => void }) {
+  const [i, setI] = useState(0);
+  const [phase, setPhase] = useState<Phase>("start");
+  const [text, setText] = useState<WalkText | null>(null);
+  const [paused, setPausedState] = useState(false);
+  const [round, setRound] = useState(0);
+  const busy = useStore((s) => s.messages.some((m) => m.run?.status === "running"));
+  const ctl = useRef({ paused: false, skip: false });
+  const target = useRef<HTMLElement | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const pointer = useRef<HTMLDivElement>(null);
+  const press = useRef<HTMLDivElement>(null);
+  /** The person's own settings, put back when it closes. */
+  const settings = useRef<{ offline: boolean; advanced: boolean } | null>(null);
+
+  const setPaused = (v: boolean) => {
+    ctl.current.paused = v;
+    setPausedState(v);
+  };
+  const finish = useCallback(() => {
+    const s = settings.current;
+    const st = useStore.getState();
+    if (s && st.advanced !== s.advanced) st.setAdvanced(s.advanced);
+    if (s && st.offline !== s.offline) st.setOffline(s.offline);
+    onClose();
+  }, [onClose]);
+
+  // The script, one step after another. A new round (Watch again) starts over from the opening.
+  useEffect(() => {
+    const token = { dead: false };
+    const alive = () => !token.dead;
+    const st0 = useStore.getState();
+    settings.current ??= { offline: st0.offline, advanced: st0.advanced };
+    ctl.current = { paused: false, skip: false };
+    setPausedState(false);
+    let at: { x: number; y: number } | null = null;
+
+    /** `ms` of unpaused time, filling the progress line; Next ends it early. */
+    const read = async (ms: number) => {
+      let done = 0;
+      while (alive() && done < ms && !ctl.current.skip) {
+        await sleep(50);
+        if (!ctl.current.paused) done += 50;
+        if (bar.current) bar.current.style.width = `${Math.min(100, (done / ms) * 100)}%`;
+      }
+      ctl.current.skip = false;
+    };
+    const until = async <T,>(fn: () => T | null | false | undefined, ms: number): Promise<T | null> => {
+      for (let t = 0; t < ms && alive(); t += 150) {
+        const v = fn();
+        if (v) return v;
+        await sleep(150);
+      }
+      return null;
+    };
+    /** Until the click's result shows. Claude's run can take a while (the first one on a cold server), so it gives up
+     *  only when nothing is running and the result still hasn't shown 10 seconds later. */
+    const finished = async (fn: () => boolean) => {
+      for (let idle = 0, t = 0; alive() && t < 180_000; t += 150) {
+        if (fn()) return true;
+        idle = running() ? 0 : idle + 150;
+        if (idle > 10_000) return false;
+        await sleep(150);
+      }
+      return false;
+    };
+    const unpaused = async () => {
+      while (alive() && ctl.current.paused) await sleep(100);
+    };
+    const point = async (el: HTMLElement) => {
+      const p = pointer.current;
+      if (!p) return;
+      const r = el.getBoundingClientRect();
+      const to = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      if (!at) {
+        const c = card.current?.getBoundingClientRect();
+        at = c ? { x: c.left + 48, y: c.top + 24 } : { x: to.x - 160, y: to.y + 120 };
+        p.style.transition = "none";
+        p.style.transform = `translate(${at.x}px, ${at.y}px)`;
+        void p.offsetWidth;
+      }
+      p.style.opacity = "1";
+      p.style.transition = reduced() ? "none" : "transform 700ms cubic-bezier(0.4, 0, 0.2, 1)";
+      p.style.transform = `translate(${to.x}px, ${to.y}px)`;
+      at = to;
+      await sleep(reduced() ? 300 : 850);
+      if (press.current) {
+        press.current.style.transform = "scale(0.8)";
+        await sleep(140);
+        press.current.style.transform = "";
+      }
+    };
+    const unpoint = () => {
+      if (pointer.current) pointer.current.style.opacity = "0";
+      at = null;
+    };
+
+    (async () => {
+      setI(0);
+      setText(null);
+      setPhase("start");
+      target.current = null;
+      useUi.getState().set({ tour: false, situations: false });
+      const st = useStore.getState();
+      if (st.advanced) st.setAdvanced(false);
+      if (!st.offline) st.setOffline(true);
+      const s = useStore.getState();
+      if (!atStart(s.demo, s.group, s.messages.length)) {
+        if (s.demo.scenarioId !== "C") s.setScenario("C");
+        useStore.getState().reset();
+        if (useStore.getState().group !== "pe") useStore.getState().setGroup("pe");
+        await sleep(800);
+      }
+      for (let k = 0; k < WALK.length && alive(); k++) {
+        const step = WALK[k];
+        const el = await until(() => firstOf(step.show), step.optional ? 3000 : 15000);
+        if (!alive()) return;
+        if (!el) {
+          if (step.optional) continue;
+          target.current = null;
+          return setPhase("lost");
+        }
+        await settled(el, alive);
+        bring(el);
+        target.current = el;
+        const t = walkText(step.id, useStore.getState().demo);
+        setI(k);
+        setText(t);
+        if (k === WALK.length - 1) return setPhase("end");
+        setPhase("read");
+        if (bar.current) bar.current.style.width = "0%";
+        await read(dwell(t));
+        await unpaused();
+        if (!alive() || !step.click) continue;
+        const btn = await until(() => { const b = newest(step.click!) as HTMLButtonElement | null; return b && !b.disabled ? b : null; }, 15000);
+        if (!alive()) return;
+        if (!btn) return setPhase("lost");
+        bring(btn);
+        await settled(btn, alive);
+        target.current = btn;
+        setPhase("click");
+        await point(btn);
+        await unpaused();
+        if (!alive()) return;
+        btn.click();
+        // The ring goes with the click: the button scrolls away as the reply arrives.
+        target.current = null;
+        setPhase("wait");
+        const done = DONE[step.id];
+        const ok = done ? await finished(done) : true;
+        if (!alive()) return;
+        unpoint();
+        if (!ok) return setPhase("lost");
+        // Let the change play out (the forecast line glides, a draft grows open) before the next caption.
+        await sleep(step.id === "changes" ? 1600 : 900);
+      }
+    })();
+    return () => {
+      token.dead = true;
+    };
+  }, [round]);
+
+  // The ring follows its element as the page scrolls and grows; the card keeps clear of it.
+  useEffect(() => {
+    let f = 0;
+    const tick = () => {
+      const el = target.current;
+      const r = el && shown(el) ? el.getBoundingClientRect() : null;
+      const g = ring.current;
+      if (g) {
+        g.style.opacity = r ? "1" : "0";
+        if (r) Object.assign(g.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+      }
+      if (card.current) place(card.current, r);
+      f = requestAnimationFrame(tick);
+    };
+    f = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(f);
+  }, []);
+
+  // Scrolling, clicking or typing on the page pauses it, so it never fights the person; Esc stops it.
+  useEffect(() => {
+    const inCard = (e: Event) => !!card.current?.contains(e.target as Node);
+    const user = (e: Event) => {
+      if (e.isTrusted && !inCard(e)) setPaused(true);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return finish();
+      if (!inCard(e) && !["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) setPaused(true);
+    };
+    window.addEventListener("wheel", user, { passive: true });
+    window.addEventListener("touchstart", user, { passive: true });
+    window.addEventListener("pointerdown", user, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("wheel", user);
+      window.removeEventListener("touchstart", user);
+      window.removeEventListener("pointerdown", user, true);
+      window.removeEventListener("keydown", key);
+    };
+  }, [finish]);
+
+  const end = phase === "end";
+  const lost = phase === "lost";
+  const title = lost ? "The walkthrough stopped" : text?.title ?? "Demo walkthrough";
+  const body = lost ? "The page changed, so it can't pick up from here." : text?.body ?? "Getting the demo ready.";
+  const pill = "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[14px] text-accent-ink hover:bg-accent/10";
+  const main = "inline-flex items-center gap-1 rounded-full bg-accent px-4 py-1.5 text-[14px] font-medium text-white shadow-sm hover:brightness-95 disabled:opacity-50";
+  return (
+    <>
+      <div ref={ring} aria-hidden className="pointer-events-none fixed z-40 rounded-xl ring-2 ring-accent transition-opacity duration-200" style={{ opacity: 0 }} />
+      <div ref={pointer} aria-hidden className="pointer-events-none fixed left-0 top-0 z-50 transition-opacity" style={{ opacity: 0 }}>
+        <div ref={press} className="transition-transform duration-100">
+          <MousePointer2 size={22} className="fill-ink text-white drop-shadow" />
+        </div>
+      </div>
+      <div ref={card} role="dialog" aria-label="Demo walkthrough" className="fixed z-50" style={{ left: -9999, top: 0, width: 340 }}>
+        <div className="rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-4 shadow-2xl">
+          <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-wide text-accent-ink">
+            Demo walkthrough{phase !== "start" && !lost ? ` · ${i + 1} of ${WALK.length}` : ""}
+            <button type="button" onClick={finish} aria-label="Stop the walkthrough" title="Stop (Esc)" className="ml-auto rounded p-0.5 text-muted hover:text-ink">
+              <X size={15} />
+            </button>
+          </div>
+          <h2 className="mt-1 font-serif text-[18px] leading-snug">{title}</h2>
+          <p aria-live="polite" className="mt-1.5 text-[14px] leading-relaxed text-neutral-700">{body}</p>
+          {phase === "wait" && busy && <p className="mt-1.5 text-[13px] text-muted">Waiting for Claude&apos;s reply.</p>}
+          {i === 0 && !lost && !end && <p className="mt-1.5 text-[12px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
+          {!end && !lost && (
+            <div className="mt-3 h-0.5 overflow-hidden rounded bg-accent/15">
+              <div ref={bar} className="h-full bg-accent" style={{ width: "0%" }} />
+            </div>
+          )}
+          <div className="mt-3 flex items-center gap-2">
+            {end || lost ? (
+              <>
+                <button type="button" onClick={() => setRound(round + 1)} className={pill}>{lost ? "Start over" : "Watch again"}</button>
+                <button type="button" onClick={finish} className={`ml-auto ${main}`}>{lost ? "Close" : "Done"}</button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={() => setPaused(!paused)} className={pill}>
+                  {paused ? <Play size={14} /> : <Pause size={14} />}
+                  {paused ? "Resume" : "Pause"}
+                </button>
+                <button type="button" disabled={phase !== "read"} onClick={() => { ctl.current.skip = true; setPaused(false); }} className={`ml-auto ${main}`}>
+                  Next <SkipForward size={14} />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

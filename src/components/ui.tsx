@@ -70,9 +70,11 @@ export function TierBadge({ tier }: { tier: number | string }) {
 }
 
 export function Button({
-  children, onClick, variant = "primary", disabled, title, className, size = "md",
+  children, onClick, variant = "primary", disabled, title, className, size = "md", walk,
 }: {
   children: ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost"; disabled?: boolean; title?: string; className?: string; size?: "sm" | "md";
+  /** Marks it for the demo walkthrough (data-walk). */
+  walk?: string;
 }) {
   const v = {
     primary: "bg-ink text-white hover:bg-black border-transparent",
@@ -85,6 +87,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       title={title}
+      data-walk={walk}
       className={cx(
         "inline-flex items-center gap-1.5 rounded-md border font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
         size === "sm" ? "px-2 py-1 text-[13px]" : "px-3 py-1.5 text-[15px]",

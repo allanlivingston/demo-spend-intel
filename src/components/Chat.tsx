@@ -360,7 +360,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
               {headlineNote(demo, group) && <p className="mt-1.5 text-balance text-[15px] leading-[22px] text-muted">{headlineNote(demo, group)}</p>}
               {chips.find((c) => c.primary)?.action.type === "run" && (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)}
+                  <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)} data-walk="start"
                     className="shrink-0 whitespace-nowrap rounded-lg bg-ink px-4 py-2 text-[15px] font-medium text-white hover:bg-neutral-800">
                     {chips.find((c) => c.primary)!.text}
                   </button>

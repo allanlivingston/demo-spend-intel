@@ -8,9 +8,9 @@ import { Button, StatusPill, usd, pct, cx } from "./ui";
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-function Shell({ title, tag, status, children }: { title: string; tag?: string; status?: ArtifactStatus; children: React.ReactNode }) {
+function Shell({ title, tag, status, children, walk }: { title: string; tag?: string; status?: ArtifactStatus; children: React.ReactNode; walk?: string }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
+    <div data-walk={walk} className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
       <div className="flex items-center gap-2 border-b border-neutral-100 bg-neutral-50/60 px-3 py-2 text-[15px] font-semibold">
         {title}
         {tag && <span className="rounded border border-neutral-300 px-1.5 py-px text-[11px] font-medium text-muted">{tag}</span>}
@@ -89,7 +89,7 @@ function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: Artifact
   const withAll = { ...withMine, appliedFixes: Array.from(new Set([...withMine.appliedFixes, ...theirs.map((r) => r.driverId)])) };
   const afterAll = landing(withAll, a.groupId);
   return (
-    <Shell title="Proposed changes" status={status}>
+    <Shell title="Proposed changes" status={status} walk="changes">
       {mine.length > 0 && (
         <div>
           {theirs.length > 0 && <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">You can apply now</div>}
@@ -138,7 +138,7 @@ function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: Artifact
       {!applied && mine.length > 0 && <p className="text-[13px] text-muted">Each change can be undone and is logged in Activity.</p>}
       <div className="flex gap-2">
         {!applied ? (
-          <Button onClick={() => applyPolicy(a.driverIds, a.id)} disabled={!a.rows.length}>{mine.length ? "Apply the changes" : "Send to owner"}</Button>
+          <Button walk="apply" onClick={() => applyPolicy(a.driverIds, a.id)} disabled={!a.rows.length}>{mine.length ? "Apply the changes" : "Send to owner"}</Button>
         ) : mine.length > 0 ? (
           <Button variant="secondary" onClick={() => undoPolicy(a.driverIds, a.id)}>Undo</Button>
         ) : null}
@@ -236,7 +236,7 @@ function CfoBriefCard({ a, status }: { a: CfoBrief; status?: ArtifactStatus }) {
   const approveRevision = useStore((s) => s.approveRevision);
   const [copied, setCopied] = useState(false);
   return (
-    <Shell title="Budget owner brief" status={status}>
+    <Shell title="Budget owner brief" status={status} walk="brief">
       {/* Three lines: the request, why, and what is already done. */}
       <div className="text-base font-semibold">
         Request +{usd(a.requested)} for {a.groupName} <span className="text-[15px] font-normal text-muted">({usd(a.currentBudget)} to {usd(a.newBudget)})</span>
@@ -247,7 +247,7 @@ function CfoBriefCard({ a, status }: { a: CfoBrief; status?: ArtifactStatus }) {
         <Button variant="secondary" onClick={() => { navigator.clipboard?.writeText(a.markdown); setCopied(true); }}>
           <Copy size={13} /> {copied ? "Copied" : "Copy text"}
         </Button>
-        {status !== "approved" && <Button onClick={() => approveRevision(a.groupId, a.newBudget, a.id)} disabled={a.requested <= 0}>Budget owner approved (demo)</Button>}
+        {status !== "approved" && <Button walk="approve" onClick={() => approveRevision(a.groupId, a.newBudget, a.id)} disabled={a.requested <= 0}>Budget owner approved (demo)</Button>}
       </div>
     </Shell>
   );

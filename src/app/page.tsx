@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatApp } from "@/components/Chat";
 import { Tour, tourSeen } from "@/components/Tour";
+import { Walkthrough } from "@/components/Walkthrough";
 import { DemoGuide } from "@/components/DemoGuide";
 import { useNew } from "@/components/NewDot";
 import { useStore } from "@/state/store";
@@ -13,7 +14,7 @@ export default function Home() {
   // State persists in the browser, so render after hydration to avoid server/client mismatch.
   const [ready, setReady] = useState(false);
   const [activity, setActivity] = useState(false);
-  const { tour, situations, set } = useUi();
+  const { tour, situations, walk, set } = useUi();
   const setTour = (v: boolean) => set({ tour: v });
   const [guide, setGuide] = useState(false);
   useEffect(() => {
@@ -55,6 +56,7 @@ export default function Home() {
       {tour && <Tour onClose={() => setTour(false)} />}
       {guide && <DemoGuide onClose={() => setGuide(false)} />}
       {situations && <Situations />}
+      {walk && <Walkthrough onClose={() => set({ walk: false })} />}
     </div>
   );
 }

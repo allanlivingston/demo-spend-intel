@@ -35,7 +35,7 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
   const done = { applied: sentOn ? "Sent to owner" : "Fixed", funded: "Funded", overridden: "Approved as planned", sent: "Sent to owner", declined: byRule ? "Skipped by your rule" : "Declined" }[r.state as string];
   const notWorth = fix && r.driver.kind === "growth";
   return (
-    <div id={id} className={cx(CARD, done && "bg-neutral-50", r.state === "declined" && "opacity-75")}
+    <div id={id} data-walk={fix ? undefined : "fund-card"} className={cx(CARD, done && "bg-neutral-50", r.state === "declined" && "opacity-75")}
       onMouseEnter={() => live && useUi.getState().set({ hoverDriver: r.driver.id })} onMouseLeave={() => useUi.getState().set({ hoverDriver: null })}>
       <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide">
         <span className={fix ? "text-warn-ink" : "text-ok-ink"}>{fix ? "Fix" : "Fund"}</span>
@@ -77,7 +77,7 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
             {draftWaiting ? (
               <span className="rounded-md border border-accent px-2.5 py-1.5 text-[13px] font-medium text-accent-ink">Draft waiting</span>
             ) : (
-              <button type="button" disabled={busy} onClick={() => startAgentRun(runFor(r))}
+              <button type="button" disabled={busy} onClick={() => startAgentRun(runFor(r))} data-walk={fix ? "fix" : "fund"}
                 className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black disabled:opacity-40">
                 {fix ? "Fix it" : "Fund it"}
               </button>
@@ -153,7 +153,7 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
     : edge.right ? "[mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]"
     : edge.left ? "[mask-image:linear-gradient(to_right,transparent,black_32px)]" : "";
   return (
-    <div id={id} className="border-t border-neutral-100">
+    <div id={id} data-walk="recs" className="border-t border-neutral-100">
       <div className="flex items-center gap-2 px-4 pt-3">
         <h3 className="text-[15px] font-semibold">Recommendations</h3>
         {/* How many are still open, as a small count beside the title; none open shows nothing. */}

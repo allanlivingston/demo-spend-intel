@@ -141,7 +141,7 @@ export function RecapCard({ r, earlier }: { r: Recap; earlier: boolean }) {
       </section>
     );
   return (
-    <div className="space-y-3">
+    <div data-walk="recap" className="space-y-3">
       <div className="flex gap-2">
         <p className="font-serif text-[17px] leading-[26px]">That&rsquo;s everything open for {r.team === "All teams" ? "every team" : r.team}. {stillTrue(r, "It")}</p>
       </div>

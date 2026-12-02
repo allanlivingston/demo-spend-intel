@@ -72,6 +72,8 @@ Default scenario, **Waste and new work**, Platform Engineering: heading for $56,
 2. **Draft the budget owner brief.** A request for the rest, backed by the new engineers' evidence. Mark it approved (demo).
 3. **A recap closes the month:** landing at $46,100 on a $46,100 budget, $10,800 of waste fixed, and nobody cut off.
 
+**Demo walkthrough** in the sidebar plays these steps on the page: it resets the month if needed, clicks each button and says what changed.
+
 At any point, the chips under the message box suggest the next step first, then useful questions ("Why are we over budget?", "What happens if we do nothing?"). Click any day on the chart to ask what happened that day. The **Users** and **Agents** tabs show who and what is affected, and the **··· menu** switches scenario, turns on **Advanced view** or **Offline replay**. More in [NOTES.md](NOTES.md).
 
 ## How it works
