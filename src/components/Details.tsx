@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { evidenceAge, levelOfTier, overLimitOf, pacing, userNote, SCENARIOS, TODAY, RUNG_LABEL as LEVEL_LABEL, GROUP_IDS, GROUPS, agentsOf, usersOf, workstreamPaces, type GroupId } from "@/engine";
+import { evidenceAge, levelOfTier, recoveryOf, overLimitOf, pacing, userNote, SCENARIOS, TODAY, RUNG_LABEL as LEVEL_LABEL, GROUP_IDS, GROUPS, agentsOf, usersOf, workstreamPaces, type GroupId } from "@/engine";
 import { useStore } from "@/state/store";
 import { Term, TierBadge, cx, usd } from "./ui";
 import { YourRules } from "./Rules";
@@ -206,7 +206,7 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
 const withTerm = (st: string) => st.endsWith("protected") ? <>{st.slice(0, -"protected".length)}<Term def="Their work is producing results, so their runs aren't slowed.">protected</Term></> : st;
 
 const NAMES: Record<string, string> = {
-  ...Object.fromEntries(Object.values(SCENARIOS).flatMap((sc) => sc.drivers.map((d) => [d.id, d.plain ?? d.label]))),
+  ...Object.fromEntries(Object.values(SCENARIOS).flatMap((sc) => sc.drivers.map((d) => [d.id, `${d.plain ?? d.label}${d.kind === "waste" && recoveryOf(d) > 0 ? ` (saves ${usd(recoveryOf(d))})` : ""}`]))),
   ...Object.fromEntries(GROUP_IDS.map((g) => [g, GROUPS[g].name])),
   ...LEVEL_LABEL,
 };

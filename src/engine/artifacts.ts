@@ -202,7 +202,7 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
   // Why: the new work and its two strongest signs that it is paying off.
   const growth = drivers.filter((d) => d.kind === "growth");
   const why = growth.length
-    ? `Why: ${growth.map((d) => `${(d.plain ?? d.label).charAt(0).toLowerCase()}${(d.plain ?? d.label).slice(1)} (${(d.plainEvidence ?? d.evidence).slice(0, 2).join(", ")})`).join("; ")}.`
+    ? `Why: ${growth.map((d) => `${(d.plain ?? d.label).charAt(0).toLowerCase()}${(d.plain ?? d.label).slice(1)} (${(d.plainEvidence ?? d.evidence).join(", ")})`).join("; ")}.`
     : "";
   const saved = Math.round(driverEffects(s, g).filter((e) => e.driver.kind === "waste" && e.fixed).reduce((a, e) => a + e.recovered, 0) / 100) * 100;
   const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`].filter(Boolean).join(" ");

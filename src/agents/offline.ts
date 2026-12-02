@@ -2,7 +2,7 @@
 import { isAdvanced } from "@/engine";
 // Used when Offline replay is on, and as the fallback when a live chat run fails. Never drafts anything.
 import {
-  agentsOf, breakdown, byDay, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
+  agentsOf, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
   headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, waitingOnOwner,
   type DemoState, type Driver, type GroupId, type GroupSelection, isProtected, memberProjections, overLimitOf, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
 import { bestSection, firstSentences, sections } from "@/knowledge/knowledge";
@@ -21,6 +21,8 @@ function nextStep(s: DemoState, sel: GroupSelection): string {
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const usd100 = (n: number) => usd(Math.round(n / 100) * 100);
+/** "already over" when the day has passed, otherwise "over by day 22". */
+const overBy = (day: number) => (day <= TODAY ? "already over" : `over by day ${day}`);
 const name = (g: GroupSelection) => (g === "all" ? "All teams" : GROUPS[g].name);
 
 export interface OfflinePlan {
@@ -256,7 +258,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const pc = pacing(s, g);
     if (!pc.members.length) return plan(`Nothing on ${GROUPS[g].name} needs slowing this month.`, [...base, { tool: "get_evidence", input: { group: g } }]);
     return plan(
-      `From today to month end, pacing slows ${usd(pc.split.cheaper + pc.split.deferred + pc.split.held)} of the team's runs: ${usd(pc.split.cheaper)} move to a cheaper model, ${usd(pc.split.deferred)} take a short wait and ${usd(pc.split.held)} are held a few hours, spread evenly across the month and ${protects(s, g) ? "across everyone except the new engineers, whose work is protected" : "across the team"}. ` +
+      `From today to month end, pacing slows about ${usd100(pc.split.cheaper + pc.split.deferred + pc.split.held)} of the team's runs: about ${usd100(pc.split.cheaper)} move to a cheaper model, ${usd100(pc.split.deferred)} take a short wait and ${usd100(pc.split.held)} are held a few hours, spread evenly over those days and ${protects(s, g) ? "across everyone except the new engineers, whose work is protected" : "across the team"}. ` +
       (pc.blocked ? "A few runs still hit a hard stop as a last resort." : "Nobody is cut off this month.") + nextStep(s, sel),
       [...base, { tool: "get_evidence", input: { group: g } }],
     );
@@ -283,7 +285,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
 
   if (/work.*risk|at risk/.test(p)) {
     return plan(t.value > 0
-      ? `${usd(t.value)} of useful work is at risk: ${t.blockedMonth} engineers on ${GROUPS[g].name} go over their monthly limit this month, ${t.newHiresCutOff} of them new engineers on the payments refactor ${byDay(t.newHiresCutOffBy ?? TODAY)}. ${(() => { const pc = pacing(s, g); return pc.members.length ? `With pacing, about ${Math.round(pc.teamShare * 100)}% of the team's runs are slowed each day instead.` : "Pacing slows them instead of cutting them off."; })()}`
+      ? `${usd(t.value)} of useful work is at risk: ${t.blockedMonth} engineers on ${GROUPS[g].name} go over their monthly limit this month, ${t.newHiresCutOff} of them new engineers on the payments refactor ${overBy(t.newHiresCutOffBy ?? TODAY)}. ${(() => { const pc = pacing(s, g); return pc.members.length ? `With pacing, about ${Math.round(pc.teamShare * 100)}% of the team's runs are slowed each day instead.` : "Pacing slows them instead of cutting them off."; })()}`
       : `No work is at risk on ${GROUPS[g].name}: nobody doing useful work goes over their limit this month.`, [...base, { tool: "get_evidence", input: { group: g } }]);
   }
 
@@ -320,7 +322,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
   if (/do nothing/.test(p)) {
     const pc = pacing(s, g);
     const waste = k.fixableWaste > 0 ? ` and ${usd(k.fixableWaste)} of waste keeps running` : "";
-    const people = t.blockedMonth > 0 ? ` ${t.blockedMonth} engineers on the team go over their monthly limit${t.newHiresCutOff ? ` (${t.newHiresCutOff} of them new engineers, ${byDay(t.newHiresCutOffBy ?? TODAY)})` : ""}, and about ${Math.round(pc.teamShare * 100)}% of the team's runs stay slowed each day.` : "";
+    const people = t.blockedMonth > 0 ? ` ${t.blockedMonth} engineers on the team go over their monthly limit${t.newHiresCutOff ? ` (${t.newHiresCutOff} of them new engineers, ${overBy(t.newHiresCutOffBy ?? TODAY)})` : ""}, and about ${Math.round(pc.teamShare * 100)}% of the team's runs stay slowed each day.` : "";
     return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}${waste}.${people}${nextStep(s, sel)}`, [...base, { tool: "get_evidence", input: { group: g } }]);
   }
 

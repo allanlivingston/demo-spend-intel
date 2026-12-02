@@ -56,7 +56,7 @@ describe("CALCS.md", () => {
       ["Jira link stuck retrying", 4_100, 4_100],
       ["Background helper tasks on the most expensive model", 4_800, 4_600],
       ["Claude redoing work it used to reuse", 2_300, 2_100],
-      ["Agent runs: 14 new engineers starting on the payments refactor", 3_300, null],
+      ["Agent runs started by the 14 new engineers", 3_300, null],
     ]);
   }));
 

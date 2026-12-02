@@ -181,7 +181,7 @@ The reviewer assumed a $600 limit because the app didn't show the limits. The Us
 | Scheduled runs and service accounts (30% of normal work) | **$11,700** | Running |
 | Background helper tasks on the most expensive model | **$4,800** | **saves $4,600** |
 | Jira link stuck retrying | **$4,100** | **saves $4,100** |
-| Agent runs: 14 new engineers (50% of $6,500) | **$3,300** | New work |
+| Agent runs started by the 14 new engineers (50% of their $6,500) | **$3,300** | New work |
 | Claude redoing work it used to reuse | **$2,300** | **saves $2,100** |
 
 The two tabs overlap: helper tasks, people's share of the cache, and the new engineers' agent runs are in both. The Agents tab says so: "Helper tasks and agent runs also count in Users, under the people who start them." Users plus Agents is **not** meant to add up to the forecast.

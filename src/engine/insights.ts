@@ -252,7 +252,7 @@ export function usersAndAgents(s: DemoState, g: GroupId): { people: PeopleSummar
     ...driverEffects(s, g).filter((e) => e.driver.agentShare > 0).map((e) => ({
       id: e.driver.id,
       // The same plain name the cards use. Growth drivers are people; this row is only the agent runs they start.
-      label: e.driver.kind === "growth" ? `Agent runs: ${lcFirst(e.driver.plain ?? e.driver.label)}` : e.driver.plain ?? e.driver.label,
+      label: e.driver.kind === "growth" ? (() => { const who = (e.driver.plain ?? e.driver.label).match(/^\d+ new engineers/)?.[0]; return who ? `Agent runs started by the ${who}` : `Agent runs: ${lcFirst(e.driver.plain ?? e.driver.label)}`; })() : e.driver.plain ?? e.driver.label,
       // Waste is shown from today forward (CALCS.md section 10): what it adds by month end, beside what its fix saves (the card's figure).
       landing: e.driver.kind === "waste" ? e.forward : Math.round(e.driver.agentShare * (e.sunk + e.forward) / 100) * 100,
       saves: e.driver.kind === "waste" ? recoveryOf(e.driver) : undefined,
@@ -369,7 +369,7 @@ export function headlineNote(s: DemoState, sel: GroupSelection = "all"): string 
   if (!(s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAskNote(s))) return null;
   const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
   const pct = Math.round(pacing(s, "pe").teamShare * 100);
-  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"} this month. Instead of cutting people off at their limit, Claude slows about ${pct}% of runs until the new budget is approved.`;
+  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"} this month. Instead of a hard stop at people's limits, Claude slows about ${pct}% of runs until the new budget is approved.`;
 }
 
 /** What to ask for the new engineers' work: what is still over budget once all waste is fixed (scenario C only). */

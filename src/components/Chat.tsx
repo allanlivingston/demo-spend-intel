@@ -148,6 +148,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   const liveIds = new Set(lastView ? [lastView] : []);
   const briefingLive = !lastView;
 
+  // Reset demo starts at the top, with the headline and the recommendations in full view.
+  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [epoch]);
+
   const chips = chipsFor({ demo, group, messages, auditCount: audit.length, forecastVisible: true });
 
   // Start the likely next step early, while the admin reads (see agentClient): only when it is a draft, the tour is

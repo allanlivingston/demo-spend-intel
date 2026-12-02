@@ -26,7 +26,7 @@ const TEAM_MS = 360;
 const DAY_TICKS = { ticks: [1, 5, 10, 15, 20, 25, 30], interval: 0 as const };
 
 /** Axis labels at an even step (5k, 10k, 20k, 25k, 50k or 100k), at most six steps, never above the top. */
-const tickStep = (top: number) => [5_000, 10_000, 20_000, 25_000, 50_000, 100_000].find((x) => top / x <= 6) ?? Math.ceil(top / 6 / 100_000) * 100_000;
+const tickStep = (top: number) => [5_000, 10_000, 20_000, 25_000, 50_000, 100_000].find((x) => top / x <= 4) ?? Math.ceil(top / 4 / 100_000) * 100_000;
 function evenTicks(top: number) {
   const step = tickStep(top);
   return Array.from({ length: Math.floor(top / step) + 1 }, (_, k) => k * step);
