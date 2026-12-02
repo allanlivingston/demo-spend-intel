@@ -41,3 +41,19 @@ test("the fix draft says both for two changes and all of them for three", () => 
   expect(q({ ...s, declined: ["a-cache"] })).toContain("With both,");
   expect(q({ ...s, declined: ["a-cache", "a-connector"] })).toContain("With that,");
 });
+
+test("which agent costs the most: the Agents tab's top row and the biggest open waste, with the tab's figures", () => {
+  const s = initialState("C");
+  const q = (prompt: string, demo: DemoState = s, group: "pe" | "all" = "pe") => offlinePlan({ agent: "chat", prompt, demo, group, pinned: [] });
+  const a = q("Which agent costs the most?");
+  expect(a.text).toBe("The most expensive agent source is scheduled runs and service accounts: $11,700 this month, normal automation with nothing to fix. The biggest waste is background helper tasks on the most expensive model: it adds $4,800 from today to month end, and its fix saves $4,600. The Agents tab lists them all.");
+  expect(a.calls.map((c) => c.tool)).toEqual(["list_agents"]);
+  for (const p of ["What's the most expensive agent?", "What do the agents cost?"]) expect(q(p).text).toBe(a.text);
+  expect(q("Which agent costs the most?", s, "all").text).toContain("scheduled runs and service accounts (Platform Engineering): $11,700");
+  // A name keeps its capital mid-sentence; once every waste source is handled, it says so.
+  expect(q("Which agent costs the most?", { ...s, appliedFixes: ["a-subagents"] }).text).toContain("The biggest waste is Jira link stuck retrying: it adds $4,100");
+  expect(q("Which agent costs the most?", { ...s, appliedFixes: ["a-subagents", "a-connector"], handedOff: ["a-cache"] }).text).toContain("Every waste source is fixed or with its owner.");
+  // Waste questions about agents get the waste answer; a card's Follow up keeps its own answer.
+  expect(q("Which agent is wasting the most?").text).toMatch(/^\$10,800 of waste across 3 sources/);
+  expect(q("Follow up on agent: Jira link stuck retrying").text).toMatch(/^Jira link stuck retrying adds \$4,100/);
+});

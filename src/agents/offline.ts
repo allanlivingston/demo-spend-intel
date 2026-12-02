@@ -272,7 +272,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     return plan(`The prompt cache fix, worth ${usd(k.waitingOnOwner)}, is with the dev tools team, who own the shared Claude Code setup. Until they ship it, ${GROUPS[g].name} is forecast at ${usd100(f.p50)}; once they do, ${usd100(shipped)}.`, [...base, { tool: "simulate_policy", input: { group: g, apply_fixes: s.handedOff } }]);
   }
 
-  if (/waste come from|where.*waste|fixable waste/.test(p)) {
+  if (/waste come from|where.*waste|fixable waste|\bagents?\b.*\bwast|\bwast\w*\b.*\bagents?\b/.test(p)) {
     const rows = breakdown(s, g).rows.filter((r) => r.side === "fix" && r.state === "open" && r.driver.kind === "waste");
     if (rows.length) return plan(`${usd(k.fixableWaste)} of waste across ${rows.length} sources: ${rows.map((r) => `${lc(r.driver.plain ?? r.driver.label)} (${usd(r.recoverable)})`).join(", ")}. None of it produced completed work, so fixing it loses nothing.`);
   }
@@ -364,6 +364,26 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     if (nextAction(s, sel).cta) return plan(`${name(sel)}: ${headline(s, sel)}${nextStep(s, sel)}`);
     // The figure once the owner ships comes from a what-if step, like every figure in an answer.
     return plan(whatNext(recapOf(s, g)), s.handedOff.length ? [...base, { tool: "simulate_policy", input: { group: g, apply_fixes: s.handedOff } }] : base);
+  }
+
+  // "Which agent costs the most?": the Agents tab's list, most expensive first, with its figures and the same note on
+  // what a waste row's figure covers. Questions about waste go to the waste answers instead.
+  if (/\bagents?\b/.test(p) && /\b(cost|costs|costing|expensive|spend|spends|spending|most|biggest|largest|top)\b/.test(p) && !/wast|follow up on/.test(p)) {
+    const rows = agentsOf(s, sel).slice().sort((a, b) => b.landing - a.landing);
+    const where = (r: (typeof rows)[number]) => (sel === "all" ? ` (${r.team})` : "");
+    // Mid-sentence, a label starts lower case unless it starts with a name (Jira, Claude).
+    const mid = (x: string) => (/^(Jira|Claude|Opus|Sonnet|Haiku)\b/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1));
+    const adds = (r: (typeof rows)[number]) => `${usd(r.landing)} from today to month end${r.state === "running" && r.saves ? `, and its fix saves ${usd(r.saves)}` : ""}`;
+    const top = rows[0];
+    if (top) {
+      const what = top.kind === "waste" ? adds(top) : `${usd(top.landing)} this month${top.kind === "base" ? ", normal automation with nothing to fix" : ""}`;
+      const lead = `The most expensive agent source is ${mid(top.label)}${where(top)}: ${what}.`;
+      const waste = rows.find((r) => r !== top && r.kind === "waste" && r.state === "running");
+      const anyWaste = rows.some((r) => r.kind === "waste");
+      const next = waste ? ` The biggest waste is ${mid(waste.label)}${where(waste)}: it adds ${adds(waste)}.`
+        : anyWaste && top.kind !== "waste" ? " Every waste source is fixed or with its owner." : "";
+      return plan(`${lead}${next} The Agents tab lists them all.`, [{ tool: "list_agents", input: { group: sel } }]);
+    }
   }
 
   // Common wordings of two saved questions that share too few words with their headings to match below ("Why not hard
