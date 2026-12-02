@@ -171,7 +171,10 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   // budget gets an $80k tick) and keeps clear of the Today label at the top.
   const half = tickStep(yMax) / 2;
   const top0 = Math.ceil(yMax / half) * half;
-  const top = top0 - f.pool < top0 * 0.1 ? top0 + half : top0;
+  // The budget line sits at least 24px below the top of the plot, clear of the "Today" label.
+  const plotH = Math.max(60, height - 26);
+  let top = top0;
+  while ((top - f.pool) / top * plotH < 24) top += half;
   // Switching team changes the scale: it glides there instead of snapping (not on page load).
   const shownTop = Math.round(useRoll(top, !snap && justNow ? lastTop : null, 360));
   useEffect(() => { if (!snap) lastTop = top; }, [snap, top]);

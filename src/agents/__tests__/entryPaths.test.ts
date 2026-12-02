@@ -39,3 +39,10 @@ test("the headline asks for the same $6,100 before and after the fixes", () => {
 test("with waste still open, the brief keeps it on its own line instead of in the request", () => {
   expect(draftCfoBrief(start, "pe").markdown).toContain("Still to fix: $10,800 of waste.");
 });
+
+test("funded first: \"Why are we over budget?\" names only what is still open, and its parts add up", () => {
+  const demo: DemoState = { ...start, budgetRevisions: { pe: 46_100 } };
+  const text = offlinePlan({ agent: "chat", prompt: "Why are we over budget?", demo, group: "pe", pinned: [] }).text;
+  expect(text).toContain("forecast at $56,900 against $46,100, $10,800 over. It comes from $10,800 of fixable waste.");
+  expect(text).not.toContain("new work");
+});

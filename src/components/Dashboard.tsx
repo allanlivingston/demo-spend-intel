@@ -66,7 +66,7 @@ export function Dashboard() {
   // On a phone the chart starts folded, so the recommendations are on screen; tapping Chart opens it.
   const phone = useMedia(PHONE);
   const chartHidden = chartPref ?? (phone || (started && winH < NO_CHART_BELOW));
-  const chartH = started ? Math.max(120, Math.min(220, Math.round(winH * 0.17))) : 260;
+  const chartH = phone ? 170 : started ? Math.max(120, Math.min(220, Math.round(winH * 0.17))) : 260;
   const summary = !started || winH >= SUMMARY_FROM;
   const advanced = useStore((st) => st.advanced);
   const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => advanced || t === "chart" || t === "users" || t === "agents");
@@ -126,7 +126,7 @@ export function Dashboard() {
       {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
-        <div key={epoch} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:max-h-[26vh] max-sm:border-b sm:px-4 2xl:max-w-[1008px]", started ? "max-h-[30vh]" : "max-h-[42vh]")}>
+        <div key={epoch} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:border-b sm:px-4 2xl:max-w-[1008px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
           {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}

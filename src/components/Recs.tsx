@@ -30,6 +30,8 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
   const fix = r.side === "fix";
   const c = confidenceOf(r.driver);
   const sentOn = useStore((s) => (s.demo.handedOff ?? []).includes(r.driver.id));
+  // Once funded, the card shows what was asked for and approved: the budget raise.
+  const raised = useStore((s) => (s.demo.budgetRevisions[r.driver.groupId] ?? GROUPS[r.driver.groupId].pool) - GROUPS[r.driver.groupId].pool);
   const done = { applied: sentOn ? "Sent to owner" : "Fixed", funded: "Funded", overridden: "Approved as planned", sent: "Sent to owner", declined: byRule ? "Skipped by your rule" : "Declined" }[r.state as string];
   const notWorth = fix && r.driver.kind === "growth";
   return (
@@ -41,6 +43,8 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
         <span className="ml-auto text-[14px] normal-case tracking-normal tabular-nums">
           {fix
             ? <span className="text-warn-ink" title="What fixing it saves by month end"><span className="text-[12px] font-normal text-muted">{r.state === "applied" ? "saved " : "saves "}</span>{usd(r.recoverable)}</span>
+            : r.state === "funded" && raised >= 100
+              ? <span className="text-ink" title="The budget raise the budget owner approved"><span className="text-[12px] font-normal text-muted">asked </span>{usd(raised)}</span>
             : askFor != null && askFor >= 100 && r.state === "open"
               ? <span className="text-ink" title={askNote ?? `This work adds ${usd(r.projected)} by month end`}><span className="text-[12px] font-normal text-muted">ask </span>{usd(askFor)}</span>
               : <span className="text-ink" title="What this work adds by month end"><span className="text-[12px] font-normal text-muted">adds </span>{usd(r.projected)}</span>}

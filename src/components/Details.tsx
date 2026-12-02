@@ -195,7 +195,7 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
         </div>
         );
       })}
-      <p className="px-4 pt-2 text-[13px] text-muted">Claude Code helpers, connectors to other tools and scheduled runs, most expensive first. Cost is the whole month; for waste, what it adds from today to month end. Helper tasks and agent runs also count in Users, under the people who start them.</p>
+      <p className="px-4 pt-2 text-[13px] text-muted">Claude Code helpers, connectors to other tools and scheduled runs, most expensive first. Waste rows show what each adds from today to month end; the others, the whole month. Helper tasks and agent runs also count in Users, under the people who start them.</p>
     </div>
   );
 }

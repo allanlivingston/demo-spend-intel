@@ -196,13 +196,13 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
       if (o === "on-budget") return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, but ${u.team} is within its budget, so nothing is slowed (a plain monthly limit would cut them off on day ${u.blockDay}).`, calls);
       if (o === "protected") return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, but their work is producing results, so other spend is slowed first (a plain monthly limit would cut them off on day ${u.blockDay}).${nextStep(s, u.groupId)}`, calls);
       if (!pm) return plan(`${u.name} has spent ${usd(u.spent)} so far and is forecast at ${usd(u.landing)}, under the ${usd(u.limit)} monthly limit. Nothing to do.`, calls);
-      if (u.blockDay === null) return plan(`${u.name} is forecast at ${usd(u.landing)}, under the ${usd(u.limit)} monthly limit. As part of the team's pacing, about ${Math.round(pm.trim * 100)}% of their runs from day ${TODAY + 1} move to a cheaper model, take a short wait, or are held a few hours.`, calls);
+      if (u.blockDay === null) return plan(`${u.name} is forecast at ${usd(u.landing)}, under the ${usd(u.limit)} monthly limit. About ${Math.round(pm.trim * 100)}% of their runs from day ${TODAY + 1} move to a cheaper model, take a short wait, or are held a few hours.`, calls);
       if (pm.step === "rationed") {
         const growth = driverEffects(s, u.groupId).find((e) => e.driver.kind === "growth" && WORKSTREAMS.find((w) => w.id === e.driver.workstreamId)?.name === u.workstream);
         const why = growth ? `Their work is producing results (${growth.driver.evidence[0]}), so fund it.` : "Check what their work is producing before raising the limit.";
-        return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, so a plain monthly limit would cut them off on day ${u.blockDay}; with pacing about ${Math.round(pm.trim * 100)}% of their runs are slowed instead. ${why}`, calls);
+        return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit, so a plain monthly limit would cut them off on day ${u.blockDay}; Claude slows about ${Math.round(pm.trim * 100)}% of their runs instead. ${why}`, calls);
       }
-      if (pm.step !== "blocked") return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit. A plain monthly limit would cut them off on day ${u.blockDay}; with pacing about ${Math.round(pm.trim * 100)}% of their runs from day ${TODAY + 1} are slowed instead (${PACE_STEP_LABEL[pm.step].toLowerCase()}).`, calls);
+      if (pm.step !== "blocked") return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit. A plain monthly limit would cut them off on day ${u.blockDay}; Claude slows about ${Math.round(pm.trim * 100)}% of their runs from day ${TODAY + 1} instead (${PACE_STEP_LABEL[pm.step].toLowerCase()}).`, calls);
       const growth = driverEffects(s, u.groupId).find((e) => e.driver.kind === "growth" && WORKSTREAMS.find((w) => w.id === e.driver.workstreamId)?.name === u.workstream);
       const why = growth ? `Their work is producing results (${growth.driver.evidence.slice(0, 2).join(", ")}), so fund it rather than slow it.` : "Check what their work is producing before raising the limit.";
       return plan(`${u.name} is forecast at ${usd(u.landing)} against a ${usd(u.limit)} limit and is stopped for the month. ${why}`, calls);
@@ -243,7 +243,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const pc = pacing(s, g);
     if (!pc.members.length) return plan(`Nothing on ${GROUPS[g].name} needs slowing this month.`, [...base, { tool: "get_evidence", input: { group: g } }]);
     return plan(
-      `From today to month end, pacing slows about ${usd100(pc.split.cheaper + pc.split.deferred + pc.split.held)} of the team's runs: about ${usd100(pc.split.cheaper)} move to a cheaper model, ${usd100(pc.split.deferred)} take a short wait and ${usd100(pc.split.held)} are held a few hours, spread evenly over those days and ${protects(s, g) ? "across everyone except the new engineers, whose work is protected" : "across the team"}. ` +
+      `From today to month end, Claude slows about ${usd100(pc.split.cheaper + pc.split.deferred + pc.split.held)} of the team's runs: about ${usd100(pc.split.cheaper)} move to a cheaper model, ${usd100(pc.split.deferred)} take a short wait and ${usd100(pc.split.held)} are held a few hours, spread evenly over those days and ${protects(s, g) ? "across everyone except the new engineers, whose work is protected" : "across the team"}. ` +
       (pc.blocked ? "A few runs still hit a hard stop as a last resort." : "Nobody is cut off this month.") + nextStep(s, sel),
       [...base, { tool: "get_evidence", input: { group: g } }],
     );
@@ -270,7 +270,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
 
   if (/work.*risk|at risk/.test(p)) {
     return plan(t.value > 0
-      ? `${usd(t.value)} of useful work is at risk: ${t.blockedMonth} engineers on ${GROUPS[g].name} go over their monthly limit this month, ${t.newHiresCutOff} of them new engineers on the payments refactor ${overBy(t.newHiresCutOffBy ?? TODAY)}. ${(() => { const pc = pacing(s, g); return pc.members.length ? `With pacing, about ${Math.round(pc.teamShare * 100)}% of the team's runs are slowed each day instead.` : "Pacing slows them instead of cutting them off."; })()}`
+      ? `${usd(t.value)} of useful work is at risk: ${t.blockedMonth} engineers on ${GROUPS[g].name} go over their monthly limit this month, ${t.newHiresCutOff} of them new engineers on the payments refactor ${overBy(t.newHiresCutOffBy ?? TODAY)}. ${(() => { const pc = pacing(s, g); return pc.members.length ? `Claude slows about ${Math.round(pc.teamShare * 100)}% of the team's runs each day instead.` : "Claude slows them instead of cutting them off."; })()}`
       : `No work is at risk on ${GROUPS[g].name}: nobody doing useful work goes over their limit this month.`, [...base, { tool: "get_evidence", input: { group: g } }]);
   }
 
@@ -299,7 +299,8 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     // The new engineers' figure is what is left of their work once all the waste is fixed, when that is smaller (spare budget covers a little).
     const ask = g === "pe" ? newWorkAsk(s) : null;
     let askShown = false;
-    const growth = driverEffects(s, g).filter((e) => e.driver.kind === "growth").map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${e.driver.id === "b-newhires" && ask != null && ask >= 100 && ask <= e.driver.forward && (askShown = true) ? `${usd100(ask)} once all the waste is fixed` : usd(e.driver.forward)}${s.overrides.includes(e.driver.id) ? ", approved as planned" : ""})`);
+    const funded = new Set(breakdown(s, g).rows.filter((r) => r.state === "funded").map((r) => r.driver.id));
+    const growth = driverEffects(s, g).filter((e) => e.driver.kind === "growth" && !funded.has(e.driver.id)).map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${e.driver.id === "b-newhires" && ask != null && ask >= 100 && ask <= e.driver.forward && (askShown = true) ? `${usd100(ask)} once all the waste is fixed` : usd(e.driver.forward)}${s.overrides.includes(e.driver.id) ? ", approved as planned" : ""})`);
     const parts = [k.fixableWaste > 0 && `${usd(k.fixableWaste)} of fixable waste`, k.waitingOnOwner > 0 && `${usd(k.waitingOnOwner)} waiting on the dev tools team`, growth.length > 0 && `new work that is producing results: ${growth.join(", ")}`].filter(Boolean);
     return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}, ${usd100(f.p50 - f.pool)} over. It comes from ${parts.join(" and ")}.${nextStep(s, sel)}`, askShown ? [...base, { tool: "explain_overage", input: { group: g } }] : base);
   }
