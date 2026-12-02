@@ -26,3 +26,11 @@ test("spend rises from day 9 instead of jumping at today", () => {
   expect(day[TODAY] / day[TODAY - 1]).toBeLessThan(1.5);
   expect(Math.min(...day)).toBeGreaterThan(0);
 });
+
+test("funded at the forecast, no day of the line is over the budget (no red last day)", () => {
+  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 46_100 } };
+  const f = forecast(s, "pe");
+  expect(f.p50).toBe(46_100);
+  for (const p of f.series) expect(p.actual ?? p.p50 ?? 0).toBeLessThanOrEqual(f.pool);
+  expect(f.series[29].p50).toBe(f.p50);
+});

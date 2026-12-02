@@ -163,14 +163,16 @@ export function forecast(s: DemoState, sel: GroupSelection): Forecast {
   for (let d = 1; d <= DAYS; d++) {
     cum += daily[d - 1];
     plan += planDaily[d - 1];
+    // The line to the cent too, so it ends on the total: a hair over a budget set to the forecast drew a red last day.
+    const c = cents(cum);
     const pt: DayPoint = { day: d, plan, ceiling: pool };
-    if (d <= TODAY) pt.actual = cum;
+    if (d <= TODAY) pt.actual = c;
     if (d >= TODAY) {
       if (d > TODAY) remCum += remW[d - TODAY - 1];
       const spreadD = Z90 * sigma * Math.sqrt(remCum / remTotal);
-      pt.p50 = cum;
-      pt.p90 = cum + spreadD;
-      pt.band = [cum, cum + spreadD];
+      pt.p50 = c;
+      pt.p90 = c + spreadD;
+      pt.band = [c, c + spreadD];
     }
     series.push(pt);
   }
