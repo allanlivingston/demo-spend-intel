@@ -63,7 +63,7 @@ describe("CALCS.md", () => {
   test("section 7: pacing", () => v(() => {
     const row = (s: DemoState) => { const p = pacing(s, "pe"); return [p.split.cheaper, p.split.deferred, p.split.held, Math.round(p.teamShare * 100)]; };
     expect(row(start)).toEqual([1_159, 521, 223, 9]);
-    expect(row(fixed)).toEqual([600, 280, 120, 6]);
+    expect(row(fixed)).toEqual([667, 311, 133, 7]);
     expect(row(approved)).toEqual([0, 0, 0, 0]);
   }));
 

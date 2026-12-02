@@ -103,10 +103,16 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   const blockDays = advanced ? ms.firstBlocks : {};
   const fixedState = (id: string) => (demo.appliedFixes.includes(id) ? "fixed" : (demo.handedOff ?? []).includes(id) ? "with owner" : null);
   const cum = (i: number) => { const p = f.series[i]; return p.actual ?? p.p50 ?? 0; };
-  const stripDays: StripDay[] = ms.demand.map((dem, i) => {
-    const step = { rerouted: Math.round(ms.rerouted[i]), paused: Math.round(ms.paused[i]), hard: Math.round(ms.hardThrottled[i]), stopped: Math.round(ms.stopped[i]) };
+  // Each bar is all of the day's spend (people and agents), so the month adds up to the forecast. Pacing is a plan
+  // from today: past days show what ran, later days the share pacing would slow.
+  const stripDays: StripDay[] = ms.demand.map((_, i) => {
+    const later = i >= TODAY;
+    const step = later
+      ? { rerouted: Math.round(ms.rerouted[i]), paused: Math.round(ms.paused[i]), hard: Math.round(ms.hardThrottled[i]), stopped: Math.round(ms.stopped[i]) }
+      : { rerouted: 0, paused: 0, hard: 0, stopped: 0 };
     const held = step.rerouted + step.paused + step.hard + step.stopped;
-    return { day: i + 1, ran: Math.round(Math.max(0, dem - held)), ...step };
+    const total = cum(i) - (i ? cum(i - 1) : 0);
+    return { day: i + 1, ran: Math.round(Math.max(0, total - held)), ...step };
   });
   const thrArr = ms.throttled;
   const blkArr = ms.blocked;
@@ -427,7 +433,7 @@ const C_RAN_FUTURE = "#e0e0e0";
 /** One ladder, lightest response first. */
 const STEPS: { key: Exclude<StepKey, "ran">; label: string; color: string; text: string }[] = [
   { key: "rerouted", label: "Cheaper model", color: "#F2CF8A", text: "#9A6A12" },
-  { key: "paused", label: "Paused", color: "#E3A63B", text: "#9A6A12" },
+  { key: "paused", label: "Short wait", color: "#E3A63B", text: "#9A6A12" },
   { key: "hard", label: "Held a few hours", color: "#D9693F", text: "#B04A26" },
   { key: "stopped", label: "Stopped for the month", color: "#9E2A1C", text: "#9E2A1C" },
 ];
@@ -454,6 +460,9 @@ function DailySummary({ data, pace, open, onToggle }: { data: StripDay[]; pace: 
   const when = pace.capsBlocked === 0 ? " on people's busiest days" : "";
   const t = (k: StepKey, from = 1) => data.filter((d) => d.day >= from).reduce((a, d) => a + d[k], 0);
   const steps = STEPS.filter((st) => Math.round(t(st.key) / 100) > 0);
+  const r100 = (v: number) => Math.round(v / 100) * 100;
+  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  const total = data.reduce((a, d) => a + d.ran + d.rerouted + d.paused + d.hard + d.stopped, 0);
   const pct = Math.round(share * 100);
   const share100 = pct ? `about ${pct}%` : "under 1%";
   return (
@@ -461,8 +470,8 @@ function DailySummary({ data, pace, open, onToggle }: { data: StripDay[]; pace: 
       {/* A link at the end of the sentence opens the day-by-day bars it summarises. */}
       <p className="text-ink">
         On the current plan, the app would automatically{" "}
-        <Term def="Slowed runs still finish. The heaviest ones move to a cheaper Claude model, or wait a few hours, on the busiest days. Nobody is cut off, and the person sees a note when it happens.">slow</Term>{" "}
-        {share100} of runs{when} (cheaper model or a short wait).{" "}
+        <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours. Nobody is cut off, and the person sees a note when it happens.">slow</Term>{" "}
+        {share100} of runs{when} (a cheaper model, a short wait or held a few hours).{" "}
         <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open}
           className="inline-flex items-center gap-0.5 whitespace-nowrap rounded font-medium text-accent-ink hover:underline">
           {open ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
@@ -470,9 +479,11 @@ function DailySummary({ data, pace, open, onToggle }: { data: StripDay[]; pace: 
       </p>
       {open && (
         <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
-          <span className="font-medium text-ink">This month</span>
-          <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_PAST }} />Ran {usd(Math.round(t("ran") / 100) * 100)}</span>
-          {steps.map((st) => <span key={st.key}><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: st.color }} />{st.label} {usd(Math.round(t(st.key) / 100) * 100)}</span>)}
+          {/* Shown to the nearest $100, with Ran taking the rest so the parts add up to the month's spend. */}
+          <span className="font-medium text-ink">This month {usd(r100(total))}</span>
+          <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_PAST }} />Ran {usd(r100(total) - sum(steps.map((st) => r100(t(st.key)))))}</span>
+          {steps.length > 0 && <span>Slowed from today:</span>}
+          {steps.map((st) => <span key={st.key}><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: st.color }} />{st.label} {usd(r100(t(st.key)))}</span>)}
         </div>
       )}
     </div>

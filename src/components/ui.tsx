@@ -1,6 +1,7 @@
 "use client";
 import { levelOfTier } from "@/engine";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { Status } from "@/engine";
 
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(" ");
@@ -112,18 +113,35 @@ export const TERMS = {
 
 /** A term with a dotted underline; hover, focus or tap shows its definition. */
 export function Term({ children, def }: { children: ReactNode; def: string }) {
-  const [open, setOpen] = useState(false);
+  // Drawn on the page itself, fixed to the word, so a scrolling panel around the word can't clip it.
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - 256 - 8));
+    // Below the word when there is room, otherwise above it.
+    setPos(window.innerHeight - r.bottom > 140 ? { left, top: r.bottom + 4 } : { left, bottom: window.innerHeight - r.top + 4 });
+  };
+  const hide = () => setPos(null);
+  useEffect(() => {
+    if (!pos) return;
+    window.addEventListener("scroll", hide, true);
+    return () => window.removeEventListener("scroll", hide, true);
+  }, [pos]);
   return (
     <span className="relative inline-block">
-      <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(!open); }} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} aria-expanded={open}
+      <button ref={ref} type="button" onClick={(e) => { e.stopPropagation(); if (pos) hide(); else show(); }} onMouseEnter={show} onMouseLeave={hide}
+        onFocus={show} onBlur={hide} aria-expanded={!!pos}
         className="cursor-help underline decoration-dotted decoration-from-font underline-offset-[3px] [text-transform:inherit]">
         {children}
       </button>
-      {open && (
-        <span role="tooltip" className="absolute left-0 top-full z-30 mt-1 block w-64 rounded-lg bg-ink px-3 py-2 text-left text-[13px] font-normal normal-case leading-[18px] tracking-normal text-white shadow-lg">
+      {pos && createPortal(
+        <span role="tooltip" style={{ position: "fixed", left: pos.left, top: pos.top, bottom: pos.bottom, zIndex: 2000 }}
+          className="block w-64 rounded-lg bg-ink px-3 py-2 text-left text-[13px] font-normal normal-case leading-[18px] tracking-normal text-white shadow-lg">
           {def}
-        </span>
+        </span>,
+        document.body,
       )}
     </span>
   );

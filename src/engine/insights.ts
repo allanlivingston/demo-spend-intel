@@ -163,7 +163,7 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
     }
     const pc = pacing(s, "pe");
     if (!isAdvanced()) return lead(fundLine(s));
-    if (pc.members.length) return lead(`About ${Math.round(pc.teamShare * 100)}% of runs are slowed or held each day to stay within limits. Move unused budget to the payments refactor.`);
+    if (pc.members.length) return lead(`About ${Math.round(pc.teamShare * 100)}% of runs are slowed each day to stay within limits. Move unused budget to the payments refactor.`);
     return lead(`${t.newHiresCutOff} engineers reach their monthly limit ${byDay(t.newHiresCutOffBy ?? TODAY)}. Move unused budget to the payments refactor.`);
   }
   return over > 0 ? `${usd100(over)} over budget.` : "All teams on pace.";

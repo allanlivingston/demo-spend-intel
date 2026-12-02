@@ -267,8 +267,8 @@ export function memberPace(s: DemoState, g: GroupId, id: string): MemberPace | n
 
 export const PACE_STEP_LABEL: Record<PaceStep, string> = {
   cheaper: "Cheaper model",
-  deferred: "Paused",
-  rationed: "Hard throttled",
+  deferred: "Short wait",
+  rationed: "Held a few hours",
   blocked: "Stopped",
 };
 
@@ -316,5 +316,5 @@ export function userNote(u: { spent: number; limit: number; landing: number; blo
   if (!pm) return used >= 60 ? `You've used ${used}% of your share and will finish under it.` : null;
   if (pm.step === "blocked") return `Your runs stop on day ${pm.blockDay}; ask your admin for more.`;
   const pct = Math.round(pm.trim * 100);
-  return `About ${pct}% of your runs now use Sonnet${pm.hardShare > 0 ? ", wait or pause for a few hours" : " or wait a little"}, so nobody is cut off.`;
+  return `About ${pct}% of your runs now use Sonnet${pm.hardShare > 0 ? ", take a short wait or are held a few hours" : " or take a short wait"}, so nobody is cut off.`;
 }

@@ -195,7 +195,11 @@ export interface MemberProjection {
 
 /** Per person, a driver's month total runs at one even daily rate (shaped by the weekly pattern) from the day it started. */
 function memberDriverDaily(g: GroupId, e: DriverEffect): number[] {
-  return spread(g, e.sunk + e.forward, Math.max(1, e.driver.startDay), DAYS);
+  // The rate before any fix, so the days up to today never move; a fix scales only the days after today.
+  const out = spread(g, e.sunk + e.driver.forward, Math.max(1, e.driver.startDay), DAYS);
+  const k = e.driver.forward > 0 ? e.forward / e.driver.forward : 1;
+  for (let i = TODAY; i < DAYS; i++) out[i] *= k;
+  return out;
 }
 
 export function memberProjections(s: DemoState, g: GroupId): MemberProjection[] {

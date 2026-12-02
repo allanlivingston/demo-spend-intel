@@ -24,7 +24,7 @@ export function Workstreams({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: 
           {workstreamPaces(demo, g).map((w) => {
             const pm = pacing(demo, g).members.filter((m) => m.workstreamId === w.ws.id);
             const share = pm.length ? pm.reduce((a, m) => a + m.trim, 0) / pm.length : 0;
-            const who = pm.length ? `${Math.round(share * 100)}% slowed or held` : "Not slowed";
+            const who = pm.length ? `${Math.round(share * 100)}% slowed` : "Not slowed";
             const over = w.landing > w.target;
             const barPct = Math.min(100, (w.landing / Math.max(w.target, w.landing)) * 100);
             return (
@@ -94,8 +94,8 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
       return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: undefined };
     }
     if (p.step === "blocked") return { text: `Blocked day ${p.blockDay}`, tone: "text-bad", rank: 0, kind: "over", title: `Hard caps would block them on day ${p.capsBlockDay}.` };
-    const title = `From day ${TODAY + 1}: ${Math.round(p.trim * 100)}% of runs slowed or held, ${Math.round(p.hardShare * 100)}% of them held for a few hours.${p.capsBlockDay ? ` A plain monthly limit would cut them off on day ${p.capsBlockDay}.` : ""}`;
-    return { text: p.capsBlockDay ? `Over limit · ${Math.round(p.trim * 100)}% slowed` : `${Math.round(p.trim * 100)}% slowed or held`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, kind: p.capsBlockDay ? "over" : "slowed", title };
+    const title = `From day ${TODAY + 1}: ${Math.round(p.trim * 100)}% of runs slowed, ${Math.round(p.hardShare * 100)}% of them held a few hours.${p.capsBlockDay ? ` A plain monthly limit would cut them off on day ${p.capsBlockDay}.` : ""}`;
+    return { text: p.capsBlockDay ? `Over limit · ${Math.round(p.trim * 100)}% slowed` : `${Math.round(p.trim * 100)}% slowed`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, kind: p.capsBlockDay ? "over" : "slowed", title };
   };
   const users = users0.map((u) => ({ ...u, st: statusOf(u), note: userNote(u, pace.get(u.id) ?? null) })).sort((a, b) => a.st.rank - b.st.rank || (a.blockDay ?? 99) - (b.blockDay ?? 99) || b.landing - a.landing);
   // In the default view with one team selected, every row would show the same team, so the column is dropped.

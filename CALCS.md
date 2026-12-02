@@ -198,12 +198,12 @@ Pacing replaces cut-offs for **people**:
 | Stage | Slowed from today | Cheaper model | Wait | Held a few hours | Share of team's runs |
 |---|---|---|---|---|---|
 | Start | **$1,903** | $1,159 | $521 | $223 | **9%** |
-| After fixes | **$1,000** | $600 | $280 | $120 | **6%** |
+| After fixes | **$1,111** | $667 | $311 | $133 | **7%** |
 | After approval | $0 | | | | 0% |
 
-Pacing **does not change the forecast and does not close the budget gap.** The forecast is where spend lands if nothing is cut off. $1,000 of slowing against a $6,100 gap is not a contradiction: the gap is closed only by the fixes ($10,800) and the approved increase ($6,100).
+Pacing **does not change the forecast and does not close the budget gap.** The forecast is where spend lands if nothing is cut off. $1,111 of slowing against a $6,100 gap is not a contradiction: the gap is closed only by the fixes ($10,800) and the approved increase ($6,100).
 
-If the budget owner says no, the new engineers stay **protected**; other people's runs stay slowed ($1,000), and the team stays $6,100 over.
+If the budget owner says no, the new engineers stay **protected**; other people's runs stay slowed ($1,111), and the team stays $6,100 over.
 
 ---
 
@@ -232,7 +232,7 @@ All of these pass:
 - [x] Brief request = headline ask = Fund card ask = 6,100
 - [x] New engineers' month totals add up to the cause's month total: 6,500
 - [x] Work at risk after fixes = new engineers' spend above $250: 3,400
-- [x] Pacing split adds up to its total: 600 + 280 + 120 = 1,000
+- [x] Pacing split adds up to its total: 667 + 311 + 133 = 1,111
 - [x] Over-limit rows in Users = header count: 9 + 9 = 18 at start, 9 after fixes
 - [x] All teams = sum of the three teams, at every stage
 - [x] High case = forecast + 1.2816 × spread, at every stage
@@ -243,7 +243,7 @@ All of these pass:
 
 ## 10. Where the numbers disagreed, and what changed
 
-The core figures were already right. Items 1 to 7 are wording only. Item 8 is the one rule change.
+The core figures were already right. Items 1 to 7 are wording only. Item 8 is a rule change, and item 9 a fix to per-person past spend.
 
 | # | Problem | Fix (done) |
 |---|---|---|
@@ -255,5 +255,6 @@ The core figures were already right. Items 1 to 7 are wording only. Item 8 is th
 | 6 | The helper tasks fix draft used $9,800 and $5,000, which appear nowhere else | "Opus costs $4,800 more than Sonnet for these tasks by month end. Sonnet redoes 4% of them ($200), so the change saves $4,600." |
 | 7 | "On budget" while the high case is over ($2,900 after approval) | Kept: "on budget" describes the forecast, and the brief shows the high case |
 | 8 | The cache fix sent to the dev tools team counted only "once they ship it", so the ask carried an extra $2,100 and the app had a waiting state | A fix sent to its owner counts as saved right away. Forecast after the fixes $46,100, ask $6,100, no waiting state |
+| 9 | A person's spend so far dropped when a fix applied (Hiro B. $319 to $298), because each cause was spread evenly over the month at its new rate | A fix changes only the days after today; past days stay at the rate before the fix. Pacing after the fixes moved from $1,000 to $1,111, because people's real past spend brings them closer to their limits. Nothing else moved |
 
 Known and left as is: per person, the new engineers' "so far" adds up to $2,811, while the team's past spend counts $300 for them (the stored figure in item 1). No screen shows the two side by side.

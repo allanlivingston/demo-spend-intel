@@ -222,10 +222,10 @@ export function retryRun(messageId: string) {
 }
 
 export const AGENT_LABEL: Record<AgentId, string> = {
-  connector: "Claude, checking the Jira link",
-  cache: "Claude, checking what it reuses",
-  routing: "Claude, on the waste",
-  funding: "Claude, on funding",
-  chat: "Assistant",
+  connector: "Claude",
+  cache: "Claude",
+  routing: "Claude",
+  funding: "Claude",
+  chat: "Claude",
   guide: "Demo guide",
 };

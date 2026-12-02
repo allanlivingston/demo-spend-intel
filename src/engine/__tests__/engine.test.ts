@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   breakdown, distanceOffPace, forecast, headline, initialState, kpis, levelWithHysteresis, nudge,
-  rebalancePlan, recoveryOf, SCENARIOS, throttle, workstreamPaces, gate, rng, type DemoState, type NudgeLevel,
+  memberProjections, rebalancePlan, recoveryOf, SCENARIOS, throttle, TODAY, workstreamPaces, gate, rng, type DemoState, type NudgeLevel,
 } from "@/engine";
 
 const within1 = (actual: number, target: number) => expect(Math.abs(actual - target) / target).toBeLessThanOrEqual(0.01);
@@ -52,7 +52,7 @@ describe("headlines", () => {
   test("computed per scenario", () => {
     expect(headline(initialState("baseline"))).toBe("All teams on pace.");
     expect(headline(initialState("A"))).toBe("Platform Engineering: Fix $10,800 of waste.");
-    expect(headline(initialState("B"))).toBe("Platform Engineering: About 7% of runs are slowed or held each day to stay within limits. Move unused budget to the payments refactor.");
+    expect(headline(initialState("B"))).toBe("Platform Engineering: About 7% of runs are slowed each day to stay within limits. Move unused budget to the payments refactor.");
   });
 });
 
@@ -141,4 +141,12 @@ describe("fixes owned by someone else", () => {
     expect(kpis(sent, "pe").waitingOnOwner).toBe(0);
     expect(headline(sent, "pe")).toBe("On track. Forecast $39,600 of $40,000.");
   });
+});
+
+test("a fix never changes what anyone has already spent: it moves only the days after today", () => {
+  const s = initialState("C");
+  const fixed = { ...s, appliedFixes: ["a-connector", "a-subagents", "a-cache"], handedOff: ["a-cache"] };
+  const before = memberProjections(s, "pe");
+  const after = memberProjections(fixed, "pe");
+  before.forEach((m, i) => expect(after[i].cumulative[TODAY - 1]).toBeCloseTo(m.cumulative[TODAY - 1], 6));
 });

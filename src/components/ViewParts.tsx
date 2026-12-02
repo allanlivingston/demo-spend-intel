@@ -76,7 +76,7 @@ export function LearnMore({ learn, children }: { learn: Learn; children: React.R
         {children}<ChevronDown size={12} className={cx("transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div role="dialog" className="absolute left-0 top-6 z-30 w-[320px] normal-case tracking-normal rounded-xl border border-neutral-200 bg-white p-3 text-[13px] shadow-lg">
+        <div role="dialog" className="absolute left-0 top-6 z-30 w-[320px] max-w-[calc(100vw-32px)] whitespace-normal normal-case tracking-normal rounded-xl border border-neutral-200 bg-white p-3 text-[13px] shadow-lg">
           {learn.lines.length > 0 && (
             <ul className="mb-2 space-y-1">
               {learn.lines.map((l) => (

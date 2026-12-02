@@ -133,7 +133,7 @@ export const TOOLS: ToolDef[] = [
         })(),
         windows_counterfactual: cf && { hours_to_fallback: cf.hoursToFallback, loop_cost_actual: r(cf.actualCost), loop_cost_with_windows: Math.round(cf.windowsOnly / 100) * 100, loop_cost_with_windows_and_detection: Math.round(cf.withDetection / 100) * 100 },
       };
-      return { data, summary: `${data.confidence} confidence; ${t.blockedByDay22} engineers go over their monthly limit by day 22; about ${data.pacing.share_of_runs_slowed_or_held_pct}% of runs slowed or held each day; ${usd(t.value)} of work at risk` };
+      return { data, summary: `${data.confidence} confidence; ${t.blockedByDay22} engineers go over their monthly limit by day 22; about ${data.pacing.share_of_runs_slowed_or_held_pct}% of runs slowed each day; ${usd(t.value)} of work at risk` };
     },
   },
   {
@@ -251,11 +251,11 @@ TOOLS.push({
     const growth = driverEffects(ctx.demo, u.groupId).filter((e) => e.driver.kind === "growth" && e.driver.workstreamId === WORKSTREAM_ID(u)).map((e) => ({ driver: e.driver.label, evidence: e.driver.evidence, confidence: confidenceOf(e.driver).level }));
     const pm = pacing(ctx.demo, u.groupId).members.find((m) => m.id === u.id);
     const o = pm ? null : overLimitOf(ctx.demo, u);
-    const pacingStatus = pm ? `${Math.round(pm.trim * 100)}% of runs slowed or held from day ${TODAY + 1} (${Math.round(pm.hardShare * 100)}% held for a few hours)`
+    const pacingStatus = pm ? `${Math.round(pm.trim * 100)}% of runs slowed from day ${TODAY + 1} (${Math.round(pm.hardShare * 100)}% held a few hours)`
       : o === "funded" ? "not slowed: the added budget covers their work"
       : o === "on-budget" ? "not slowed: the team is within its budget"
       : o === "protected" ? "not slowed: their work is producing results, so other spend is slowed first"
-      : "not slowed or held";
+      : "not slowed";
     return { data: { name: u.name, team: u.team, workstream: u.workstream, new_this_month: u.isNew, spent_to_date: u.spent, lands_at: u.landing, monthly_limit: u.limit, cut_off_day_with_plain_monthly_limit: u.blockDay, with_pacing: pacingStatus, trimmed_share_pct: pm ? Math.round(pm.trim * 100) : 0, note_they_see: userNote(u, pm ?? null), over_limit_by: Math.max(0, u.landing - u.limit), workstream_growth: growth }, summary: `${u.name}: ${usd(u.spent)} so far, forecast ${usd(u.landing)}` };
   },
 }, {
