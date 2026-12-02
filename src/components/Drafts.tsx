@@ -14,7 +14,7 @@ import { Frame } from "./ViewParts";
 /** The page headline; a new one (another team) fades in, but not on page load. */
 export function Headline({ text }: { text: string }) {
   const justNow = useJustNow();
-  return <h1 id="headline" className={cx("font-serif text-[28px] font-light leading-[34px] sm:text-[34px] sm:leading-[41px]", justNow && "settle-in")}>{text}</h1>;
+  return <h1 id="headline" className={cx("font-serif text-[28px] font-light leading-[34px] sm:leading-[41px]", text.length > 56 ? "sm:text-[29px]" : "sm:text-[34px]", justNow && "settle-in")}>{text}</h1>;
 }
 
 /** What an approved card did, in one line. */

@@ -130,7 +130,7 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
     const n = growth?.driver.plain?.match(/^(\d+) new engineers/)?.[1];
     const newSum = newEngineersForecast(s, g);
     const lead = n && newSum > 0
-      ? `It's what's still over budget once all the waste is fixed. The ${n} new engineers' work is forecast at ${usd(newSum)} this month, and the current budget has room for a little of it.`
+      ? `It's what's still over budget once all the waste is fixed. The ${n} new engineers' work is forecast at ${usd(newSum)} this month, and the ${usd(b.currentBudget)} budget covers little of it: their lower monthly limit caps each person; it doesn't set money aside.`
       : `It's what's still over budget once all the waste is fixed: ${who}.`;
     return `${lead} That takes ${GROUPS[g].name} from ${usd(b.currentBudget)} to ${usd(b.newBudget)}.`;
   }

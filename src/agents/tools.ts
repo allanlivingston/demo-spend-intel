@@ -295,7 +295,7 @@ TOOLS.push({
   },
 }, {
   name: "list_agents",
-  description: "Autonomous agent sources for a group (scheduled runs and service accounts, Claude Code subagents, MCP connectors, cache-dependent tools): each one's forecast for this month and whether it is running or fixed (a fix sent to its owner counts as fixed).",
+  description: "Autonomous agent sources for a group (scheduled runs and service accounts, Claude Code subagents, MCP connectors, cache-dependent tools): each one's forecast for this month and whether it is running, fixed, or sent to its owner (a fix sent to its owner counts as saved).",
   shape: { group: GroupArg.optional() },
   phase: "Looked into it",
   run: (ctx, a) => {

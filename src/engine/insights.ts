@@ -230,7 +230,7 @@ export function windowsCounterfactual(s: DemoState) {
 
 export interface PeopleSummary { people: number; newPeople: number; landing: number; blocked: number; workstreams: { name: string; people: number; blocked: number }[] }
 /** kind: what the spend is (base: scheduled runs and service accounts; waste or growth: from a driver). */
-export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }
+export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "sent" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }
 
 /** Spend run by people (aggregates only, never per person) and by autonomous agents, for one team. */
 const lcFirst = (x: string) => /^\d/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
@@ -256,7 +256,7 @@ export function usersAndAgents(s: DemoState, g: GroupId): { people: PeopleSummar
       // Waste is shown from today forward (CALCS.md section 10): what it adds by month end, beside what its fix saves (the card's figure).
       landing: e.driver.kind === "waste" ? e.forward : Math.round(e.driver.agentShare * (e.sunk + e.forward) / 100) * 100,
       saves: e.driver.kind === "waste" ? recoveryOf(e.driver) : undefined,
-      state: (e.fixed ? "fixed" : waitingOnOwner(s, e.driver.id) ? "waiting" : "running") as AgentRow["state"],
+      state: (e.fixed ? ((s.handedOff ?? []).includes(e.driver.id) ? "sent" : "fixed") : waitingOnOwner(s, e.driver.id) ? "waiting" : "running") as AgentRow["state"],
       kind: (e.driver.kind === "waste" ? "waste" : "growth") as AgentRow["kind"],
     })),
   ];
@@ -369,7 +369,7 @@ export function headlineNote(s: DemoState, sel: GroupSelection = "all"): string 
   if (!(s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAskNote(s))) return null;
   const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
   const pct = Math.round(pacing(s, "pe").teamShare * 100);
-  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"} this month. Instead of a hard stop at people's limits, Claude slows about ${pct}% of runs until the new budget is approved.`;
+  return `The rest is to fund ${hires ? `the ${hires} new engineers' work` : "the new work"} this month. Instead of a hard stop at people's limits, Claude slows about ${pct}% of ${sel === "all" ? `${GROUPS.pe.name}'s ` : ""}runs until the new budget is approved.`;
 }
 
 /** What to ask for the new engineers' work: what is still over budget once all waste is fixed (scenario C only). */

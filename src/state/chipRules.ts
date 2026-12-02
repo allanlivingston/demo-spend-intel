@@ -94,7 +94,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     // A brief goes to the budget owner, so its questions are about the amount and their answer, not about changes.
     if (art.kind === "cfo_brief") main.push(ask("Why this amount?", c), ask("What if the budget owner says no?", c));
     else main.push(ask("Why these changes?", c), ask("What's the risk if I approve it?", c));
-    main.push({ text: "Decline it", action: { type: "decline", artifactId: draft.artifact!.id } });
+    main.push({ text: art.kind === "cfo_brief" ? "Decline the brief" : art.kind === "policy_diff" ? "Decline the changes" : "Decline it", action: { type: "decline", artifactId: draft.artifact!.id } });
     if (draft.artifact!.kind === "policy_diff" && draft.artifact!.rows.length > 1) main.push(ask("What if I only approve part of it?", c));
   } else if (!next.cta) {
     // Nothing open for this team: point forward. Another team with work comes first, then other situations and what

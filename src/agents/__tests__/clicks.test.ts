@@ -203,15 +203,15 @@ describe("Decline", () => {
     expect(nextAction({ ...demo, declined: [...fixes, "b-newhires"] }, "pe").cta?.label).toBe("Approve the planned SOC 2 sprint");
   });
 
-  test("a waiting draft offers Decline it", () => {
+  test("a waiting draft offers to decline it, by name", () => {
     const demo = initialState("A");
     const ctx = { demo, group: "pe" as const, artifacts: [] as never[] };
     callTool(ctx, "draft_policy_diff", {});
     const msgs = [{ id: "d", role: "assistant", artifact: ctx.artifacts[0], artifactStatus: "proposed" } as unknown as ChatMessage];
-    expect(chips(demo, "pe", msgs).find((c) => c.text === "Decline it")?.action.type).toBe("decline");
+    expect(chips(demo, "pe", msgs).find((c) => c.text === "Decline the changes")?.action.type).toBe("decline");
     // Once declined, it no longer counts as waiting.
     const declined = [{ ...msgs[0], artifactStatus: "declined" } as ChatMessage];
-    expect(chips(demo, "pe", declined).map((c) => c.text)).not.toContain("Decline it");
+    expect(chips(demo, "pe", declined).map((c) => c.text)).not.toContain("Decline the changes");
   });
 });
 

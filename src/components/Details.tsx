@@ -158,8 +158,9 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
 // ---------- Agents ----------
 
 /** What each agent source is doing, in words that say whether to act. */
-function agentStatus(a: { state: "running" | "fixed" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }) {
+function agentStatus(a: { state: "running" | "fixed" | "sent" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }) {
   if (a.state === "fixed") return { text: "Fixed", tone: "text-ok-ink" };
+  if (a.state === "sent") return { text: "Sent to owner", tone: "text-ok-ink" };
   if (a.state === "waiting") return { text: "With owner", tone: "text-warn-ink" };
   if (a.kind === "waste") return { text: a.saves ? `saves ${usd(a.saves)}` : "Waste: fix it", tone: "text-warn-ink" };
   if (a.kind === "growth") return { text: "New work", tone: "text-ok-ink" };

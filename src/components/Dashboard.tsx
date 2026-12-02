@@ -51,6 +51,9 @@ const SUMMARY_FROM = 1150;
 export function Dashboard() {
   const { demo, group } = useStore();
   const [tab0, setTab] = useState<ForecastTab>("chart");
+  // Reset demo and a new situation start on the chart, with every table folded again.
+  const epoch = useStore((st) => st.epoch);
+  useEffect(() => setTab("chart"), [epoch]);
   // The chart can be hidden; the figures can't. On arrival it shows in full. Once the conversation starts, the
   // dashboard gives the conversation room by screen height: a short screen hides the chart, a mid one shortens it, a
   // tall one keeps it. The reader's own show/hide choice wins and is remembered.
@@ -123,7 +126,7 @@ export function Dashboard() {
       {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
-        <div className="mx-auto max-h-[42vh] w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:max-h-[34vh] max-sm:border-b sm:px-4 2xl:max-w-[1008px]">
+        <div key={epoch} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:max-h-[26vh] max-sm:border-b sm:px-4 2xl:max-w-[1008px]", started ? "max-h-[30vh]" : "max-h-[42vh]")}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
           {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}
