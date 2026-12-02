@@ -9,6 +9,7 @@ import { useStore } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { atStart, WALK, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
 import { glide } from "./glide";
+import { cx } from "./ui";
 
 type Phase = "start" | "read" | "click" | "wait" | "end" | "lost";
 
@@ -81,6 +82,13 @@ async function settled(el: HTMLElement, alive: () => boolean) {
  *  would cover what it describes. */
 function place(card: HTMLElement, r: DOMRect | null) {
   const M = 12;
+  // The card keeps the height of its tallest step so far: a shorter caption leaves room above the buttons instead of
+  // moving the card's edges every step.
+  const box = card.firstElementChild as HTMLElement | null;
+  if (box && box.offsetHeight > Number(box.dataset.minh ?? 0)) {
+    box.dataset.minh = String(box.offsetHeight);
+    box.style.minHeight = `${box.offsetHeight}px`;
+  }
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const h = card.offsetHeight;
@@ -289,10 +297,12 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       const g = ring.current;
       if (g) {
         g.style.opacity = r ? "1" : "0";
-        // Drawn 6px outside its element, but always inside the window: the pinned forecast starts at the very top.
+        // Drawn 6px outside its element (1px around a button, like a focus ring, so it stays clear of the button beside it), but always
+        // inside the window: the pinned forecast starts at the very top.
         if (r) {
-          const L = Math.max(2, r.left - 6), T = Math.max(2, r.top - 6);
-          const R = Math.min(window.innerWidth - 2, r.right + 6), B = Math.min(window.innerHeight - 2, r.bottom + 6);
+          const o = r.height < 48 ? 1 : 6;
+          const L = Math.max(2, r.left - o), T = Math.max(2, r.top - o);
+          const R = Math.min(window.innerWidth - 2, r.right + o), B = Math.min(window.innerHeight - 2, r.bottom + o);
           Object.assign(g.style, { left: `${L}px`, top: `${T}px`, width: `${R - L}px`, height: `${B - T}px` });
         }
       }
@@ -340,10 +350,12 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       <div ref={card} role="dialog" aria-label="Demo walkthrough" className="fixed z-50" style={{ left: -9999, top: 0, width: 400 }}>
-        <div className="rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-4 shadow-2xl sm:p-5">
-          <div className="flex items-center gap-2 text-[13px] font-medium uppercase tracking-wide text-accent-ink">
-            Demo walkthrough{phase !== "start" && !lost ? ` · ${i + 1} of ${WALK.length}` : ""}
-            <button type="button" onClick={finish} aria-label="Stop the walkthrough" title="Stop (Esc)" className="ml-auto rounded p-0.5 text-muted hover:text-ink">
+        <div className="flex flex-col rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-4 shadow-2xl sm:p-5">
+          {/* One line at the narrowest card (264px, docked in the sidebar): the step count sits at the right, by the close button. */}
+          <div className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium uppercase text-accent-ink">
+            <span>Demo walkthrough</span>
+            {phase !== "start" && !lost && <span className="ml-auto tabular-nums">{i + 1} of {WALK.length}</span>}
+            <button type="button" onClick={finish} aria-label="Stop the walkthrough" title="Stop (Esc)" className={cx("rounded p-0.5 text-muted hover:text-ink", (phase === "start" || lost) && "ml-auto")}>
               <X size={17} />
             </button>
           </div>
@@ -351,6 +363,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           <p aria-live="polite" className="mt-2 text-[16px] leading-relaxed text-neutral-800 sm:text-[17px]">{body}</p>
           {phase === "wait" && busy && <p className="mt-2 text-[14px] text-muted">Waiting for Claude&apos;s reply.</p>}
           {i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
+          <div aria-hidden className="grow" />
           {!end && !lost && (
             <div className="mt-4 h-1 overflow-hidden rounded bg-accent/15">
               <div ref={bar} className="h-full bg-accent" style={{ width: "0%" }} />

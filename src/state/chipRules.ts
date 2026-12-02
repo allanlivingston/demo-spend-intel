@@ -70,12 +70,20 @@ function askedFix(i: ChipInput): BreakdownRow | undefined {
   return breakdown(i.demo, "all").rows.find((r) => (r.driver.plain ?? r.driver.label) === label && r.side === "fix" && r.state === "open");
 }
 
+/** The next step's chip, naming what it fixes ("Fix the rest of the waste", "Fix the Jira retry loop"), never a bare "Fix it". */
+function nextChip(i: ChipInput, next: ReturnType<typeof nextAction>): ChipSpec | null {
+  if (!next.cta) return null;
+  const sources = wasteSources(i.demo, i.group);
+  const text = next.verdict === "fix" ? (sources.length > 1 ? (i.demo.appliedFixes.length ? "Fix the rest of the waste" : "Fix all the waste") : `Fix the ${sources[0].name.toLowerCase()}`) : next.cta.label;
+  return { text, primary: true, action: { type: "run", run: { ...next.cta.run, say: text } } };
+}
+
 export function chipsFor(i: ChipInput): ChipSpec[] {
   if (i.messages.some((m) => m.run?.status === "running")) return [];
   // One question at a time: while Claude's question holds the forecast back, its card's buttons are the only step.
   // Typing still works, and posts the held forecast first.
   const next = nextAction(i.demo, i.group);
-  if (i.messages.some((m) => m.held)) return next.cta ? [{ text: next.cta.label, primary: true, action: { type: "run", run: { ...next.cta.run, say: next.cta.label } } }] : [];
+  if (i.messages.some((m) => m.held)) { const c = nextChip(i, next); return c ? [c] : []; }
   const asked = new Set(i.messages.filter((m) => m.role === "user").map((m) => m.text));
   const f = forecast(i.demo, i.group);
   const draft = pendingDraft(i.messages);
@@ -106,11 +114,8 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     main.push(ask(f.p50 > f.pool ? "Why are we over budget?" : "Summarize spend"));
     if (isAdvanced()) main.push(ask("How do we know this pacing is any good?"));
   } else {
-    if (next.cta) {
-      const sources = wasteSources(i.demo, i.group);
-      const text = next.verdict === "fix" ? (sources.length > 1 ? (i.demo.appliedFixes.length ? "Fix the rest of the waste" : "Fix all the waste") : `Fix the ${sources[0].name.toLowerCase()}`) : next.cta.label;
-      main.push({ text, primary: true, action: { type: "run", run: { ...next.cta.run, say: text } } });
-    }
+    const c = nextChip(i, next);
+    if (c) main.push(c);
     // Just asked about one fix from its card: fixing that one is the next step (the answer says "Fix it drafts the change").
     const one = askedFix(i);
     if (one) {

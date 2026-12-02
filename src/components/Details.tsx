@@ -104,7 +104,11 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   // On a phone the name, forecast and status fit; spend so far and the team column wait for a wider screen.
   const cols = cx("grid-cols-[1fr_56px_128px_76px]", showTeam ? "sm:grid-cols-[1.2fr_1.3fr_80px_80px_150px_80px]" : "sm:grid-cols-[2fr_80px_80px_150px_80px]");
   const blocked = users.filter((u) => u.st.kind === "over").length;
-  const slowed = users.filter((u) => u.st.kind === "slowed").length;
+  // Everyone slowed, including those over their limit, as chat counts them ("70 slowed, 9 of them over their limit"):
+  // "61 more slowed" read as 79.
+  const slowedNow = (u: (typeof users)[number]) => { const p = pace.get(u.id); return !!p && p.step !== "blocked"; };
+  const slowed = users.filter(slowedNow).length;
+  const overSlowed = users.filter((u) => u.st.kind === "over" && slowedNow(u)).length;
   // The first rows, then the rest on request: no scroll box inside the scrolling page. Five rows keeps the tab about the
   // height of Agents, so switching tabs doesn't resize the dashboard much.
   const [all, setAll] = useState(false);
@@ -113,7 +117,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   return (
     <div className="pb-2">
       <div className="flex flex-wrap items-center px-4 pb-1 pt-3 text-[13px] text-muted">
-        {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} more slowed</span> : null}
+        {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} slowed{overSlowed ? `, ${overSlowed} of them over their limit` : ""}</span> : null}
         {blocked > 0 && <span className="ml-auto max-sm:hidden">Over limit first</span>}
         {/* The limit each status is measured against, so "over their monthly limit" can be checked against the rows. */}
         <span className="basis-full">{limitsLine(group === "all" ? GROUP_IDS : [group], users.some((u) => u.isNew))}</span>
@@ -173,22 +177,23 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
   const agents = agentsOf(demo, group).slice().sort((a, b) => b.landing - a.landing);
   // One team selected: every row would show the same team, so the column is dropped.
   const showTeam = group === "all";
-  // On a phone the team column waits for a wider screen, as in Users.
-  const cols = cx("grid-cols-[1fr_64px_100px_76px]", showTeam ? "sm:grid-cols-[2fr_1fr_100px_110px_80px]" : "sm:grid-cols-[3fr_100px_110px_80px]");
+  // On a phone the team column waits for a wider screen, as in Users, and the status sits under the name, so the name
+  // has room (beside a status column it wrapped onto four lines).
+  const cols = cx("grid-cols-[1fr_72px_76px]", showTeam ? "sm:grid-cols-[2fr_1fr_100px_110px_80px]" : "sm:grid-cols-[3fr_100px_110px_80px]");
   return (
     <div className="pb-2">
       <div className={cx("grid gap-2 px-4 pb-1.5 pt-3 text-[12px] uppercase tracking-wide text-muted", cols)}>
-        <span>Agent source</span>{showTeam && <span className="max-sm:hidden">Team</span>}<span className="text-right">Cost</span><span className="pl-3">Status</span><span />
+        <span>Agent source</span>{showTeam && <span className="max-sm:hidden">Team</span>}<span className="text-right">Cost</span><span className="pl-3 max-sm:hidden">Status</span><span />
       </div>
       {agents.map((a) => {
         const st = agentStatus(a);
         return (
         <div key={a.id} className={cx("group grid items-center gap-2 border-t border-neutral-50 px-4 py-1.5 text-[15px] hover:bg-neutral-50/70", cols)}>
-          <span className="leading-snug" title={a.label}>{a.label}</span>
+          <span className="leading-snug" title={a.label}>{a.label}<span className={cx("block text-[13px] sm:hidden", st.tone)}>{st.text}</span></span>
           {showTeam && <span className="truncate text-[13px] text-muted max-sm:hidden">{a.team}</span>}
           {/* A waste row's figure is what the waste adds to month end (the caption says so); "+" keeps it from reading as the whole cost. */}
           <span className="text-right tabular-nums">{a.kind === "waste" && a.landing > 0 ? `+${usd(a.landing)}` : usd(a.landing)}</span>
-          <span className={cx("pl-3 text-[13px]", st.tone)}>{st.text}</span>
+          <span className={cx("pl-3 text-[13px] max-sm:hidden", st.tone)}>{st.text}</span>
           <button type="button" disabled={busy} className={FOLLOW}
             onClick={() => onFollowUp(`Follow up on agent: ${a.label}`, `${a.label} (${a.team}): ${a.kind === "waste" ? `adds ${usd(a.landing)} from today to month end` : `is forecast at ${usd(a.landing)} this month`}, ${st.text.toLowerCase()}.`)}>
             Follow up

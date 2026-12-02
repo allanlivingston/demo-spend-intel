@@ -134,7 +134,7 @@ const FIX_WORDS: [string, RegExp][] = [
 ];
 const namedFix = (p: string) => FIX_WORDS.find(([, re]) => re.test(p))?.[0];
 /** Words that make a question about this app; anything without them is out of scope. */
-const IN_SCOPE = /spend|budget|forecast|\bover\b|waste|fix|cost|\$|team|engineer|\bruns?\b|slow|limit|pac|model|opus|sonnet|haiku|claude|agent|cache|connector|jira|rule|draft|approve|declin|fund|owner|month|\bday\b|user|\bwho\b|\bwhy\b|what if|confidence|recommend|saving|save|money|usage|token/;
+const IN_SCOPE = /spend|budget|forecast|\bover\b|waste|fix|cost|\$|team|engineer|\bruns?\b|slow|limit|pac|model|opus|sonnet|haiku|claude|agent|cache|connector|jira|rule|draft|approve|declin|fund|owner|month|\bday\b|user|\bwho\b|\bwhy\b|what if|confidence|recommend|saving|save|money|usage|token|offline|replay/;
 
 export function offlinePlan(req: AgentRequest): OfflinePlan {
   const s = req.demo;
@@ -352,7 +352,8 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     return plan(whatNext(recapOf(s, g)), s.handedOff.length ? [...base, { tool: "simulate_policy", input: { group: g, apply_fixes: s.handedOff } }] : base);
   }
 
-  const faq = bestSection(req.prompt, sections("FAQ.md"), 2);
+  // Only a saved answer to this question: half its words must be in the heading, or the plain fallback below says so.
+  const faq = bestSection(req.prompt, sections("FAQ.md"), 2, 0.5);
   if (faq) return plan(firstSentences(faq.a, 3), [{ tool: "lookup_faq", input: { question: req.prompt } }]);
 
   if (!IN_SCOPE.test(p)) return plan("That's outside what I can help with here. I can answer questions about your team's Claude spend, its forecast and the recommendations.", []);
