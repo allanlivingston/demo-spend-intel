@@ -52,15 +52,12 @@ export function Card({ children, className, title, right }: { children: ReactNod
 
 const STATUS_STYLE: Record<Status, string> = {
   "On budget": "bg-emerald-50 text-ok-ink border-emerald-200",
-  "Budget remaining": "bg-neutral-50 text-neutral-600 border-neutral-200",
   "Over budget": "bg-red-50 text-bad border-red-200",
 };
 
 export function StatusPill({ status, funded }: { status: Status; funded?: boolean }) {
   if (funded) return <span className="rounded-full border border-amber-300 bg-amber-50 whitespace-nowrap px-2 py-0.5 text-[13px] font-medium text-warn-ink" title="Still over budget; funding steps are underway">Over budget, funding underway</span>;
-  // A chat saved before "On track" was renamed still shows the current word.
-  const shown: Status = (status as string) === "On track" ? "On budget" : status;
-  return <span className={cx("whitespace-nowrap rounded-full border px-2 py-0.5 text-[13px] font-medium", STATUS_STYLE[shown])}>{shown}</span>;
+  return <span className={cx("whitespace-nowrap rounded-full border px-2 py-0.5 text-[13px] font-medium", STATUS_STYLE[status])}>{status}</span>;
 }
 
 const LEVEL_TONE = { High: "bg-emerald-50 text-ok-ink border-emerald-200", Medium: "bg-amber-50 text-warn-ink border-amber-200", Low: "bg-neutral-50 text-muted border-neutral-200" };

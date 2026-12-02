@@ -6,7 +6,7 @@ import { persist } from "zustand/middleware";
 import { ownerOf, headline, usd, usd100, GROUPS, GROUP_IDS, kpis, driverEffects,
   setAdvancedView, draftCfoBrief, draftOverride, draftPolicyDiff, draftRebalance, forecast, initialState,
   type Artifact, type DayPoint, type DemoState, type GroupId, type GroupSelection, type ScenarioId, type SharingLevel, isDeclined, driverById, recoveryOf,
-  handoffTo, type Handoff, applyRulesAtStart, DECLINE_REASONS, ruleFor, ruleFromDecline, rulesFromApply, ruleSentence, topicOf, withRules,
+  applyRulesAtStart, DECLINE_REASONS, ruleFor, ruleFromDecline, rulesFromApply, ruleSentence, topicOf, withRules,
   type PrefRule, type RuleLevel, type DeclineReasonId,
 } from "@/engine";
 import type { AgentId, Backend, StepPhase } from "@/agents/types";
@@ -404,14 +404,8 @@ export const useStore = create<Store>()(
 
         // The admin applies their own changes; a fix owned by someone else is sent to that owner. Both count as saved
         // from the moment they're applied or sent (CALCS.md section 3).
+        // A fix the admin applies sends no ticket, however it was drafted (Fix it or Fix all).
         applyPolicy: (driverIds, artifactId) => {
-          // A ticket drafted with the fix (same run) goes out with it: one approval, nothing left behind to send.
-          const runOf = artifactId ? get().messages.find((m) => m.artifact?.id === artifactId)?.runOf : undefined;
-          const tickets = runOf
-            ? get().messages.map((m) => (m.runOf === runOf && m.artifact?.kind === "handoff" ? m.artifact : null))
-              .filter((h): h is Handoff => !!h && driverIds.includes(h.driverId) && !ownerOf(h.driverId))
-            : [];
-          tickets.forEach((h) => get().sendHandoff(h.driverId));
           const d = get().demo;
           const mine = driverIds.filter((x) => !ownerOf(x));
           const theirs = driverIds.filter((x) => ownerOf(x));
@@ -428,7 +422,7 @@ export const useStore = create<Store>()(
           const savesLine = saved > 0 ? ` That saves ${usd(saved)} by month end.` : "";
           const to = theirs.length ? `sent the code fix to ${ownerOf(theirs[0])!.short} to ship` : "";
           const done = (theirs.length ? (mine.length ? `Applied your changes and ${to}.` : `${to[0].toUpperCase()}${to.slice(1)}.`) : "Applied.");
-          const ack = (tickets.length ? `${done.replace(/\.$/, "")}, and sent the ticket to ${handoffTo(tickets[0])}.` : done) + savesLine;
+          const ack = done + savesLine;
           const rules = rulesFromApply(get().demo, mine, get().ruleNoThanks);
           // The rule offer sits with the change it is about; the updated forecast and next step stay at the bottom.
           if (!rules.length) return update(ack);
@@ -586,8 +580,8 @@ export const useStore = create<Store>()(
           const mine = driverIds.filter((x) => !ownerOf(x));
           mutate({ ...d, appliedFixes: d.appliedFixes.filter((x) => !mine.includes(x)) });
           if (artifactId) get().setArtifactStatus(artifactId, "reverted");
-          log({ actor: "Admin", action: "Revert policy", detail: driverIds.join(", "), evidenceTier: 1 });
-          update("Undone.");
+          log({ actor: "Admin", action: "Revert policy", detail: mine.join(", "), evidenceTier: 1 });
+          update(`Undone: ${mine.map((x) => { const dr = driverById(x); return dr?.plain ?? dr?.label ?? x; }).join(" and ")}.`);
         },
         applyRebalance: (artifactId) => {
           mutate({ ...get().demo, rebalanceApplied: true });

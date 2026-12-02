@@ -83,7 +83,6 @@ A fix counts as saved when you apply it **or** when you send it to its owner. Th
 
 Status rule:
 - **Over budget** when the forecast, in whole dollars, is above the budget.
-- **Budget remaining** when it is under 85% of the budget.
 - **On budget** otherwise.
 
 ### High case
@@ -215,7 +214,7 @@ If the budget owner says no, the new engineers stay **protected**; other people'
 |---|---|---|
 | Platform Engineering | stage figure above | $40,000, or $46,100 after approval |
 | FP&A | $16,400 (normal work, no causes) | $18,000, On budget |
-| Marketing | $9,800 | $12,000, Budget remaining (under 85%) |
+| Marketing | $9,800 | $12,000, On budget |
 
 | Stage | All teams forecast | All teams budget |
 |---|---|---|

@@ -2,20 +2,20 @@
 import { useState } from "react";
 import { ArrowRight, Check, Copy, Send } from "lucide-react";
 import {
-  driverById, FUNDING_PATHS, handoffTo, handoffWhat, landing, ownerOf, REASON_CODES, type Artifact, type CfoBrief, type Handoff, type OverrideArtifact, type PolicyDiff, type RebalanceArtifact, levelOfTier } from "@/engine";
+  driverById, FUNDING_PATHS, handoffWhat, landing, ownerOf, REASON_CODES, type Artifact, type CfoBrief, type Handoff, type OverrideArtifact, type PolicyDiff, type RebalanceArtifact, levelOfTier } from "@/engine";
 import { useStore, type ArtifactStatus } from "@/state/store";
 import { Button, StatusPill, usd, pct, cx } from "./ui";
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-function Shell({ title, tag, status, children, walk }: { title: string; tag?: string; status?: ArtifactStatus; children: React.ReactNode; walk?: string }) {
+function Shell({ title, tag, status, statusText, children, walk }: { title: string; tag?: string; status?: ArtifactStatus; statusText?: string; children: React.ReactNode; walk?: string }) {
   return (
     <div data-walk={walk} className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
       <div className="flex items-center gap-2 border-b border-neutral-100 bg-neutral-50/60 px-3 py-2 text-[15px] font-semibold">
         {title}
         {tag && <span className="rounded border border-neutral-300 px-1.5 py-px text-[11px] font-medium text-muted">{tag}</span>}
         {status && status !== "proposed" && (
-          <span className={cx("ml-auto rounded-full px-2 py-0.5 text-[12px] font-medium capitalize", status === "reverted" || status === "declined" ? "bg-neutral-100 text-muted" : "bg-emerald-50 text-ok-ink")}>{status}</span>
+          <span className={cx("ml-auto rounded-full px-2 py-0.5 text-[12px] font-medium", !statusText && "capitalize", status === "reverted" || status === "declined" ? "bg-neutral-100 text-muted" : "bg-emerald-50 text-ok-ink")}>{statusText ?? status}</span>
         )}
       </div>
       <div className="space-y-3 p-3 text-[15px]">{children}</div>
@@ -89,21 +89,13 @@ function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: Artifact
   const withAll = { ...withMine, appliedFixes: Array.from(new Set([...withMine.appliedFixes, ...theirs.map((r) => r.driverId)])) };
   const afterAll = landing(withAll, a.groupId);
   return (
-    <Shell title="Proposed changes" status={status} walk="changes">
+    // Undo takes back only the admin's own changes; a fix sent to its owner stays sent.
+    <Shell title="Proposed changes" status={status} statusText={status === "reverted" && theirs.length ? "Your changes undone" : undefined} walk="changes">
       {mine.length > 0 && (
         <div>
           {theirs.length > 0 && <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-muted">You can apply now</div>}
           <div className="divide-y divide-neutral-100 rounded-md border border-neutral-200">
-            {mine.map((r) => {
-              const t = ticketOf(r.driverId);
-              const sent = (demo.handedOff ?? []).includes(r.driverId);
-              return (
-                <div key={r.driverId}>
-                  <DiffRow r={r} />
-                  {t && <TicketLine t={t}>{sent ? <span>Sent {handoffWhat(t)} to {handoffTo(t)}.</span> : <span>Applying also sends {handoffWhat(t)} to {handoffTo(t)}.</span>}</TicketLine>}
-                </div>
-              );
-            })}
+            {mine.map((r) => <DiffRow key={r.driverId} r={r} />)}
           </div>
         </div>
       )}

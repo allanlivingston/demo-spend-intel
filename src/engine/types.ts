@@ -5,7 +5,7 @@ export type GroupSelection = GroupId | "all";
 export type ScenarioId = "baseline" | "A" | "B" | "C";
 export type Tier = 1 | 2 | 3 | 4 | 5;
 export type Surface = "Chat" | "Cowork" | "Claude Code";
-export type Status = "On budget" | "Budget remaining" | "Over budget";
+export type Status = "On budget" | "Over budget";
 export type SharingLevel = "fixed" | "share20" | "pooled";
 
 export type Category =

@@ -116,9 +116,8 @@ export function Dashboard() {
   const third: { label: string; short?: string; value: string; tone: string; learn: Learn } =
     k.fixableWaste > 0 ? { label: group === "all" ? "Fixable waste, all teams" : "Fixable waste", short: "Fixable waste", value: usd(k.fixableWaste), tone: "text-warn-ink", learn: { lines: fixLines("open"), note: "Spend you can cut without losing work: retries that keep failing, an expensive model where a cheaper one does as well, lost reuse. The figure is what the fixes save by month end.", q: "Where does the fixable waste come from?" } }
     : k.waitingOnOwner > 0 ? { label: `Waiting on ${sentTo?.name.toLowerCase() ?? "owner"}`, short: "Waiting on fix", value: usd(k.waitingOnOwner), tone: "text-neutral-600", learn: { lines: fixLines("sent"), note: `Sent to ${sentTo?.short ?? "its owner"}. The forecast drops once they ship it.`, q: "What waits on the dev tools team?" } }
-    : Math.abs(f.p50 - f.pool) < 50 ? { label: "Versus budget", value: "On budget", tone: "text-ok-ink", learn: { lines: [], note: `Forecast ${usd(f.p50)}, the same as its ${usd(f.pool)} budget.`, q: "Summarize spend" } }
-    : f.p50 > f.pool ? { label: "Over budget", value: usd(f.p50 - f.pool), tone: "text-bad", learn: { lines: [], note: `Forecast ${usd(f.p50)} against a ${usd(f.pool)} budget.`, q: "Why are we over budget?" } }
-    : { label: "Under budget", value: usd(f.pool - f.p50), tone: "text-ok-ink", learn: { lines: [], note: `Forecast ${usd(f.p50)}, under its ${usd(f.pool)} budget.`, q: "Summarize spend" } };
+    : f.status === "Over budget" ? { label: "Over budget", value: usd(f.p50 - f.pool), tone: "text-bad", learn: { lines: [], note: `Forecast ${usd(f.p50)} against a ${usd(f.pool)} budget.`, q: "Why are we over budget?" } }
+    : { label: "Versus budget", value: "On budget", tone: "text-ok-ink", learn: { lines: [], note: `Forecast ${usd(f.p50)} against a ${usd(f.pool)} budget.`, q: "Summarize spend" } };
   const pick = (t: ForecastTab) => {
     if (t === "chart" && tab === "chart") { setChartHidden(!chartHidden); return; }
     setTab(t);

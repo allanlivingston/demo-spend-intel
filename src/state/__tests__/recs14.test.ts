@@ -2,6 +2,8 @@
 // gives it time, "On budget" is the one word for a forecast at or near its budget, and two changes are "both".
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { forecast, headline, initialState, setAdvancedView, type DemoState } from "@/engine";
+import { chipsFor } from "@/state/chipRules";
+import { useStore } from "@/state/store";
 import { offlinePlan } from "@/agents/offline";
 import { chartHeight } from "@/components/Dashboard";
 import { dwell } from "@/state/walkthrough";
@@ -56,4 +58,37 @@ test("which agent costs the most: the Agents tab's top row and the biggest open 
   // Waste questions about agents get the waste answer; a card's Follow up keeps its own answer.
   expect(q("Which agent is wasting the most?").text).toMatch(/^\$10,800 of waste across 3 sources/);
   expect(q("Follow up on agent: Jira link stuck retrying").text).toMatch(/^Jira link stuck retrying adds \$4,100/);
+});
+
+test("two budget states: over budget, or on budget (no third state)", () => {
+  const s = initialState("C");
+  expect(forecast(s, "mkt").status).toBe("On budget");
+  expect(forecast(s, "fpa").status).toBe("On budget");
+  expect(forecast(s, "pe").status).toBe("Over budget");
+  const sum = offlinePlan({ agent: "chat", prompt: "Summarize spend", demo: s, group: "all", pinned: [] }).text;
+  expect(sum).not.toMatch(/remaining|under budget/i);
+});
+
+test("a fix the admin applies sends no ticket and logs one row, on its own as in Fix all", () => {
+  const st = () => useStore.getState();
+  st().setScenario("C");
+  st().reset();
+  st().applyPolicy(["a-connector"]);
+  expect(st().demo.handedOff ?? []).not.toContain("a-connector");
+  expect(st().audit).toHaveLength(1);
+  expect(st().messages.at(-1)!.text).not.toMatch(/ticket/);
+});
+
+test("undo names what it undid; a fix left alone is named by its card's words in the next chip", () => {
+  const st = () => useStore.getState();
+  st().setScenario("C");
+  st().reset();
+  st().applyPolicy(["a-subagents", "a-cache"]);
+  st().undoPolicy(["a-subagents", "a-cache"]);
+  expect(st().messages.at(-1)!.text).toMatch(/^Undone: Background helper tasks on the most expensive model\./);
+  expect(st().demo.handedOff).toContain("a-cache");
+  st().applyPolicy(["a-connector"]);
+  const chips = chipsFor({ demo: st().demo, group: "pe", messages: st().messages, auditCount: st().audit.length, forecastVisible: true }).map((c) => c.text);
+  expect(chips).toContain("Fix the background helper tasks");
+  expect(chips.join(" ")).not.toMatch(/opus/i);
 });

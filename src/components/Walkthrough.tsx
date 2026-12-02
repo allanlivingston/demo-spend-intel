@@ -249,15 +249,17 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           aim(null);
           return setPhase("lost");
         }
-        await settled(el, alive);
-        bring(el);
-        aim(el);
+        // The caption changes as soon as its element is on the page, so the last one doesn't stay over what came next;
+        // the ring waits until the element stops moving.
         const t = walkText(step.id, useStore.getState().demo);
         setI(k);
         setText(t);
+        if (bar.current) bar.current.style.width = "0%";
+        await settled(el, alive);
+        bring(el);
+        aim(el);
         if (k === WALK.length - 1) return setPhase("end");
         setPhase("read");
-        if (bar.current) bar.current.style.width = "0%";
         // A card taller than the view shows its top first, then its end with the button, halfway through.
         const v = scrollerOf(el);
         const tall = !!step.click && !!v && el.getBoundingClientRect().height > viewOf(v).bottom - viewOf(v).top - 16;

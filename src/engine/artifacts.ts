@@ -9,7 +9,7 @@ import { ownerOf, policyRow } from "./routing";
 import { SIGNAL_COUNTS } from "./evidence";
 import type { DemoState, GroupId } from "./types";
 
-const StatusZ = z.enum(["On budget", "Budget remaining", "Over budget"]);
+const StatusZ = z.enum(["On budget", "Over budget"]);
 const Landing = z.object({ p50: z.number(), p90: z.number(), status: StatusZ });
 
 export const PolicyDiffZ = z.object({

@@ -52,7 +52,7 @@ export function stillTrue(r: Recap, subject?: string): string {
   const team = subject ?? (r.team === "All teams" ? "Spend" : r.team);
   if (w && over) {
     const then = r.after.lands - waitSum;
-    return `${team} stays over budget until ${w.owner} ships ${w.fix}, which brings it to ${usd100(then)}${then <= r.after.budget ? ", under budget" : ""}.`;
+    return `${team} stays over budget until ${w.owner} ships ${w.fix}, which brings it to ${usd100(then)}${then <= r.after.budget ? ", on budget" : ""}.`;
   }
   if (w) return `${w.owner.charAt(0).toUpperCase() + w.owner.slice(1)} still has ${w.fix} to ship, which brings ${subject ? subject.toLowerCase() : r.team === "All teams" ? "spend" : r.team} to ${usd100(r.after.lands - waitSum)}.`;
   if (over) return `${team} is still forecast ${usd100(r.after.lands - r.after.budget)} over budget.`;
@@ -88,7 +88,7 @@ export function questionOpen(messages: { role?: string; why?: { answer?: string 
 export function recapText(r: Recap): string {
   const lines = [
     `${r.team}, this month (day ${r.day} of 30)`,
-    `${(r.after.status as string) === "On track" ? "On budget" : r.after.status}: forecast ${usd100(r.after.lands)} against a ${usd(r.after.budget)} budget.${usd100(r.after.lands) === usd100(r.before.lands) ? "" : ` With nothing changed it was heading for ${usd100(r.before.lands)}.`}`,
+    `${r.after.status}: forecast ${usd100(r.after.lands)} against a ${usd(r.after.budget)} budget.${usd100(r.after.lands) === usd100(r.before.lands) ? "" : ` With nothing changed it was heading for ${usd100(r.before.lands)}.`}`,
   ];
   if (stillTrue(r)) lines.push(stillTrue(r));
   if (r.fixed > 0) lines.push(`Waste fixed: ${usd(r.fixed)}.`);

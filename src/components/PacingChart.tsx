@@ -190,7 +190,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
         <div className={cx("px-4 pt-2 text-[13px]", morphing && "settle-in")}>
           {showSaved && <span className="text-muted">Was {usd(wasEnd!)} · <span className="font-semibold text-ok-ink">saved {usd100(saved)}</span> · </span>}
           <span className="font-semibold">{usd(f.p50)}</span>
-          <span className={f.p50 - f.pool >= 100 ? "text-bad" : f.pool - f.p50 >= 100 ? "text-ok-ink" : "text-muted"}> · {Math.abs(f.p50 - f.pool) < 100 ? "on budget" : f.p50 > f.pool ? `${usd100(f.p50 - f.pool)} over` : `${usd100(f.pool - f.p50)} under`}</span>
+          <span className={f.status === "Over budget" ? "text-bad" : "text-ok-ink"}> · {f.status === "Over budget" ? `${usd100(f.p50 - f.pool)} over` : "on budget"}</span>
           {f.p90 - f.p50 >= 100 && <span className="block text-[12px] text-muted">high case {usd100(f.p90)}</span>}
         </div>
       )}
@@ -286,8 +286,10 @@ function EndLabels({ was, now, low, pool, saved, show, fresh, high }: { was: num
   if (xEnd === undefined || yNow === undefined) return null;
   const x = xEnd - 12;
   const gap = now - pool;
-  const verdict = Math.abs(gap) < 100 ? "on budget" : gap > 0 ? `${usd100(gap)} over` : `${usd100(-gap)} under`;
-  const tone = Math.abs(gap) < 100 ? "#555" : gap > 0 ? "#C4452F" : "#2F7A4A";
+  // Over budget or on budget, as the status says (whole dollars).
+  const over = Math.round(now) > pool;
+  const verdict = over ? `${usd100(gap)} over` : "on budget";
+  const tone = over ? "#C4452F" : "#2F7A4A";
   const yWas = was !== null ? ys(was) ?? null : null;
   // The landing sits under the end of the line, clear of the "was" label above it.
   // The label spans the last week or so; it sits under the lowest point of the line there, so it never crosses it.

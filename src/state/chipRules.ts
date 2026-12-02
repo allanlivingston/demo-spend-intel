@@ -74,7 +74,7 @@ function askedFix(i: ChipInput): BreakdownRow | undefined {
 function nextChip(i: ChipInput, next: ReturnType<typeof nextAction>): ChipSpec | null {
   if (!next.cta) return null;
   const sources = wasteSources(i.demo, i.group);
-  const text = next.verdict === "fix" ? (sources.length > 1 ? (i.demo.appliedFixes.length ? "Fix the rest of the waste" : "Fix all the waste") : `Fix the ${sources[0].name.toLowerCase()}`) : next.cta.label;
+  const text = next.verdict === "fix" ? (sources.length > 1 ? (i.demo.appliedFixes.length ? "Fix the rest of the waste" : "Fix all the waste") : `Fix the ${SHORT[sources[0].id] ?? sources[0].name.toLowerCase()}`) : next.cta.label;
   return { text, primary: true, action: { type: "run", run: { ...next.cta.run, say: text } } };
 }
 
@@ -103,7 +103,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     // A brief goes to the budget owner, so its questions are about the amount and their answer, not about changes.
     if (art.kind === "cfo_brief") main.push(ask("Why this amount?", c), ask("What if the budget owner says no?", c));
     else main.push(ask("Why these changes?", c), ask("What's the risk if I approve it?", c));
-    main.push({ text: art.kind === "cfo_brief" ? "Decline the brief" : art.kind === "policy_diff" ? "Decline the changes" : "Decline it", action: { type: "decline", artifactId: draft.artifact!.id } });
+    // No Decline chip: the draft has its own Decline button, and a chip moving into the slot just clicked could decline by accident.
     if (draft.artifact!.kind === "policy_diff" && draft.artifact!.rows.length > 1) main.push(ask("What if I only approve part of it?", c));
   } else if (!next.cta) {
     // Nothing open for this team: point forward. Another team with work comes first, then other situations and what
