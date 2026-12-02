@@ -473,7 +473,7 @@ function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; 
     <div id="slowed" className={`border-t border-neutral-100 px-4 py-2.5 text-[13px]${open ? " pb-1" : ""}`}>
       {/* A link at the end of the sentence opens the day-by-day bars it summarises. */}
       <p className="text-ink">
-        On the current plan, the app would automatically{" "}
+        On the current plan, Claude would automatically{" "}
         <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slow</Term>{" "}
         {share100} of {team ? `${team}'s ` : ""}runs{when} (a cheaper model, a short wait or held a few hours).{" "}
         <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open}

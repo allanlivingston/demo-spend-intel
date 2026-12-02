@@ -48,7 +48,7 @@ describe("recap", () => {
   });
 
   test("the people line comes from the engine: nobody cut off, and the new engineers when budget was added", () => {
-    expect(peopleLine(recapOf(finished(), "pe"))).toBe("Nobody was cut off this month, and the 14 new engineers were not slowed.");
+    expect(peopleLine(recapOf(finished(), "pe"))).toBe("Nobody was cut off this month, and the 14 new engineers were not slowed. Slowing is now off for everyone.");
     expect(peopleLine(recapOf({ ...initialState("A"), appliedFixes: ["a-connector"] }, "pe"))).toBe("Nobody was cut off this month.");
     expect(peopleLine({ ...recapOf(finished(), "pe"), cutOff: 2 })).toBe("");
   });

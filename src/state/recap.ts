@@ -17,6 +17,8 @@ export interface Recap {
   rules: number;
   /** People cut off this month under pacing. */
   cutOff: number;
+  /** Nobody on the team is slowed any more. */
+  slowingOff?: boolean;
   /** New engineers kept at full speed by the extra budget (0 when no budget was added). */
   newcomers: number;
   /** In the all-teams recap, each team's own figures: budgets are set and approved per team, so the totals alone can
@@ -41,6 +43,7 @@ export function recapOf(demo: DemoState, group: GroupSelection): Recap {
     declined: rows.filter((r) => r.state === "declined").length,
     rules: demo.rules?.length ?? 0,
     cutOff: pacing(demo, group).blocked,
+    slowingOff: pacing(demo, group).members.length === 0,
     newcomers: now.pool > start.pool ? scenarioOf(demo).newMembers.filter((m) => group === "all" || m.groupId === group).length : 0,
     teams: group === "all" ? GROUP_IDS.map((g) => ({ name: GROUPS[g].name, lands: forecast(demo, g).p50, budget: forecast(demo, g).pool, budgetBefore: forecast(initialState(demo.scenarioId), g).pool })) : undefined,
   };
@@ -49,7 +52,7 @@ export function recapOf(demo: DemoState, group: GroupSelection): Recap {
 /** The people side, in one sentence, when the engine says it holds: nobody cut off, new engineers kept at full speed. */
 export function peopleLine(r: Recap): string {
   if (r.cutOff > 0) return "";
-  return `Nobody was cut off this month${r.newcomers ? `, and the ${r.newcomers} new engineers were not slowed` : ""}.`;
+  return `Nobody was cut off this month${r.newcomers ? `, and the ${r.newcomers} new engineers were not slowed` : ""}.${r.slowingOff ? " Slowing is now off for everyone." : ""}`;
 }
 
 /** What the owner's fix is called, as the headline says it ("the dev tools team's cache fix"). */

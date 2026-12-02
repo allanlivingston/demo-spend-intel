@@ -7,7 +7,7 @@ export interface Confidence { level: ConfidenceLevel; reason: string }
 
 const WASTE_REASON: Record<string, string> = {
   "a-connector": "None of the 9,400 retries completed a write, so stopping them loses no work.",
-  "a-subagents": "Sonnet completes these search and lint tasks as well as Opus does.",
+  "a-subagents": "Sonnet does these searching and checking tasks as well as Opus does.",
   "a-cache": "Measured from cache metadata since the day 12 prompt change, without reading prompt text.",
 };
 

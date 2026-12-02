@@ -91,6 +91,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
       if (o === "funded") return { text: "Funded", tone: "text-ok-ink", rank: 2, kind: "ok", title: `Over their monthly limit, and the added budget covers their work, so nothing is slowed.${cut}` };
       if (o === "on-budget") return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: `Over their monthly limit, but the team is within its budget, so nothing is slowed.${cut}` };
       if (o === "protected") return { text: "Over limit · protected", tone: "text-ok-ink", rank: 0, kind: "over", title: `Over their monthly limit, but their work is producing results, so other spend is slowed first.${cut}` };
+      if (u.isNew && Object.keys(demo.budgetRevisions ?? {}).length > 0) return { text: "Funded", tone: "text-ok-ink", rank: 2, kind: "ok", title: "The added budget covers their work." };
       return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: undefined };
     }
     if (p.step === "blocked") return { text: `Blocked day ${p.blockDay}`, tone: "text-bad", rank: 0, kind: "over", title: `Hard caps would block them on day ${p.capsBlockDay}.` };

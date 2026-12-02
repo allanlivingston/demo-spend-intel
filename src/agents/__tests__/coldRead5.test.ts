@@ -46,7 +46,7 @@ test("\"Why this amount?\" says where the $6,100 comes from instead of repeating
   const { offlinePlan } = await import("@/agents/offline");
   const demo = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
   const text = offlinePlan({ agent: "chat", prompt: "Why this amount?", demo, group: "pe", pinned: ["Draft waiting: cfo_brief"] }).text;
-  expect(text).toBe("$6,100 is the gap between the $46,100 forecast and the $40,000 budget. It covers $6,100 of new work.");
+  expect(text).toBe("It's what's still over budget once all the waste is fixed: the 14 new engineers' work. That takes Platform Engineering from $40,000 to $46,100.");
 });
 
 test("the Agents tab names waste as the cards do, shows what it adds by month end and the card's saving", async () => {
