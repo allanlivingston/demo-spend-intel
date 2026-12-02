@@ -107,7 +107,7 @@ describe("user notes", () => {
     expect(userNote({ spent: 300, limit: 250, landing: 650, blockDay: 18, isNew: true }, null)).toMatch(/won't be slowed/);
     expect(userNote({ spent: 100, limit: 1000, landing: 300, blockDay: null }, null)).toBeNull();
     const pm = { id: "x", cohort: "tenured", workstreamId: "w", step: "cheaper", trim: 0.08, hardShare: 0, blockDay: null, capsBlockDay: null } as never;
-    expect(userNote({ spent: 500, limit: 1500, landing: 1467, blockDay: null }, pm)).toBe("About 8% of your runs now use Sonnet or wait a little, to keep the team on budget.");
+    expect(userNote({ spent: 500, limit: 1500, landing: 1467, blockDay: null }, pm)).toBe("About 8% of your runs now use Sonnet or wait a little, so nobody is cut off.");
   });
 });
 

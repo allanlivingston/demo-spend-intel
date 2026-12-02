@@ -251,8 +251,8 @@ export function usersAndAgents(s: DemoState, g: GroupId): { people: PeopleSummar
       id: e.driver.id,
       // The same plain name the cards use. Growth drivers are people; this row is only the agent runs they start.
       label: e.driver.kind === "growth" ? `Agent runs: ${lcFirst(e.driver.plain ?? e.driver.label)}` : e.driver.plain ?? e.driver.label,
-      // Waste is all agent runs, so its row is the waste's whole cost this month, beside what its fix saves (the card's figure).
-      landing: Math.round((e.driver.kind === "waste" ? 1 : e.driver.agentShare) * (e.sunk + e.forward) / 100) * 100,
+      // Waste is shown from today forward (CALCS.md section 10): what it adds by month end, beside what its fix saves (the card's figure).
+      landing: e.driver.kind === "waste" ? e.forward : Math.round(e.driver.agentShare * (e.sunk + e.forward) / 100) * 100,
       saves: e.driver.kind === "waste" ? recoveryOf(e.driver) : undefined,
       state: (e.fixed ? "fixed" : waitingOnOwner(s, e.driver.id) ? "waiting" : "running") as AgentRow["state"],
       kind: (e.driver.kind === "waste" ? "waste" : "growth") as AgentRow["kind"],

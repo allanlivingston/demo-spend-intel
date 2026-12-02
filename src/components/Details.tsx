@@ -67,6 +67,15 @@ export function Workstreams({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: 
 // ---------- Users ----------
 
 
+/** "Monthly limit $600, or $250 for new engineers." For several teams, each limit with the teams that use it. */
+function limitsLine(groups: GroupId[], anyNew: boolean): string {
+  const by = new Map<number, string[]>();
+  for (const g of groups) by.set(GROUPS[g].memberLimit, [...(by.get(GROUPS[g].memberLimit) ?? []), GROUPS[g].name]);
+  const main = groups.length === 1 ? `Monthly limit ${usd(GROUPS[groups[0]].memberLimit)}`
+    : `Monthly limits: ${[...by].map(([lim, names]) => `${usd(lim)} in ${names.join(" and ")}`).join(", ")}`;
+  return `${main}${anyNew ? `, or ${usd(GROUPS.pe.newMemberLimit)} for new engineers` : ""}.`;
+}
+
 export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolean }) {
   const { demo, group } = useStore();
   const simple = !useStore((st) => st.advanced);
@@ -105,6 +114,8 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
       <div className="flex flex-wrap items-center px-4 pb-1 pt-3 text-[13px] text-muted">
         {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} more slowed</span> : null}
         {blocked > 0 && <span className="ml-auto max-sm:hidden">Over limit first</span>}
+        {/* The limit each status is measured against, so "over their monthly limit" can be checked against the rows. */}
+        <span className="basis-full">{limitsLine(group === "all" ? GROUP_IDS : [group], users.some((u) => u.isNew))}</span>
       </div>
       <div>
         <div className={cx("grid gap-2", cols, " bg-white px-4 py-1.5 text-[12px] uppercase tracking-wide text-muted")}>
@@ -165,7 +176,7 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
   return (
     <div className="pb-2">
       <div className={cx("grid gap-2 px-4 pb-1.5 pt-3 text-[12px] uppercase tracking-wide text-muted", cols)}>
-        <span>Agent source</span>{showTeam && <span className="max-sm:hidden">Team</span>}<span className="text-right">This month</span><span className="pl-3">Status</span><span />
+        <span>Agent source</span>{showTeam && <span className="max-sm:hidden">Team</span>}<span className="text-right">Cost</span><span className="pl-3">Status</span><span />
       </div>
       {agents.map((a) => {
         const st = agentStatus(a);
@@ -176,13 +187,13 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
           <span className="text-right tabular-nums">{usd(a.landing)}</span>
           <span className={cx("pl-3 text-[13px]", st.tone)}>{st.text}</span>
           <button type="button" disabled={busy} className={FOLLOW}
-            onClick={() => onFollowUp(`Follow up on agent: ${a.label}`, `${a.label} (${a.team}): is forecast at ${usd(a.landing)} this month, ${st.text.toLowerCase()}.`)}>
+            onClick={() => onFollowUp(`Follow up on agent: ${a.label}`, `${a.label} (${a.team}): ${a.kind === "waste" ? `adds ${usd(a.landing)} from today to month end` : `is forecast at ${usd(a.landing)} this month`}, ${st.text.toLowerCase()}.`)}>
             Follow up
           </button>
         </div>
         );
       })}
-      <p className="px-4 pt-2 text-[13px] text-muted">Claude Code helpers, connectors to other tools and scheduled runs, most expensive first: what each costs by month end.</p>
+      <p className="px-4 pt-2 text-[13px] text-muted">Claude Code helpers, connectors to other tools and scheduled runs, most expensive first. Cost is the whole month; for waste, what it adds from today to month end. Helper tasks and agent runs also count in Users, under the people who start them.</p>
     </div>
   );
 }

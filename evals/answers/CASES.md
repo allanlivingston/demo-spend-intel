@@ -275,7 +275,7 @@ Follow up on Yara A.
 Pinned by the UI:
 
 ````
-Yara A., Platform Engineering: $188 so far, is forecast at $368, limit $600, 12% slowed or held (From day 19: 12% of runs slowed or held, 1% of them held for a few hours.). They see: "About 12% of your runs now use Sonnet, wait or pause for a few hours, to keep the team on budget."
+Yara A., Platform Engineering: $188 so far, is forecast at $368, limit $600, 12% slowed or held (From day 19: 12% of runs slowed or held, 1% of them held for a few hours.). They see: "About 12% of your runs now use Sonnet, wait or pause for a few hours, so nobody is cut off."
 ````
 
 Must say:
@@ -284,7 +284,7 @@ Must say:
 
 Drafts: nothing
 
-Reference answer: Yara A. is forecast at $368, under a $600 limit, so a monthly limit never stops them. About 12% of their runs are slowed or held to keep the team on budget, 1% of them for a few hours.
+Reference answer: Yara A. is forecast at $368, under a $600 limit, so a monthly limit never stops them. About 12% of their runs are slowed or held so nobody is cut off, 1% of them for a few hours.
 
 ## follow-up-agent
 

@@ -117,7 +117,7 @@ export function monthStrip(s: DemoState, sel: GroupSelection): MonthStrip {
   const z = () => new Array<number>(DAYS).fill(0);
   const out: MonthStrip = { people: 0, demand: z(), throttled: z(), blocked: z(), rerouted: z(), paused: z(), hardThrottled: z(), stopped: z(), firstBlocks: {}, members: [] };
   for (const g of groups) {
-    // Pacing keeps a team on its budget: a team forecast within it (an approved increase included) has nobody slowed.
+    // Pacing only runs while a team is over its budget: a team forecast within it (an approved increase included) has nobody slowed.
     if (withinBudget(s, g)) continue;
     const team = memberProjections(s, g);
     const overIds = new Set(unfundedOver(s, g).still.map((m) => m.id));
@@ -316,5 +316,5 @@ export function userNote(u: { spent: number; limit: number; landing: number; blo
   if (!pm) return used >= 60 ? `You've used ${used}% of your share and will finish under it.` : null;
   if (pm.step === "blocked") return `Your runs stop on day ${pm.blockDay}; ask your admin for more.`;
   const pct = Math.round(pm.trim * 100);
-  return `About ${pct}% of your runs now use Sonnet${pm.hardShare > 0 ? ", wait or pause for a few hours" : " or wait a little"}, to keep the team on budget.`;
+  return `About ${pct}% of your runs now use Sonnet${pm.hardShare > 0 ? ", wait or pause for a few hours" : " or wait a little"}, so nobody is cut off.`;
 }

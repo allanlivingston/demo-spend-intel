@@ -4,7 +4,7 @@ import { isAdvanced } from "@/engine";
 import {
   agentsOf, breakdown, byDay, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
   headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, waitingOnOwner,
-  type DemoState, type Driver, type GroupId, type GroupSelection, overLimitOf, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
+  type DemoState, type Driver, type GroupId, type GroupSelection, isProtected, memberProjections, overLimitOf, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
 import { bestSection, firstSentences, sections } from "@/knowledge/knowledge";
 import type { AgentRequest } from "./types";
 import { nextAction } from "@/state/nextAction";
@@ -47,10 +47,10 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
   if (d.kind === "waste") {
     const owner = ownerOf(d.id);
     const state = fixed ? "It is already fixed." : waitingOnOwner(s, d.id) ? `The fix is with ${owner!.short}; it counts once they ship it.` : owner ? `The fix belongs to ${owner.short}, so Fix it drafts a hand-off.` : "Fix it drafts the change for you to approve.";
-    // The same three figures everywhere: its cost this month (the Agents tab), what is still to come, and what the fix saves (the card).
+    // From today forward only (CALCS.md section 10): what it adds by month end, as the Agents tab shows, and what the fix saves, as the card shows.
     const saves = recoveryOf(d);
     const why = saves >= d.forward ? "" : d.id === "a-subagents" ? " (Sonnet redoes a few tasks)" : d.id === "a-cache" ? " (reuse comes back most of the way, not all of it)" : "";
-    return `${d.plain ?? d.label}: ${usd100(d.sunk + d.forward)} this month, and fixing it saves ${saves >= d.forward ? `all ${usd(d.forward)} still to come` : `${usd(saves)} of the ${usd(d.forward)} still to come${why}`}. ${c.level} confidence: ${c.reason} ${state}`;
+    return `${d.plain ?? d.label} adds ${usd(d.forward)} by month end, and fixing it saves ${saves >= d.forward ? "all of it" : `${usd(saves)}${why}`}. ${c.level} confidence: ${c.reason} ${state}`;
   }
   return `${d.plain ?? d.label} adds ${usd(d.forward)} by month end, and it is producing work: ${d.evidence.slice(0, 2).join(", ")}. ${c.level} confidence: ${c.reason}`;
 }
@@ -87,6 +87,9 @@ const DOES: Record<string, string> = {
 };
 const doesOf = (id: string, label: string) => DOES[id] ?? `fixes ${label}`;
 
+/** Whether pacing leaves anyone on the team alone because their work is producing results (the new engineers). */
+const protects = (s: DemoState, g: GroupId) => memberProjections(s, g).some((m) => isProtected(s, g, m));
+
 function draftAnswer(s: DemoState, p: string, kind: string): string {
   const g: GroupId = "pe";
   if (kind === "policy_diff") {
@@ -109,7 +112,7 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
     return `The ${o.driverLabel.replace(/^Planned /, "")} was planned, so approving it counts its ${usd(o.amount)} as expected spend rather than a problem to fix. Check the suggested reason and source, then approve.`;
   }
   const b = draftCfoBrief(s, g);
-  if (/risk|says no/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays over budget and the new engineers' runs stay slowed for the rest of the month.`;
+  if (/risk|says no/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays ${usd100(b.p50 - b.currentBudget)} over budget. The new engineers' work is protected, so it keeps running; the rest of the team's runs stay slowed instead.`;
   if (/amount/.test(p) && b.requested > 0) {
     // Where the figure comes from, not the reply again: the gap, its parts, and what happens once the owner's fix ships.
     const waiting = kpis(s, g).waitingOnOwner;
@@ -235,7 +238,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const pc = pacing(s, g);
     if (!pc.members.length) return plan(`Nothing on ${GROUPS[g].name} needs slowing this month.`, [...base, { tool: "get_evidence", input: { group: g } }]);
     return plan(
-      `From today to month end, pacing slows ${usd(pc.split.cheaper + pc.split.deferred + pc.split.held)} of the team's runs: ${usd(pc.split.cheaper)} move to a cheaper model, ${usd(pc.split.deferred)} wait and ${usd(pc.split.held)} are held for a few hours, spread evenly across the team and the month. ` +
+      `From today to month end, pacing slows ${usd(pc.split.cheaper + pc.split.deferred + pc.split.held)} of the team's runs: ${usd(pc.split.cheaper)} move to a cheaper model, ${usd(pc.split.deferred)} wait and ${usd(pc.split.held)} are held for a few hours, spread evenly across the month and ${protects(s, g) ? "across everyone except the new engineers, whose work is protected" : "across the team"}. ` +
       (pc.blocked ? "A few runs still hit a hard stop as a last resort." : "Nobody is cut off this month.") + nextStep(s, sel),
       [...base, { tool: "get_evidence", input: { group: g } }],
     );

@@ -125,7 +125,7 @@ export const TOOLS: ToolDef[] = [
         pacing: (() => {
           const p = pacing(ctx.demo, g);
           return {
-            how: "The month's overrun is spread evenly across the team and the month: first a cheaper model, then paused runs, then runs held for a few hours; a hard stop only as a last resort. Work producing results is slowed last.",
+            how: "Instead of cutting people off at their monthly limit, the overrun of people over their limit and of busy days is spread evenly across the month and across the team: first a cheaper model, then paused runs, then runs held for a few hours; a hard stop only as a last resort. Work producing results (the new engineers) is protected and not slowed. Pacing does not lower the forecast or close a budget gap: only fixes and an approved increase do.",
             people_affected: p.members.length, share_of_runs_slowed_or_held_pct: Math.round(p.teamShare * 100),
             over_monthly_limit: p.capsBlocked, first_cutoff_day_with_plain_monthly_limit: p.capsFirstBlockDay,
             from_today_cheaper_model: p.split.cheaper, from_today_paused: p.split.deferred, from_today_hard_throttled: p.split.held, from_today_slowed_total: p.split.cheaper + p.split.deferred + p.split.held,
