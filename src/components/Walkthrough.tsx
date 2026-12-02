@@ -40,20 +40,25 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return p;
 }
 
+/** The part of a scrolling container the reader can see: above the message box. */
+function viewOf(box: HTMLElement) {
+  const b = box.getBoundingClientRect();
+  return { top: b.top, bottom: Math.min(b.bottom, (document.getElementById("composer")?.getBoundingClientRect().top ?? b.bottom) - 8) };
+}
+
 /** Bring an element on screen with the app's own calm scroll, centred when it fits. Leaves it alone when it's in view. */
 function bring(el: HTMLElement) {
   const box = scrollerOf(el);
   if (!box) return;
-  const view = () => {
-    const b = box.getBoundingClientRect();
-    return { top: b.top, bottom: Math.min(b.bottom, (document.getElementById("composer")?.getBoundingClientRect().top ?? b.bottom) - 8) };
-  };
   const r = el.getBoundingClientRect();
-  const v = view();
+  const v = viewOf(box);
   if (r.top >= v.top + 8 && r.bottom <= v.bottom - 8) return;
+  // Taller than the view and already filling most of it: leave it, so the page doesn't move to its top and back.
+  const room0 = v.bottom - v.top;
+  if (r.height > room0 && Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) >= room0 * 0.6) return;
   glide(box, () => {
     const rr = el.getBoundingClientRect();
-    const vv = view();
+    const vv = viewOf(box);
     const room = vv.bottom - vv.top;
     return box.scrollTop + rr.top - vv.top - (rr.height < room - 48 ? (room - rr.height) / 2 : 24);
   });
@@ -71,8 +76,9 @@ async function settled(el: HTMLElement, alive: () => boolean) {
   }
 }
 
-/** Where the card goes: in the open sidebar's column on a wide window, so it never covers the page; otherwise above
- *  the message box, or at the top when that would cover what it describes. */
+/** Where the card goes: at the bottom of the open sidebar's column on a wide window, reaching into the empty margin
+ *  beside the conversation, so it never covers the page; otherwise above the message box, or at the top when that
+ *  would cover what it describes. */
 function place(card: HTMLElement, r: DOMRect | null) {
   const M = 12;
   const vw = window.innerWidth;
@@ -84,8 +90,11 @@ function place(card: HTMLElement, r: DOMRect | null) {
     card.style.width = `${width}px`;
   };
   const sb = document.getElementById("sidebar")?.getBoundingClientRect();
-  if (sb && sb.height > sb.width && sb.width >= 240) return put(sb.left + M, vh - h - 64, sb.width - 2 * M);
-  const w = Math.min(340, vw - 2 * M);
+  if (sb && sb.height > sb.width && sb.width >= 240) {
+    const content = document.getElementById("composer")?.getBoundingClientRect().left ?? sb.right;
+    return put(sb.left + M, vh - h - 64, Math.max(sb.width - 2 * M, Math.min(440, content - sb.left - 2 * M)));
+  }
+  const w = Math.min(400, vw - 2 * M);
   const left = vw - w - M;
   const low = (document.getElementById("composer")?.getBoundingClientRect().top ?? vh) - M - h;
   const high = (sb && sb.width > sb.height ? sb.bottom : 0) + M;
@@ -102,6 +111,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   const busy = useStore((s) => s.messages.some((m) => m.run?.status === "running"));
   const ctl = useRef({ paused: false, skip: false });
   const target = useRef<HTMLElement | null>(null);
+  const clip = useRef<HTMLElement | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -131,6 +141,11 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
     ctl.current = { paused: false, skip: false };
     setPausedState(false);
     let at: { x: number; y: number } | null = null;
+    /** What the ring is on, and the scrolling container it is clipped to. */
+    const aim = (el: HTMLElement | null) => {
+      target.current = el;
+      clip.current = el ? scrollerOf(el) : null;
+    };
 
     /** `ms` of unpaused time, filling the progress line; Next ends it early. */
     const read = async (ms: number) => {
@@ -196,7 +211,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       setI(0);
       setText(null);
       setPhase("start");
-      target.current = null;
+      aim(null);
       useUi.getState().set({ tour: false, situations: false });
       const st = useStore.getState();
       if (st.advanced) st.setAdvanced(false);
@@ -214,12 +229,12 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         if (!alive()) return;
         if (!el) {
           if (step.optional) continue;
-          target.current = null;
+          aim(null);
           return setPhase("lost");
         }
         await settled(el, alive);
         bring(el);
-        target.current = el;
+        aim(el);
         const t = walkText(step.id, useStore.getState().demo);
         setI(k);
         setText(t);
@@ -234,14 +249,14 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         if (!btn) return setPhase("lost");
         bring(btn);
         await settled(btn, alive);
-        target.current = btn;
+        aim(btn);
         setPhase("click");
         await point(btn);
         await unpaused();
         if (!alive()) return;
         btn.click();
         // The ring goes with the click: the button scrolls away as the reply arrives.
-        target.current = null;
+        aim(null);
         setPhase("wait");
         const done = DONE[step.id];
         const ok = done ? await finished(done) : true;
@@ -262,7 +277,14 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
     let f = 0;
     const tick = () => {
       const el = target.current;
-      const r = el && shown(el) ? el.getBoundingClientRect() : null;
+      let r = el && shown(el) ? el.getBoundingClientRect() : null;
+      // Only the part on screen in its scrolling container, so the ring never draws over the pinned forecast.
+      if (r && clip.current) {
+        const v = viewOf(clip.current);
+        const top = Math.max(r.top, v.top + 8);
+        const bottom = Math.min(r.bottom, v.bottom - 2);
+        r = bottom - top > 8 ? new DOMRect(r.left, top, r.width, bottom - top) : null;
+      }
       const g = ring.current;
       if (g) {
         g.style.opacity = r ? "1" : "0";
@@ -301,8 +323,8 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   const lost = phase === "lost";
   const title = lost ? "The walkthrough stopped" : text?.title ?? "Demo walkthrough";
   const body = lost ? "The page changed, so it can't pick up from here." : text?.body ?? "Getting the demo ready.";
-  const pill = "inline-flex items-center gap-1 rounded-full px-3 py-1 text-[14px] text-accent-ink hover:bg-accent/10";
-  const main = "inline-flex items-center gap-1 rounded-full bg-accent px-4 py-1.5 text-[14px] font-medium text-white shadow-sm hover:brightness-95 disabled:opacity-50";
+  const pill = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[15px] text-accent-ink hover:bg-accent/10";
+  const main = "inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-[15px] font-medium text-white shadow-sm hover:brightness-95 disabled:opacity-50";
   return (
     <>
       <div ref={ring} aria-hidden className="pointer-events-none fixed z-40 rounded-xl ring-2 ring-accent transition-opacity duration-200" style={{ opacity: 0 }} />
@@ -311,24 +333,24 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           <MousePointer2 size={22} className="fill-ink text-white drop-shadow" />
         </div>
       </div>
-      <div ref={card} role="dialog" aria-label="Demo walkthrough" className="fixed z-50" style={{ left: -9999, top: 0, width: 340 }}>
-        <div className="rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-4 shadow-2xl">
-          <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-wide text-accent-ink">
+      <div ref={card} role="dialog" aria-label="Demo walkthrough" className="fixed z-50" style={{ left: -9999, top: 0, width: 400 }}>
+        <div className="rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-4 shadow-2xl sm:p-5">
+          <div className="flex items-center gap-2 text-[13px] font-medium uppercase tracking-wide text-accent-ink">
             Demo walkthrough{phase !== "start" && !lost ? ` · ${i + 1} of ${WALK.length}` : ""}
             <button type="button" onClick={finish} aria-label="Stop the walkthrough" title="Stop (Esc)" className="ml-auto rounded p-0.5 text-muted hover:text-ink">
-              <X size={15} />
+              <X size={17} />
             </button>
           </div>
-          <h2 className="mt-1 font-serif text-[18px] leading-snug">{title}</h2>
-          <p aria-live="polite" className="mt-1.5 text-[14px] leading-relaxed text-neutral-700">{body}</p>
-          {phase === "wait" && busy && <p className="mt-1.5 text-[13px] text-muted">Waiting for Claude&apos;s reply.</p>}
-          {i === 0 && !lost && !end && <p className="mt-1.5 text-[12px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
+          <h2 className="mt-1.5 font-serif text-[21px] leading-snug sm:text-[24px]">{title}</h2>
+          <p aria-live="polite" className="mt-2 text-[16px] leading-relaxed text-neutral-800 sm:text-[17px]">{body}</p>
+          {phase === "wait" && busy && <p className="mt-2 text-[14px] text-muted">Waiting for Claude&apos;s reply.</p>}
+          {i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
           {!end && !lost && (
-            <div className="mt-3 h-0.5 overflow-hidden rounded bg-accent/15">
+            <div className="mt-4 h-1 overflow-hidden rounded bg-accent/15">
               <div ref={bar} className="h-full bg-accent" style={{ width: "0%" }} />
             </div>
           )}
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-4 flex items-center gap-2">
             {end || lost ? (
               <>
                 <button type="button" onClick={() => setRound(round + 1)} className={pill}>{lost ? "Start over" : "Watch again"}</button>
@@ -337,11 +359,11 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
             ) : (
               <>
                 <button type="button" onClick={() => setPaused(!paused)} className={pill}>
-                  {paused ? <Play size={14} /> : <Pause size={14} />}
+                  {paused ? <Play size={16} /> : <Pause size={16} />}
                   {paused ? "Resume" : "Pause"}
                 </button>
                 <button type="button" disabled={phase !== "read"} onClick={() => { ctl.current.skip = true; setPaused(false); }} className={`ml-auto ${main}`}>
-                  Next <SkipForward size={14} />
+                  Next <SkipForward size={16} />
                 </button>
               </>
             )}

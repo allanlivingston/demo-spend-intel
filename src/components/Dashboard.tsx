@@ -66,8 +66,11 @@ export function Dashboard() {
   // On a phone the chart starts folded, so the recommendations are on screen; tapping Chart opens it.
   const phone = useMedia(PHONE);
   const chartHidden = chartPref ?? (phone || (started && winH < NO_CHART_BELOW));
-  const chartH = phone ? 170 : started ? Math.max(120, Math.min(220, Math.round(winH * 0.17))) : 260;
   const summary = !started || winH >= SUMMARY_FROM;
+  // With the daily bars open the chart drops to its shortest (120, as once the chat starts), so the chart and the bars
+  // together take about the room the chart alone did and the cards below keep theirs.
+  const barsOpen = useStore((st) => !!st.dailyOpen) && summary;
+  const chartH = Math.min(phone ? 170 : started ? Math.max(120, Math.min(220, Math.round(winH * 0.17))) : 260, barsOpen ? 120 : Infinity);
   const advanced = useStore((st) => st.advanced);
   const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => advanced || t === "chart" || t === "users" || t === "agents");
   const tab = tabs.includes(tab0) ? tab0 : "chart";
@@ -119,6 +122,12 @@ export function Dashboard() {
             <button type="button" onClick={() => (tab === "chart" ? setChartHidden(true) : setTab("chart"))} aria-label="Close"
               className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
               Hide<ChevronDown size={14} className="rotate-180" />
+            </button>
+          )}
+          {!open && (
+            <button type="button" onClick={() => pick("chart")}
+              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
+              Show chart<ChevronDown size={14} />
             </button>
           )}
         </div>

@@ -213,7 +213,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
           >
             <CartesianGrid stroke="#eef0f3" vertical={false} />
             <XAxis dataKey="day" tick={{ fontSize: 12 }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} {...DAY_TICKS} />
-            <YAxis domain={[0, shownTop]} allowDataOverflow ticks={evenTicks(top).filter((t) => t <= shownTop + 1)} tickFormatter={usdK} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={52} />
+            <YAxis domain={[0, shownTop]} allowDataOverflow ticks={evenTicks(top).filter((t) => t <= shownTop + 1)} interval={0} tickFormatter={usdK} tick={{ fontSize: 12 }} tickLine={false} axisLine={false} width={52} />
             {/* No hover box: the axis gives the day and the labels give the events. The cursor line stays to show which day a click asks about. */}
             <Tooltip content={() => null} />
             <Area dataKey="band" name="Likely range" fill={f.p50 > f.pool ? "#D97757" : "#A3A3A3"} fillOpacity={f.p50 > f.pool ? 0.12 : 0.16} stroke="none" isAnimationActive />
@@ -505,7 +505,7 @@ function DailyStrip({ data }: { data: StripDay[] }) {
   const steps = STEPS.filter((st) => Math.round(t(st.key) / 100) > 0);
   return (
     <div className="px-4 pb-3">
-      <div className="h-[120px]">
+      <div className="h-[96px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 24, bottom: 0, left: 8 }} barCategoryGap="15%">
             <XAxis dataKey="day" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: "#e2e8f0" }} {...DAY_TICKS} height={16} />

@@ -301,6 +301,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       const cut = last.getBoundingClientRect().bottom + 16 - box.bottom + 120; // 120: clear of the message box
       if (cut <= 0) return;
       const ceiling = sc.scrollTop + q.getBoundingClientRect().top - box.top - 24;
+      // Following only ever moves down. Once the reader is past the question's first line (they scrolled on to a
+      // draft's button), leave the page where it is: aiming back at the question pulled it up again (a bounce).
+      if (sc.scrollTop >= ceiling - 1) return;
       // Re-aim without stopping first: glide carries the current speed into the new aim, so a card growing open is
       // followed in one smooth move. (Stopping first reset the speed to zero every frame: a 2px-a-frame crawl.) The aim
       // leads by LEAD, so short lines arriving one by one are followed in a few moves, not a hop per line.
@@ -375,7 +378,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       {/* The browser's scroll anchoring is off: it locks onto a message below a folding card and pushes everything above
           down. Folds glide (SmoothHeight) and scrolls glide (glide.ts), so nothing needs it. */}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
-        <div ref={floorRef} className="mx-auto w-full max-w-[816px] 2xl:max-w-[1008px] space-y-7 px-4 pb-56 pt-6 sm:px-6 sm:pt-8">
+        {/* Room under the newest message so it can scroll up to the top. Before the chat starts, just enough for the cards'
+            buttons to clear the message box, which sits over the bottom of this list. */}
+        <div ref={floorRef} className={`mx-auto w-full max-w-[816px] 2xl:max-w-[1008px] space-y-7 px-4 pt-6 sm:px-6 sm:pt-8 ${begun ? "pb-56" : "pb-32"}`}>
           {/* Claude's opening recommendations, until a newer message carries them. The headline isn't repeated here: it
               folds away after the first action, and the cards and the dashboard say the same. */}
           <LiveRecs key={epoch} live={briefingLive} />
