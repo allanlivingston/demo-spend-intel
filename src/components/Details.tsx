@@ -81,12 +81,12 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
       const o = overLimitOf(demo, u);
       if (o === "funded") return { text: "Funded", tone: "text-ok-ink", rank: 2, kind: "ok", title: `Over their monthly limit, and the added budget covers their work, so nothing is slowed.${cut}` };
       if (o === "on-budget") return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: `Over their monthly limit, but the team is within its budget, so nothing is slowed.${cut}` };
-      if (o === "protected") return { text: "Protected: fund it", tone: "text-ok-ink", rank: 0, kind: "over", title: `Over their monthly limit, but their work is producing results, so other spend is slowed first.${cut}` };
+      if (o === "protected") return { text: "Over limit · protected", tone: "text-ok-ink", rank: 0, kind: "over", title: `Over their monthly limit, but their work is producing results, so other spend is slowed first.${cut}` };
       return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: undefined };
     }
     if (p.step === "blocked") return { text: `Blocked day ${p.blockDay}`, tone: "text-bad", rank: 0, kind: "over", title: `Hard caps would block them on day ${p.capsBlockDay}.` };
     const title = `From day ${TODAY + 1}: ${Math.round(p.trim * 100)}% of runs slowed or held, ${Math.round(p.hardShare * 100)}% of them held for a few hours.${p.capsBlockDay ? ` A plain monthly limit would cut them off on day ${p.capsBlockDay}.` : ""}`;
-    return { text: `${Math.round(p.trim * 100)}% slowed or held`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, kind: p.capsBlockDay ? "over" : "slowed", title };
+    return { text: p.capsBlockDay ? `Over limit · ${Math.round(p.trim * 100)}% slowed` : `${Math.round(p.trim * 100)}% slowed or held`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, kind: p.capsBlockDay ? "over" : "slowed", title };
   };
   const users = users0.map((u) => ({ ...u, st: statusOf(u), note: userNote(u, pace.get(u.id) ?? null) })).sort((a, b) => a.st.rank - b.st.rank || (a.blockDay ?? 99) - (b.blockDay ?? 99) || b.landing - a.landing);
   // In the default view with one team selected, every row would show the same team, so the column is dropped.
@@ -122,7 +122,10 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
               {showTeam && <span className="truncate text-[13px] text-muted max-sm:hidden">{simple ? u.team : `${group === "all" ? `${u.team} · ` : ""}${u.workstream}`}</span>}
               <span className="text-right tabular-nums max-sm:hidden">{usd(u.spent)}</span>
               <span className="text-right tabular-nums">{usd(u.landing)}</span>
-              <span className={cx("truncate pl-3 text-[13px]", u.st.tone)} title={`${u.st.title ? `${u.st.title}\n\n` : ""}${u.note ? `What they see: "${u.note}"` : "No note shown to them yet."}`}>{status}</span>
+              <span className={cx("truncate pl-3 text-[13px]", u.st.tone)} title={`${u.st.title ? `${u.st.title}\n\n` : ""}${u.note ? `What they see: "${u.note}"` : "No note shown to them yet."}`}>
+                {/* On a phone "Over limit · protected" doesn't fit; the header already says "over their monthly limit". */}
+                {status.startsWith("Over limit · ") ? <><span className="sm:hidden">{status.replace("Over limit · ", "Over · ")}</span><span className="max-sm:hidden">{status}</span></> : status}
+              </span>
               <button type="button" disabled={busy} className={FOLLOW}
                 onClick={() => onFollowUp(`Follow up on ${u.name}`, `${u.name}, ${u.team}${simple ? "" : `, ${u.workstream}`}${u.isNew ? ", joined this month" : ""}: ${usd(u.spent)} so far, is forecast at ${usd(u.landing)}, limit ${usd(u.limit)}, ${status.toLowerCase()}${u.st.title ? ` (${u.st.title})` : ""}.${u.note ? ` They see: "${u.note}"` : ""}`)}>
                 Follow up
@@ -143,10 +146,10 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
 // ---------- Agents ----------
 
 /** What each agent source is doing, in words that say whether to act. */
-function agentStatus(a: { state: "running" | "fixed" | "waiting"; kind: "base" | "waste" | "growth" }) {
+function agentStatus(a: { state: "running" | "fixed" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }) {
   if (a.state === "fixed") return { text: "Fixed", tone: "text-ok-ink" };
   if (a.state === "waiting") return { text: "With owner", tone: "text-warn-ink" };
-  if (a.kind === "waste") return { text: "Waste: fix it", tone: "text-warn-ink" };
+  if (a.kind === "waste") return { text: a.saves ? `saves ${usd(a.saves)}` : "Waste: fix it", tone: "text-warn-ink" };
   if (a.kind === "growth") return { text: "New work", tone: "text-ok-ink" };
   return { text: "Running", tone: "text-muted" };
 }

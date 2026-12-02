@@ -88,7 +88,7 @@ export const TOOLS: ToolDef[] = [
       const b = breakdown(ctx.demo, g);
       const drivers = b.rows.map((x) => ({
         id: x.driver.id, label: x.driver.label, kind: x.driver.kind, confidence: confidenceOf(x.driver).level, confidence_reason: confidenceOf(x.driver).reason, side: x.side, state: x.state,
-        projected_to_month_end: x.projected, sunk_so_far: x.sunk, recoverable: x.recoverable,
+        projected_to_month_end: x.projected, sunk_so_far: x.sunk, recoverable: x.recoverable, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100,
         ...(x.driver.kind === "waste" ? { applied_by: ownerOf(x.driver.id)?.name ?? "admin, on approval" } : {}),
         confidence_weighted_roi: Math.round(x.roiWeighted * 100) / 100, evidence: x.driver.evidence, start_day: x.driver.startDay,
       }));
@@ -128,7 +128,7 @@ export const TOOLS: ToolDef[] = [
             how: "The month's overrun is spread evenly across the team and the month: first a cheaper model, then paused runs, then runs held for a few hours; a hard stop only as a last resort. Work producing results is slowed last.",
             people_affected: p.members.length, share_of_runs_slowed_or_held_pct: Math.round(p.teamShare * 100),
             over_monthly_limit: p.capsBlocked, first_cutoff_day_with_plain_monthly_limit: p.capsFirstBlockDay,
-            from_today_cheaper_model: p.split.cheaper, from_today_paused: p.split.deferred, from_today_hard_throttled: p.split.held,
+            from_today_cheaper_model: p.split.cheaper, from_today_paused: p.split.deferred, from_today_hard_throttled: p.split.held, from_today_slowed_total: p.split.cheaper + p.split.deferred + p.split.held,
           };
         })(),
         windows_counterfactual: cf && { hours_to_fallback: cf.hoursToFallback, loop_cost_actual: r(cf.actualCost), loop_cost_with_windows: Math.round(cf.windowsOnly / 100) * 100, loop_cost_with_windows_and_detection: Math.round(cf.withDetection / 100) * 100 },
@@ -299,7 +299,7 @@ TOOLS.push({
   phase: "Looked into it",
   run: (ctx, a) => {
     const rows = agentsOf(ctx.demo, focus(ctx, a.group));
-    return { data: { agents: rows.map((x) => ({ source: x.label, team: x.team, lands_at: x.landing, state: x.state })) }, summary: `${rows.length} agents` };
+    return { data: { agents: rows.map((x) => ({ source: x.label, team: x.team, lands_at: x.landing, state: x.state, ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
   },
 }, {
   name: "lookup_faq",

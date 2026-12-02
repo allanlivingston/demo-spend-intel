@@ -267,7 +267,7 @@ function CfoBriefCard({ a, status }: { a: CfoBrief; status?: ArtifactStatus }) {
       </ul>
       <div className="grid grid-cols-2 gap-2 text-[13px]">
         {advanced && <div><span className="text-muted">Planned spend approved this month</span><div className="font-medium">{pct(a.overrideRate)}</div></div>}
-        <div><span className="text-muted">Work slowed without it</span><div className="font-medium">{usd(a.throttledAvoided)}</div></div>
+        <div><span className="text-muted">Work at risk without it</span><div className="font-medium">{usd(a.throttledAvoided)}</div></div>
       </div>
       <p className="rounded-md bg-emerald-50/60 px-3 py-2 text-[13px]">{a.recommendation}</p>
       <div className="flex gap-2">

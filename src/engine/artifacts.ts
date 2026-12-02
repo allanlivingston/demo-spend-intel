@@ -195,7 +195,7 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
   const recommendation =
     requested === 0
       ? "No increase needed: the budget covers where spend lands."
-      : `Approve ${usd(requested)}. The extra spend is new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, not waste.${throttledBase > 0 ? ` Without it, ${usd(throttledBase)} of that work is slowed or held.` : ""}`;
+      : `Approve ${usd(requested)}. The extra spend is new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, not waste.${throttledBase > 0 ? ` Without it, ${usd(throttledBase)} of that work goes past people's monthly limits.` : ""}`;
   const name = GROUPS[g].name;
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;
   const covers = requested > 0 ? `It covers ${usd(fund)} of new work${waiting > 0 ? ` and ${usd(waiting)} until the dev tools team ships their fix` : ""}${fix > 0 ? ` and ${usd(fix)} of waste not yet fixed` : ""}.` : "";
@@ -219,7 +219,7 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
     ...evidence.filter((e) => e.detail !== "None").map((e) => `- ${e.tier}: ${e.detail}`),
     ``,
     ...(isAdvanced() ? [`**Planned spend approval rate this month:** ${Math.round(rate * 100)}%`] : []),
-    `**Work slowed without it:** ${usd(throttledBase)}`,
+    `**Work at risk without it:** ${usd(throttledBase)}`,
     ``,
     `**Recommendation:** ${recommendation}`,
   ].join("\n");

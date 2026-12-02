@@ -1,7 +1,7 @@
 // Derived views: KPIs, the fund-or-fix breakdown, headlines, alerts, counterfactuals.
 import { isAdvanced, shownInView } from "./viewMode";
 import { pacing } from "./pacing";
-import { TODAY } from "./calendar";
+import { byDay, TODAY } from "./calendar";
 import { baseLanding, GROUP_IDS, GROUPS, newHires, tenuredMembers, workstreamsOf } from "./data";
 import {
   askFor, driverEffects, driversOf, evidenceTier, forecast, hurdleOf, isDeclined, memberProjections, poolOf, rebalanceRecipient, scenarioOf, throttle,
@@ -162,7 +162,7 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
     const pc = pacing(s, "pe");
     if (!isAdvanced()) return lead(fundLine(s));
     if (pc.members.length) return lead(`About ${Math.round(pc.teamShare * 100)}% of runs are slowed or held each day to stay within limits. Move unused budget to the payments refactor.`);
-    return lead(`${t.newHiresCutOff} engineers reach their monthly limit by day ${t.newHiresCutOffBy}. Move unused budget to the payments refactor.`);
+    return lead(`${t.newHiresCutOff} engineers reach their monthly limit ${byDay(t.newHiresCutOffBy ?? TODAY)}. Move unused budget to the payments refactor.`);
   }
   return over > 0 ? `${usd100(over)} over budget.` : "All teams on pace.";
 }
@@ -228,9 +228,11 @@ export function windowsCounterfactual(s: DemoState) {
 
 export interface PeopleSummary { people: number; newPeople: number; landing: number; blocked: number; workstreams: { name: string; people: number; blocked: number }[] }
 /** kind: what the spend is (base: scheduled runs and service accounts; waste or growth: from a driver). */
-export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "waiting"; kind: "base" | "waste" | "growth" }
+export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }
 
 /** Spend run by people (aggregates only, never per person) and by autonomous agents, for one team. */
+const lcFirst = (x: string) => /^\d/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
+
 export function usersAndAgents(s: DemoState, g: GroupId): { people: PeopleSummary; agents: AgentRow[] } {
   const ms = memberProjections(s, g);
   const people: PeopleSummary = {
@@ -247,9 +249,11 @@ export function usersAndAgents(s: DemoState, g: GroupId): { people: PeopleSummar
     { id: "service", label: "Scheduled runs and service accounts", landing: Math.round((1 - GROUPS[g].memberShare) * baseLanding(g) / 100) * 100, state: "running", kind: "base" },
     ...driverEffects(s, g).filter((e) => e.driver.agentShare > 0).map((e) => ({
       id: e.driver.id,
-      // Growth drivers are people; this row is only the agent runs they start.
-      label: e.driver.kind === "growth" ? `Agent runs: ${e.driver.label.charAt(0).toLowerCase()}${e.driver.label.slice(1)}` : e.driver.label,
-      landing: Math.round(e.driver.agentShare * (e.sunk + e.forward) / 100) * 100,
+      // The same plain name the cards use. Growth drivers are people; this row is only the agent runs they start.
+      label: e.driver.kind === "growth" ? `Agent runs: ${lcFirst(e.driver.plain ?? e.driver.label)}` : e.driver.plain ?? e.driver.label,
+      // Waste is all agent runs, so its row is the waste's whole cost this month, beside what its fix saves (the card's figure).
+      landing: Math.round((e.driver.kind === "waste" ? 1 : e.driver.agentShare) * (e.sunk + e.forward) / 100) * 100,
+      saves: e.driver.kind === "waste" ? recoveryOf(e.driver) : undefined,
       state: (e.fixed ? "fixed" : waitingOnOwner(s, e.driver.id) ? "waiting" : "running") as AgentRow["state"],
       kind: (e.driver.kind === "waste" ? "waste" : "growth") as AgentRow["kind"],
     })),

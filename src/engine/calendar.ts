@@ -2,6 +2,8 @@
 export const DAYS = 30;
 export const TODAY = 18;
 export const Z90 = 1.2816;
+/** "by day 22", or "by today" when that day is today or past: never "by day 18" on day 18. */
+export const byDay = (day: number) => (day <= TODAY ? "by today" : `by day ${day}`);
 
 /** 0 = Monday ... 6 = Sunday, with day 18 a Monday. */
 export function weekday(day: number): number {

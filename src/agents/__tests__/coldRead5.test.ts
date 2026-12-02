@@ -48,3 +48,14 @@ test("\"Why this amount?\" says where the $8,200 comes from instead of repeating
   const text = offlinePlan({ agent: "chat", prompt: "Why this amount?", demo, group: "pe", pinned: ["Draft waiting: cfo_brief"] }).text;
   expect(text).toBe("$8,200 is the gap between the $48,200 forecast and the $40,000 budget. It covers $6,100 of new work and $2,100 until the dev tools team ships their fix. Once that fix ships, the team lands $2,100 under the new budget.");
 });
+
+test("the Agents tab names waste as the cards do and shows the card's saving", async () => {
+  const { agentsOf, driverEffects, recoveryOf } = await import("@/engine");
+  const s = initialState("C");
+  for (const e of driverEffects(s, "pe").filter((x) => x.driver.kind === "waste")) {
+    const row = agentsOf(s, "pe").find((a) => a.id === e.driver.id)!;
+    expect(row.label).toBe(e.driver.plain);
+    expect(row.saves).toBe(recoveryOf(e.driver));
+    expect(row.landing).toBe(Math.round((e.sunk + e.forward) / 100) * 100);
+  }
+});
