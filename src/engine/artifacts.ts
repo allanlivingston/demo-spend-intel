@@ -7,7 +7,6 @@ import { askFor, driverEffects, evidenceTier, forecast, MAX_TARGET_CHANGE, poolO
 import { evidenceAge } from "./pacing";
 import { ownerOf, policyRow } from "./routing";
 import { SIGNAL_COUNTS } from "./evidence";
-import { isAdvanced } from "./viewMode";
 import type { DemoState, GroupId } from "./types";
 
 const StatusZ = z.enum(["On track", "Budget remaining", "Over budget"]);
@@ -80,6 +79,9 @@ export const CfoBriefZ = z.object({
   fund: z.number(),
   waiting: z.number().optional(),
   covers: z.string().optional(),
+  /** The brief in three lines: the request, why, and what is already done. */
+  why: z.string().optional(),
+  done: z.string().optional(),
   evidence: z.array(z.object({ tier: z.string(), count: z.number(), detail: z.string() })),
   overrideRate: z.number(),
   throttledAvoided: z.number(),
@@ -197,35 +199,28 @@ export function draftCfoBrief(s: DemoState, g: GroupId): CfoBrief {
       ? "No increase needed: the budget covers where spend lands."
       : `Approve ${usd(requested)}. The extra spend is new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, not waste.`;
   const name = GROUPS[g].name;
+  // Why: the new work and its two strongest signs that it is paying off.
+  const growth = drivers.filter((d) => d.kind === "growth");
+  const why = growth.length
+    ? `Why: ${growth.map((d) => `${(d.plain ?? d.label).charAt(0).toLowerCase()}${(d.plain ?? d.label).slice(1)} (${(d.plainEvidence ?? d.evidence).slice(0, 2).join(", ")})`).join("; ")}.`
+    : "";
+  const saved = Math.round(driverEffects(s, g).filter((e) => e.driver.kind === "waste" && e.fixed).reduce((a, e) => a + e.recovered, 0) / 100) * 100;
+  const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`].filter(Boolean).join(" ");
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;
   const covers = requested > 0 ? `It covers ${usd(fund)} of new work${waiting > 0 ? ` and ${usd(waiting)} until the dev tools team ships their fix` : ""}${fix > 0 ? ` and ${usd(fix)} of waste not yet fixed` : ""}.` : "";
   const statusAfter = forecast({ ...s, budgetRevisions: { ...s.budgetRevisions, [g]: newBudget } }, g).status;
-  // The request covers where spend is expected to land; the high case can still run over the new budget.
-  const highOver = Math.round(f.p90 / 100) * 100 - newBudget;
+  // The same three lines as the card.
   const markdown = [
     `# Budget owner brief: ${name}`,
     ``,
-    `**Request:** ${usd(requested)} (budget ${usd(pool)} to ${usd(newBudget)})`,
-    ``,
-    `| | Now | If approved |`,
-    `|---|---|---|`,
-    `| Forecast | ${usd(f.p50)} | ${usd(f.p50)} |`,
-    `| High case | ${usd(Math.round(f.p90 / 100) * 100)} | ${usd(Math.round(f.p90 / 100) * 100)}${highOver > 0 ? ` (${usd(highOver)} over)` : ""} |`,
-    `| Status | ${f.status} | ${statusAfter} |`,
-    ``,
-    covers,
-    ``,
-    `**Evidence:**`,
-    ...evidence.filter((e) => e.detail !== "None").map((e) => `- ${e.tier}: ${e.detail}`),
-    ``,
-    ...(isAdvanced() ? [`**Planned spend approval rate this month:** ${Math.round(rate * 100)}%`] : []),
-    ``,
-    `**Recommendation:** ${recommendation}`,
-  ].join("\n");
+    `Request +${usd(requested)} for ${name} (${usd(pool)} to ${usd(newBudget)}).`,
+    why,
+    done,
+  ].filter((l, i) => i < 3 || l).join("\n");
   return {
     kind: "cfo_brief", id: `cfo-${g}`, groupId: g, groupName: name, currentBudget: pool, requested, newBudget,
     p50: f.p50, p90: f.p90, statusBefore: f.status, statusAfter, fix, fund, waiting, covers, evidence, overrideRate: rate,
-    throttledAvoided: throttledBase, recommendation, outputPer1k, markdown,
+    throttledAvoided: throttledBase, recommendation, outputPer1k, markdown, why, done,
   };
 }
 

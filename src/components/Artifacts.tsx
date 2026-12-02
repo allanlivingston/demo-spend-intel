@@ -234,32 +234,15 @@ function OverrideCard({ a, status }: { a: OverrideArtifact; status?: ArtifactSta
 
 function CfoBriefCard({ a, status }: { a: CfoBrief; status?: ArtifactStatus }) {
   const approveRevision = useStore((s) => s.approveRevision);
-  const advanced = useStore((s) => s.advanced);
   const [copied, setCopied] = useState(false);
   return (
     <Shell title="Budget owner brief" status={status}>
+      {/* Three lines: the request, why, and what is already done. */}
       <div className="text-base font-semibold">
-        Request +{usd(a.requested)} <span className="text-[15px] font-normal text-muted">({a.groupName}: {usd(a.currentBudget)} to {usd(a.newBudget)})</span>
+        Request +{usd(a.requested)} for {a.groupName} <span className="text-[15px] font-normal text-muted">({usd(a.currentBudget)} to {usd(a.newBudget)})</span>
       </div>
-      <table className="w-full text-[13px]">
-        <thead><tr className="text-left text-muted"><th className="font-normal" /><th className="font-normal">Now</th><th className="font-normal">If approved</th></tr></thead>
-        <tbody className="tabular-nums">
-          <tr><td className="text-muted">Budget</td><td>{usd(a.currentBudget)}</td><td className="font-semibold">{usd(a.newBudget)}</td></tr>
-          <tr><td className="text-muted">Forecast</td><td>{usd(a.p50)}</td><td>{usd(a.p50)}</td></tr>
-          <tr><td className="text-muted">High case</td><td>{usd(Math.round(a.p90 / 100) * 100)}</td><td>{usd(Math.round(a.p90 / 100) * 100)}{Math.round(a.p90 / 100) * 100 > a.newBudget && <span className="text-warn-ink"> ({usd(Math.round(a.p90 / 100) * 100 - a.newBudget)} over)</span>}</td></tr>
-          <tr><td className="text-muted">Status</td><td><StatusPill status={a.statusBefore} /></td><td><StatusPill status={a.statusAfter} /></td></tr>
-        </tbody>
-      </table>
-      {a.covers && <div className="text-[13px] text-muted">{a.covers}</div>}
-      <ul className="space-y-0.5 text-[13px]">
-        {a.evidence.filter((e) => e.detail !== "None").map((e) => (
-          <li key={e.tier}><span className="font-semibold">{e.tier}</span><span className="block text-muted">{e.detail}</span></li>
-        ))}
-      </ul>
-      <div className="grid grid-cols-2 gap-2 text-[13px]">
-        {advanced && <div><span className="text-muted">Planned spend approved this month</span><div className="font-medium">{pct(a.overrideRate)}</div></div>}
-      </div>
-      <p className="rounded-md bg-emerald-50/60 px-3 py-2 text-[13px]">{a.recommendation}</p>
+      {a.why && <p className="text-[14px]">{a.why}</p>}
+      {a.done && <p className="text-[14px]">{a.done}</p>}
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => { navigator.clipboard?.writeText(a.markdown); setCopied(true); }}>
           <Copy size={13} /> {copied ? "Copied" : "Copy text"}
