@@ -71,7 +71,8 @@ export function sunkOf(g: GroupId, d: Driver): number {
 
 export function driverEffects(s: DemoState, g: GroupId): DriverEffect[] {
   return driversOf(s, g).map((d) => {
-    const fixed = s.appliedFixes.includes(d.id);
+    // A fix sent to its owner counts as saved, the same as one the admin applies (CALCS.md section 3).
+    const fixed = s.appliedFixes.includes(d.id) || (s.handedOff ?? []).includes(d.id);
     const recovered = fixed ? recoveryOf(d) : 0;
     let sigma = fixed ? 0 : d.sigma;
     if (s.rebalanceApplied && d.workstreamId === rebalanceRecipient(g) && d.kind === "growth") sigma *= FUNDED_SIGMA_FACTOR;

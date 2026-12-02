@@ -294,7 +294,7 @@ TOOLS.push({
   },
 }, {
   name: "list_agents",
-  description: "Autonomous agent sources for a group (scheduled runs and service accounts, Claude Code subagents, MCP connectors, cache-dependent tools): each one's forecast for this month and whether it is running, fixed or waiting on its owner.",
+  description: "Autonomous agent sources for a group (scheduled runs and service accounts, Claude Code subagents, MCP connectors, cache-dependent tools): each one's forecast for this month and whether it is running or fixed (a fix sent to its owner counts as fixed).",
   shape: { group: GroupArg.optional() },
   phase: "Looked into it",
   run: (ctx, a) => {
@@ -415,8 +415,8 @@ const SHAPED_TOOLS: ToolDef[] = [
       const t = throttle(ctx.demo, g);
       const p = pacing(ctx.demo, g);
       const openWaste = breakdown(ctx.demo, g).rows.filter((x) => x.driver.kind === "waste" && x.state === "open");
-      const mine = openWaste.filter((x) => !ownerOf(x.driver.id)).map((x) => x.driver.id);
-      const owners = r(openWaste.filter((x) => ownerOf(x.driver.id)).reduce((s, x) => s + x.recoverable, 0));
+      // Every open fix, the owner's included: a fix sent to its owner counts as saved.
+      const allFixes = openWaste.map((x) => x.driver.id);
       const data = {
         team: GROUPS[g].name, budget: r(f.pool), lands_at_if_nothing_changes: r(f.p50), status: f.status,
         doing_nothing: {
@@ -431,7 +431,7 @@ const SHAPED_TOOLS: ToolDef[] = [
           ...overlapOf(ctx.demo, g).under_pacing, share_of_runs_slowed_or_held_pct: Math.round(p.teamShare * 100),
         },
         fixing_the_waste: openWaste.length
-          ? { fixable_waste: r(k.fixableWaste), lands_at_after_your_fixes: r(forecast({ ...ctx.demo, appliedFixes: [...ctx.demo.appliedFixes, ...mine] }, g).p50), of_it_waiting_on_an_owner: owners }
+          ? { fixable_waste: r(k.fixableWaste), lands_at_after_all_fixes: r(forecast({ ...ctx.demo, appliedFixes: [...ctx.demo.appliedFixes, ...allFixes] }, g).p50) }
           : { note: "No waste left to fix." },
         how_to_answer: "Answer for the choice asked about, using only that choice's figures; never mix pacing figures into doing nothing or hard limits. Say what happens to people (who is cut off or slowed, and whether their work is producing results) as well as to spend.",
       };

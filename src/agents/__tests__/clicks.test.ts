@@ -119,14 +119,13 @@ describe.each(SCENARIOS)("scenario %s", (sc) => {
 });
 
 describe("state moves the chips forward", () => {
-  test("waste fixed by the admin leaves only what waits on the repo owner", () => {
+  test("waste fixed by the admin, with the owner's fix sent, leaves nothing waiting", () => {
     const demo: DemoState = { ...initialState("A"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
     const texts = chips(demo, "pe").map((c) => c.text);
-    // The recap says what waits on the owner; the chips offer the owner's side (demo) and point forward.
-    expect(texts).toContain("Owner shipped the fix (demo)");
+    // A fix sent to its owner counts as saved, so the chips point forward with no owner's side to wait for.
+    expect(texts).not.toContain("Owner shipped the fix (demo)");
     expect(texts).not.toContain("Fix all the waste");
-    // Still asked from Learn more under Waiting on owner.
-    expectGoodAnswer(demo, "pe", "What waits on the dev tools team?");
+    expect(texts).toContain("Try another situation");
   });
 
   test("a pending draft swaps in questions about that draft, with the draft as context", () => {

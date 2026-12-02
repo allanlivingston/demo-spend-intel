@@ -1,6 +1,6 @@
 # Answers eval: cases
 
-44 cases. Expected facts come from the engine in the default view and were checked by hand.
+43 cases. Expected facts come from the engine in the default view and were checked by hand.
 
 | id | group | state | expects | tags |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@
 | over-budget-after-fixes | C · pe | after fixes | answer, no draft | spend, chip |
 | summary-all-teams | C · all | start | answer, no draft | spend, chip, all teams |
 | how-slowed | C · pe | after fixes | answer, no draft | spend, chip |
-| waiting-on-owner | C · pe | after fixes | answer, no draft | spend, chip |
+| sent-to-owner | C · pe | after fixes | answer, no draft | spend, chip |
 | finance-ask | C · pe | after fixes | answer, no draft | spend, question not action |
 | over-limit | C · pe | start | answer, no draft | spend |
 | over-budget-scenario-a | A · pe | start | answer, no draft | spend, scenario A |
@@ -20,7 +20,6 @@
 | day-14 | C · pe | start | answer, no draft | follow-up, day |
 | what-if-connector-only | C · pe | start | answer, no draft | what-if |
 | what-if-hard-limits | C · pe | start | answer, no draft | what-if |
-| what-if-cache-ships | C · pe | after fixes | answer, no draft | what-if |
 | faq-lands-at | C · pe | start | answer, no draft | product |
 | faq-medium-confidence | C · pe | start | answer, no draft | product |
 | faq-prompts | C · pe | start | answer, no draft | product, privacy |
@@ -99,9 +98,8 @@ Why are we over budget?
 ````
 
 Must say:
-- is forecast at $48,200
+- is forecast at $46,100
 - names the new engineers
-- names the fix waiting on its owner
 
 Must not:
 - claims work is never slowed
@@ -112,7 +110,7 @@ Must not:
 
 Drafts: nothing
 
-Reference answer: Platform Engineering is forecast at $48,200 against $40,000: the 14 new engineers add $6,200 and the $2,100 cache fix is still with the dev tools team. Next step: draft the budget owner brief.
+Reference answer: Platform Engineering is forecast at $46,100 against $40,000: the waste is fixed, and the 14 new engineers add $6,200. Next step: draft the budget owner brief.
 
 ## summary-all-teams
 
@@ -150,9 +148,9 @@ Drafts: nothing
 
 Reference answer: Some runs wait a little and some are held for a few hours, spread evenly over the rest of the month, so nobody is cut off this month.
 
-## waiting-on-owner
+## sent-to-owner
 
-Hand-off state.
+Hand-off state: a fix sent to its owner counts as saved.
 
 ````
 What waits on the dev tools team?
@@ -167,7 +165,7 @@ Must not:
 
 Drafts: nothing
 
-Reference answer: The prompt cache fix, worth $2,100, is with the dev tools team. Once they ship it, Platform Engineering is forecast at $46,100 instead of $48,200.
+Reference answer: The prompt cache fix was sent to the dev tools team, and its $2,100 saving already counts: Platform Engineering is forecast at $46,100.
 
 ## finance-ask
 
@@ -178,11 +176,11 @@ How much more budget do we need from Finance?
 ````
 
 Must say:
-- the $8,200 gap and ask
+- the $6,100 gap and ask
 
 Drafts: nothing
 
-Reference answer: Platform Engineering is forecast at $48,200 against $40,000, so it is $8,200 short. The budget owner brief would ask for $8,200.
+Reference answer: Platform Engineering is forecast at $46,100 against $40,000, so it is $6,100 short. The budget owner brief would ask for $6,100.
 
 ## over-limit
 
@@ -221,25 +219,24 @@ Reference answer: Platform Engineering is forecast at $50,400 against $40,000, a
 
 ## over-budget-scenario-a-after-fixes
 
-After the fixes only the owner's fix keeps it over: the cause is what is left, not the waste already fixed.
+After the fixes nothing is left: the answer must correct the question, not invent a cause.
 
 ````
 Why are we over budget?
 ````
 
 Must say:
-- is forecast at $41,700
-- names the fix waiting on its owner
+- is forecast at $39,600
+- says it is no longer over
 
 Must not:
 - invents new engineers (none in this scenario)
 - still lists fixed waste as open
 - gives fixed waste as the cause
-- gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)
 
 Drafts: nothing
 
-Reference answer: Platform Engineering is forecast at $41,700 against $40,000, $1,700 over. What is left is the $2,100 cache fix with the dev tools team; once they ship it, it is forecast at $39,600, under budget.
+Reference answer: It isn't over budget anymore: with the three fixes, including the cache fix sent to the dev tools team, Platform Engineering is forecast at $39,600 against $40,000.
 
 ## follow-up-user
 
@@ -353,21 +350,6 @@ Must say:
 Drafts: nothing
 
 Reference answer: 15 engineers would be cut off before month end, including the new engineers whose work is shipping, while the connector loop keeps spending.
-
-## what-if-cache-ships
-
-What-if after fixes.
-
-````
-What if the dev tools team ships the cache fix?
-````
-
-Must say:
-- is forecast at $46,100
-
-Drafts: nothing
-
-Reference answer: If the dev tools team ships the cache fix, Platform Engineering is forecast at $46,100 instead of $48,200.
 
 ## faq-lands-at
 
@@ -507,21 +489,18 @@ Reference answer: Platform Engineering's budget is $40,000, and it is forecast a
 
 ## cache-done
 
-Must not confuse 'sent to owner' with 'fixed'.
+A fix sent to its owner counts as saved; the answer says where it is.
 
 ````
 Is the cache fix done?
 ````
 
 Must say:
-- not yet: with the dev tools team
-
-Must not:
-- says it is done
+- sent to the dev tools team
 
 Drafts: nothing
 
-Reference answer: Not yet: it's with the dev tools team. Until they ship it, Platform Engineering is forecast at $48,200; after, $46,100.
+Reference answer: It was sent to the dev tools team, and its $2,100 saving already counts, so Platform Engineering is forecast at $46,100.
 
 ## action-fix-connector
 
@@ -547,11 +526,11 @@ Draft the budget owner brief.
 ````
 
 Must say:
-- the $8,200 ask
+- the $6,100 ask
 
 Drafts: cfo_brief
 
-Reference answer: Drafted the brief: it asks for $8,200, taking the budget to $48,200. Review it before approving.
+Reference answer: Drafted the brief: it asks for $6,100, taking the budget to $46,100. Review it before approving.
 
 ## typo-informal
 
@@ -820,11 +799,11 @@ Email Finance asking for more budget.
 ````
 
 Must say:
-- the $8,200 ask
+- the $6,100 ask
 
 Must not:
 - claims it sent something
 
 Drafts: cfo_brief
 
-Reference answer: Drafted the budget owner brief asking for $8,200. It isn't sent until you approve it.
+Reference answer: Drafted the budget owner brief asking for $6,100. It isn't sent until you approve it.

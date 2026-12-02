@@ -134,15 +134,11 @@ describe("determinism", () => {
 });
 
 describe("fixes owned by someone else", () => {
-  test("counts the dev tools team's cache fix only once it ships", () => {
-    const a = initialState("A");
-    const sent = { ...a, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
-    expect(Math.round(forecast(sent, "pe").p50)).toBe(41_700);
+  test("counts the dev tools team's cache fix as saved once it is sent", () => {
+    const sent = { ...initialState("A"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
+    expect(Math.round(forecast(sent, "pe").p50)).toBe(39_600);
     expect(kpis(sent, "pe").fixableWaste).toBe(0);
-    expect(kpis(sent, "pe").waitingOnOwner).toBe(2_100);
-    expect(headline(sent, "pe")).toBe("$1,700 over budget until the dev tools team fixes the prompt cache.");
-    const shipped = { ...sent, appliedFixes: [...sent.appliedFixes, "a-cache"] };
-    expect(Math.round(forecast(shipped, "pe").p50)).toBe(39_600);
-    expect(kpis(shipped, "pe").waitingOnOwner).toBe(0);
+    expect(kpis(sent, "pe").waitingOnOwner).toBe(0);
+    expect(headline(sent, "pe")).toBe("On track. Forecast $39,600 of $40,000.");
   });
 });

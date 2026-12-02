@@ -26,10 +26,8 @@ export function settledLine(a: Artifact): string {
     const applied = mine.length ? `Applied ${mine.length === 1 ? "1 fix" : `${mine.length} fixes`}` : "";
     const sent = theirs.length ? `sent ${theirs.length === 1 ? "1" : theirs.length} to ${ownerOf(theirs[0].driverId)!.short}` : "";
     const done = [applied, sent].filter(Boolean).join(" and ");
-    // Only what the admin applied is in effect now; a fix sent to another team saves nothing until they ship it.
-    const now = mine.length ? `saves ${sum(mine)} now` : "";
-    const later = theirs.length ? `${mine.length ? "" : "saves "}${sum(theirs)} once ${mine.length ? `${ownerOf(theirs[0].driverId)!.short} ships their fix` : "they ship it"}` : "";
-    return `${done.charAt(0).toUpperCase()}${done.slice(1)} · ${[now, later].filter(Boolean).join(", ")}`;
+    // A fix sent to its owner counts as saved, like the ones the admin applies.
+    return `${done.charAt(0).toUpperCase()}${done.slice(1)} · saves ${sum(a.rows)}`;
   }
   if (a.kind === "cfo_brief") return `Budget owner approved · budget now ${usd(a.newBudget)}`;
   if (a.kind === "governed_override") return `Approved as planned spend · ${driverById(a.driverId)?.label ?? a.driverId}`;

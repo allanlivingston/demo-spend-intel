@@ -32,8 +32,8 @@ Spend that produced nothing and can be stopped without losing any work: a connec
 ## What is work at risk?
 The work that would be stopped if today's monthly limits per person were enforced. It only counts people whose work is producing results, so it is the cost of cutting off the wrong people.
 
-## What does waiting on owner mean?
-Some fixes are outside your permissions, like a shared Claude Code setup another team owns. When you apply the changes, those are sent to the owner, and the savings only count once they ship the fix.
+## What happens to a fix another team owns?
+Some fixes are outside your permissions, like a shared Claude Code setup another team owns. When you apply the changes, those are sent to the owner to ship, and their savings count right away, like your own changes.
 
 ## What do High, Medium and Low confidence mean?
 How sure the recommendation is. For a fix: how sure we are the spend is wasted (usually High, because nothing was produced). For funding: how strong the proof is that the spend pays off. High: the results are delivered, or the code is still in use after 30 days. Medium: work is being shipped (merged code, passing tests), or the team has reported it, but it isn't proven to last yet. Low: only usage so far.
@@ -66,7 +66,7 @@ The waste keeps running to the end of the month, the team goes over budget, and 
 No. It only uses billing and usage numbers. The prompt cache problem, for example, was found from cache usage numbers, not from what any prompt says, so it works even for companies that don't let Anthropic keep any data.
 
 ## What are the Users and Agents tabs?
-Users lists everyone on the team, with the people who need attention first: spend so far, where they end the month and whether they are slowed. Anyone over their monthly limit shows "Over limit" first. While the team is over budget the new engineers show "Over limit · protected"; once the budget owner approves the increase they show "Funded", and nobody is slowed. Agents lists spend that runs on its own (Claude Code helpers, connectors to other tools, scheduled runs) with what each costs this month and whether it is running, fixed or waiting on its owner; waste shows what its fix saves, the same figure as its card. Ask Claude about any row.
+Users lists everyone on the team, with the people who need attention first: spend so far, where they end the month and whether they are slowed. Anyone over their monthly limit shows "Over limit" first. While the team is over budget the new engineers show "Over limit · protected"; once the budget owner approves the increase they show "Funded", and nobody is slowed. Agents lists spend that runs on its own (Claude Code helpers, connectors to other tools, scheduled runs) with what each costs this month and whether it is running or fixed; waste shows what its fix saves, the same figure as its card. Ask Claude about any row.
 
 ## What do people see about their own spend?
 A short private note, only to them, never shared with the team. For example: "About 8% of your runs now use Sonnet or wait a little, so nobody is cut off", or, for the new engineers, "You're past your share, but your work is shipping, so you won't be slowed." Hover over someone's status in the Users tab to see their note.

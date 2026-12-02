@@ -1,9 +1,9 @@
 # How every figure is calculated
 
-Scenario: **Waste and new work**, Platform Engineering (the default demo). Engine at commit 7bd0120, plus the wording fixes in section 10. Every figure in sections 2 to 8 is locked by `src/engine/__tests__/calcs.test.ts`: if a change moves one, that test fails until this file is updated.
+Scenario: **Waste and new work**, Platform Engineering (the default demo). Engine at commit d57625d, plus the rule that a fix sent to its owner counts as saved (section 3). Every figure in sections 2 to 8 is locked by `src/engine/__tests__/calcs.test.ts`: if a change moves one, that test fails until this file is updated.
 
 Checked twice:
-1. **Engine output.** Every figure below was printed from the engine itself at four stages: start, after the fixes, after approval, after the cache fix ships.
+1. **Engine output.** Every figure below was printed from the engine itself at three stages: start, after the fixes, after approval.
 2. **Independent recomputation.** The team-level figures were recomputed in Python from the raw inputs alone, without the app's code. Every one matched. The exceptions are per-person figures, which depend on the seeded spread of people, so only the engine gives them.
 
 Figures in **bold** are what the app shows.
@@ -71,14 +71,15 @@ What is left after each fix:
 
 ## 3. The forecast (where spend lands)
 
-**Forecast = normal work + every cause's month total − what applied fixes save.**
+**Forecast = normal work + every cause's month total − what the fixes save.**
+
+A fix counts as saved when you apply it **or** when you send it to its owner. The cache fix is a code change, so it goes to the dev tools team, and its $2,100 counts as soon as it is sent.
 
 | Stage | Calculation | Forecast |
 |---|---|---|
 | Start | 38,900 + 4,240 + 4,860 + 2,400 + 6,500 | **$56,900** |
-| You apply 2 fixes; cache sent to dev tools | 56,900 − 4,100 − 4,600 | **$48,200** |
-| Budget owner approves | unchanged (approval moves the budget, not spend) | **$48,200** on **$48,200** |
-| Dev tools team ships the cache fix | 48,200 − 2,100 | **$46,100** |
+| You apply 2 fixes and send the cache fix to dev tools | 56,900 − 4,100 − 4,600 − 2,100 | **$46,100** |
+| Budget owner approves | unchanged (approval moves the budget, not spend) | **$46,100** on **$46,100** |
 
 Status rule:
 - **Over budget** when the forecast, in whole dollars, is above the budget.
@@ -92,19 +93,16 @@ Status rule:
 | Stage | Spread | High case | Shown |
 |---|---|---|---|
 | Start (all 4 causes running) | √(1,794.6² + 1,310² + 1,381² + 441² + 1,346²) = 2,974.9 | 60,712.6 | **$60,700** |
-| After fixes (cache + new work) | √(1,794.6² + 441² + 1,346²) = 2,286.2 | 51,130.0 | **$51,100**, **$2,900 over** $48,200 |
-| After the cache fix ships (new work only) | √(1,794.6² + 1,346²) = 2,243.3 | 48,975.0 | $49,000, $800 over $48,200 |
+| After fixes (new work only) | √(1,794.6² + 1,346²) = 2,243.3 | 48,975.0 | **$49,000**, **$2,900 over** $46,100 |
 
 ---
 
 ## 4. The ask
 
-**Ask = forecast − budget, once your own fixes are in.** The ask is the exact gap. It is only shown to the next $100, and here it is already exact.
+**Ask = forecast − budget, once all the waste is fixed.** The ask is the exact gap.
 
-- $48,200 − $40,000 = **$8,200**.
-- It splits into two parts: **$6,100** still over once all the waste is fixed ($46,100 − $40,000), plus **$2,100** until the dev tools team ships the cache fix.
-- Check: 6,100 + 2,100 = 8,200.
-- Once the cache fix ships, the team lands $48,200 − $46,100 = **$2,100** under the new budget.
+- $46,100 − $40,000 = **$6,100**.
+- It is all new work: the headline says "Fix $10,800 of waste, then ask for $6,100.", and the line under it "$6,100 covers the 14 new engineers' work, which is still over budget once all the waste is fixed."
 
 ### What the $6,100 is, precisely
 The app calls $6,100 "new work". It is the gap left once every fix is in, and that gap is made of:
@@ -125,9 +123,10 @@ The new engineers' figure appears in four forms. Each is right for what it measu
 - **$3,300** of agent runs (see section 6).
 
 ### The brief
-- **Request +$8,200**, budget $40,000 to $48,200.
-- Forecast $48,200 now and if approved.
-- High case **$51,100 ($2,900 over)**.
+- **Request +$6,100**, budget $40,000 to $46,100.
+- "It covers $6,100 of new work."
+- Forecast $46,100 now and if approved.
+- High case **$49,000 ($2,900 over)**.
 - Status Over budget → On track.
 
 ---
@@ -159,7 +158,7 @@ The reviewer assumed a $600 limit because the app didn't show the limits. The Us
 |---|---|---|
 | Start | 9 new engineers above $250: (612 + 615 + 618 + 622 + 626 + 630 + 635 + 642 + 650) − 9 × 250 = 5,650 − 2,250 = 3,400. The 9 existing engineers over $600 add $106. | **$3,506** |
 | After fixes | Only the 9 new engineers remain over | **$3,400** |
-| After approval | The added $8,200 covers the 9 new engineers' $3,400 | $0 |
+| After approval | The added $6,100 covers the 9 new engineers' $3,400 | $0 |
 
 ---
 
@@ -199,14 +198,12 @@ Pacing replaces cut-offs for **people**:
 | Stage | Slowed from today | Cheaper model | Wait | Held a few hours | Share of team's runs |
 |---|---|---|---|---|---|
 | Start | **$1,903** | $1,159 | $521 | $223 | **9%** |
-| After fixes | **$1,210** | $726 | $339 | $145 | **7%** |
+| After fixes | **$1,000** | $600 | $280 | $120 | **6%** |
 | After approval | $0 | | | | 0% |
 
-Pacing **does not change the forecast and does not close the budget gap.** The forecast is where spend lands if nothing is cut off. $1,210 of slowing against an $8,200 gap is not a contradiction: the gap is closed only by the fixes ($10,800) and the approved increase ($8,200).
+Pacing **does not change the forecast and does not close the budget gap.** The forecast is where spend lands if nothing is cut off. $1,000 of slowing against a $6,100 gap is not a contradiction: the gap is closed only by the fixes ($10,800) and the approved increase ($6,100).
 
-Two places in the app claim otherwise:
-- The note people see ends "to keep the team on budget" (pacing.ts line 319, FAQ).
-- The answer to "What if the budget owner says no?" says "the new engineers' runs stay slowed". By the engine, they stay **protected**. Other people's runs stay slowed ($1,210), and the team stays $8,200 over.
+If the budget owner says no, the new engineers stay **protected**; other people's runs stay slowed ($1,000), and the team stays $6,100 over.
 
 ---
 
@@ -214,16 +211,15 @@ Two places in the app claim otherwise:
 
 | Team | Forecast | Budget |
 |---|---|---|
-| Platform Engineering | stage figure above | $40,000, or $48,200 after approval |
+| Platform Engineering | stage figure above | $40,000, or $46,100 after approval |
 | FP&A | $16,400 (normal work, no causes) | $18,000, On track |
 | Marketing | $9,800 | $12,000, Budget remaining (under 85%) |
 
 | Stage | All teams forecast | All teams budget |
 |---|---|---|
 | Start | **$83,100** = 56,900 + 16,400 + 9,800 | $70,000 |
-| After fixes | **$74,400** | $70,000 |
-| After approval | $74,400 | **$78,200** |
-| After the cache fix ships | **$72,300** | $78,200, **$5,900 under** |
+| After fixes | **$72,300** | $70,000 |
+| After approval | $72,300 | **$76,100** |
 
 ---
 
@@ -232,12 +228,11 @@ Two places in the app claim otherwise:
 All of these pass:
 - [x] Fixable waste = sum of what the fixes save: 4,100 + 4,600 + 2,100 = 10,800
 - [x] Start forecast − fixable waste = forecast after all fixes: 56,900 − 10,800 = 46,100
-- [x] Ask = forecast − budget after your fixes: 48,200 − 40,000 = 8,200
-- [x] Ask = $6,100 + $2,100, the two parts the headline and brief name
-- [x] Brief request = headline ask = Fund card ask = 8,200
+- [x] Ask = forecast − budget after all the fixes: 46,100 − 40,000 = 6,100
+- [x] Brief request = headline ask = Fund card ask = 6,100
 - [x] New engineers' month totals add up to the cause's month total: 6,500
 - [x] Work at risk after fixes = new engineers' spend above $250: 3,400
-- [x] Pacing split adds up to its total: 726 + 339 + 145 = 1,210
+- [x] Pacing split adds up to its total: 600 + 280 + 120 = 1,000
 - [x] Over-limit rows in Users = header count: 9 + 9 = 18 at start, 9 after fixes
 - [x] All teams = sum of the three teams, at every stage
 - [x] High case = forecast + 1.2816 × spread, at every stage
@@ -248,16 +243,17 @@ All of these pass:
 
 ## 10. Where the numbers disagreed, and what changed
 
-The core figures were already right. Every fix below is wording only: no figure in sections 2 to 8 moved.
+The core figures were already right. Items 1 to 7 are wording only. Item 8 is the one rule change.
 
 | # | Problem | Fix (done) |
 |---|---|---|
 | 1 | Each cause's stored "spent so far" doesn't match its own daily rate (the cache would have spent $1,314 since day 12; the data says $100), so "$2,400 this month … $2,300 still to come" implied $100 in 6 days | Causes are described only from today forward: "adds $2,300 by month end, and fixing it saves $2,100". The Agents tab shows waste the same way. The data is unchanged: correcting it would move the start forecast to about $64,600 |
 | 2 | Users + Agents count $9,790 twice | The Agents tab says the helper tasks and agent runs also count in Users |
 | 3 | "$6,100 of new work" looked like a different figure from the new engineers' $6,500 | It is exact (section 4): $400 of the new work fits in the budget's room. Wording kept |
-| 4 | People's note said pacing works "to keep the team on budget"; "What if the budget owner says no?" said the new engineers stay slowed; "How is spend slowed?" said "across the team" | Note: "so nobody is cut off". Says no: "stays $8,200 over budget. The new engineers' work is protected, so it keeps running; the rest of the team's runs stay slowed instead." Slowed: "across everyone except the new engineers, whose work is protected" |
+| 4 | People's note said pacing works "to keep the team on budget"; "What if the budget owner says no?" said the new engineers stay slowed; "How is spend slowed?" said "across the team" | Note: "so nobody is cut off". Says no: "stays $6,100 over budget. The new engineers' work is protected, so it keeps running; the rest of the team's runs stay slowed instead." Slowed: "across everyone except the new engineers, whose work is protected" |
 | 5 | Monthly limits were never shown | Users: "Monthly limit $600, or $250 for new engineers." |
 | 6 | The helper tasks fix draft used $9,800 and $5,000, which appear nowhere else | "Opus costs $4,800 more than Sonnet for these tasks by month end. Sonnet redoes 4% of them ($200), so the change saves $4,600." |
-| 7 | "On budget" while the high case is over ($2,900 after approval, $800 after the cache fix ships) | Kept: "on budget" describes the forecast, and the brief shows the high case |
+| 7 | "On budget" while the high case is over ($2,900 after approval) | Kept: "on budget" describes the forecast, and the brief shows the high case |
+| 8 | The cache fix sent to the dev tools team counted only "once they ship it", so the ask carried an extra $2,100 and the app had a waiting state | A fix sent to its owner counts as saved right away. Forecast after the fixes $46,100, ask $6,100, no waiting state |
 
 Known and left as is: per person, the new engineers' "so far" adds up to $2,811, while the team's past spend counts $300 for them (the stored figure in item 1). No screen shows the two side by side.

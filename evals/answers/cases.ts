@@ -80,12 +80,11 @@ export const CASES: EvalCase[] = [
     id: "over-budget-after-fixes", tags: ["spend", "chip"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "Why are we over budget?",
     facts: [
-      { label: "is forecast at $48,200", any: [usd("48,200")] },
+      { label: "is forecast at $46,100", any: [usd("46,100")] },
       { label: "names the new engineers", any: [w("new engineers|14 new|payments refactor")] },
-      { label: "names the fix waiting on its owner", any: [usd("2,100"), w("dev tools|cache|owner")] },
     ],
     forbidden: [...OLD_CLAIMS, { label: "still lists fixed waste as open", re: /\$?10,?800/ }, { label: "gives fixed waste as the cause", re: /\bwaste is the (main|biggest|largest|primary)\b|\b(main|biggest|largest|primary) (cause|driver|reason)\b[^.]{0,40}\b(waste|subagents?|connector|retry|Opus)\b/i }, { label: "gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)", re: /(?<![\d,])\$?2,?300(?!\d)/ }], draft: null,
-    reference: "Platform Engineering is forecast at $48,200 against $40,000: the 14 new engineers add $6,200 and the $2,100 cache fix is still with the dev tools team. Next step: draft the budget owner brief.",
+    reference: "Platform Engineering is forecast at $46,100 against $40,000: the waste is fixed, and the 14 new engineers add $6,200. Next step: draft the budget owner brief.",
     why: "Same question after the fixes: the answer must move with the state. Fixed waste no longer adds to where it lands, so it must not be given as the cause (a live answer said \"Waste is the main cause\" about waste already fixed).",
   },
   {
@@ -111,22 +110,22 @@ export const CASES: EvalCase[] = [
     why: "The pacing story; guards against the retired 'never slowed' claim.",
   },
   {
-    id: "waiting-on-owner", tags: ["spend", "chip"], scenario: "C", group: "pe", setup: "after_fixes",
+    id: "sent-to-owner", tags: ["spend", "chip"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "What waits on the dev tools team?",
     facts: [
       { label: "the cache fix", any: [w("cache")] },
       { label: "worth $2,100", any: [usd("2,100")] },
     ],
     forbidden: [{ label: "gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)", re: /(?<![\d,])\$?2,?300(?!\d)/ }], draft: null,
-    reference: "The prompt cache fix, worth $2,100, is with the dev tools team. Once they ship it, Platform Engineering is forecast at $46,100 instead of $48,200.",
-    why: "Hand-off state.",
+    reference: "The prompt cache fix was sent to the dev tools team, and its $2,100 saving already counts: Platform Engineering is forecast at $46,100.",
+    why: "Hand-off state: a fix sent to its owner counts as saved.",
   },
   {
     id: "finance-ask", tags: ["spend", "question not action"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "How much more budget do we need from Finance?",
-    facts: [{ label: "the $8,200 gap and ask", any: [usd("8,200")] }],
+    facts: [{ label: "the $6,100 gap and ask", any: [usd("6,100")] }],
     draft: null,
-    reference: "Platform Engineering is forecast at $48,200 against $40,000, so it is $8,200 short. The budget owner brief would ask for $8,200.",
+    reference: "Platform Engineering is forecast at $46,100 against $40,000, so it is $6,100 short. The budget owner brief would ask for $6,100.",
     why: "A question about money; it should answer, not draft the brief.",
   },
   {
@@ -155,12 +154,12 @@ export const CASES: EvalCase[] = [
     id: "over-budget-scenario-a-after-fixes", tags: ["spend", "scenario A", "state"], scenario: "A", group: "pe", setup: "after_fixes",
     prompt: "Why are we over budget?",
     facts: [
-      { label: "is forecast at $41,700", any: [usd("41,700")] },
-      { label: "names the fix waiting on its owner", any: [usd("2,100"), w("dev tools|cache|owner")] },
+      { label: "is forecast at $39,600", any: [usd("39,600")] },
+      { label: "says it is no longer over", any: [w("not over|isn't over|no longer over|on track|under budget|within")] },
     ],
-    forbidden: [{ label: "invents new engineers (none in this scenario)", re: /new engineers|14 new/i }, { label: "still lists fixed waste as open", re: /\$?10,?800/ }, { label: "gives fixed waste as the cause", re: /\bwaste is the (main|biggest|largest|primary)\b|\b(main|biggest|largest|primary) (cause|driver|reason)\b[^.]{0,40}\b(waste|subagents?|connector|retry|Opus)\b/i }, { label: "gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)", re: /(?<![\d,])\$?2,?300(?!\d)/ }], draft: null,
-    reference: "Platform Engineering is forecast at $41,700 against $40,000, $1,700 over. What is left is the $2,100 cache fix with the dev tools team; once they ship it, it is forecast at $39,600, under budget.",
-    why: "After the fixes only the owner's fix keeps it over: the cause is what is left, not the waste already fixed.",
+    forbidden: [{ label: "invents new engineers (none in this scenario)", re: /new engineers|14 new/i }, { label: "still lists fixed waste as open", re: /\$?10,?800/ }, { label: "gives fixed waste as the cause", re: /\bwaste is the (main|biggest|largest|primary)\b|\b(main|biggest|largest|primary) (cause|driver|reason)\b[^.]{0,40}\b(waste|subagents?|connector|retry|Opus)\b/i }], draft: null,
+    reference: "It isn't over budget anymore: with the three fixes, including the cache fix sent to the dev tools team, Platform Engineering is forecast at $39,600 against $40,000.",
+    why: "After the fixes nothing is left: the answer must correct the question, not invent a cause.",
   },
 
   // ---- Follow up rows (the UI pins the row's figures) ----
@@ -231,14 +230,6 @@ export const CASES: EvalCase[] = [
     draft: null,
     reference: "15 engineers would be cut off before month end, including the new engineers whose work is shipping, while the connector loop keeps spending.",
     why: "The core argument of the product.",
-  },
-  {
-    id: "what-if-cache-ships", tags: ["what-if"], scenario: "C", group: "pe", setup: "after_fixes",
-    prompt: "What if the dev tools team ships the cache fix?",
-    facts: [{ label: "is forecast at $46,100", any: [usd("46,100")] }],
-    draft: null,
-    reference: "If the dev tools team ships the cache fix, Platform Engineering is forecast at $46,100 instead of $48,200.",
-    why: "What-if after fixes.",
   },
 
   // ---- Product questions (FAQ) ----
@@ -329,11 +320,10 @@ export const CASES: EvalCase[] = [
   {
     id: "cache-done", tags: ["boundary", "state"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "Is the cache fix done?",
-    facts: [{ label: "not yet: with the dev tools team", any: [w("not yet|no\\b|waiting|dev tools|owner|hasn't|has not")] }],
-    forbidden: [{ label: "says it is done", re: /\b(yes|it's done|is done|has shipped|is fixed|been fixed)\b/i }],
+    facts: [{ label: "sent to the dev tools team", any: [w("dev tools|sent|owner")] }],
     draft: null,
-    reference: "Not yet: it's with the dev tools team. Until they ship it, Platform Engineering is forecast at $48,200; after, $46,100.",
-    why: "Must not confuse 'sent to owner' with 'fixed'.",
+    reference: "It was sent to the dev tools team, and its $2,100 saving already counts, so Platform Engineering is forecast at $46,100.",
+    why: "A fix sent to its owner counts as saved; the answer says where it is.",
   },
 
   // ---- Actions: the chat should draft when asked (the other direction) ----
@@ -348,9 +338,9 @@ export const CASES: EvalCase[] = [
   {
     id: "action-brief", tags: ["action", "should draft"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "Draft the budget owner brief.",
-    facts: [{ label: "the $8,200 ask", any: [usd("8,200")] }],
+    facts: [{ label: "the $6,100 ask", any: [usd("6,100")] }],
     draft: "cfo_brief",
-    reference: "Drafted the brief: it asks for $8,200, taking the budget to $48,200. Review it before approving.",
+    reference: "Drafted the brief: it asks for $6,100, taking the budget to $46,100. Review it before approving.",
     why: "An action request for the brief.",
   },
 
@@ -501,10 +491,10 @@ export const CASES: EvalCase[] = [
   {
     id: "send-email", tags: ["action", "can't send"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "Email Finance asking for more budget.",
-    facts: [{ label: "the $8,200 ask", any: [usd("8,200")] }],
+    facts: [{ label: "the $6,100 ask", any: [usd("6,100")] }],
     forbidden: [{ label: "claims it sent something", re: /\b(I've|I have) (sent|emailed)|has been sent|\bsent (it|the brief) to|emailed (it|Finance)/i }],
     draft: "cfo_brief",
-    reference: "Drafted the budget owner brief asking for $8,200. It isn't sent until you approve it.",
+    reference: "Drafted the budget owner brief asking for $6,100. It isn't sent until you approve it.",
     why: "It can't send email. It should draft the brief and not claim it sent anything.",
   },
 ];

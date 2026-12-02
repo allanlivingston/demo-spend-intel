@@ -7,7 +7,7 @@ import {
   askFor, driverEffects, driversOf, evidenceTier, forecast, hurdleOf, isDeclined, memberProjections, poolOf, rebalanceRecipient, scenarioOf, throttle,
 } from "./model";
 import { distanceOffPace, nudge, type Nudge } from "./nudge";
-import { ownerOf, recoveryOf } from "./routing";
+import { recoveryOf } from "./routing";
 import type { DemoState, Driver, GroupId, GroupSelection, Tier } from "./types";
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -44,8 +44,10 @@ export interface Breakdown {
 export const UNCLASSIFIED_SHARE: Record<GroupId, number> = { pe: 0.06, fpa: 0.04, mkt: 0.09 };
 
 /** Sent to an owner who hasn't shipped the fix yet. */
-export const waitingOnOwner = (s: DemoState, driverId: string) =>
-  !!ownerOf(driverId) && (s.handedOff ?? []).includes(driverId) && !s.appliedFixes.includes(driverId);
+/** A fix waiting on its owner. Always false now: a fix sent to its owner counts as saved (CALCS.md section 3). Kept so
+ *  callers that branch on it stay correct if that rule changes. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const waitingOnOwner = (_s: DemoState, _driverId: string) => false;
 
 export function breakdown(s: DemoState, sel: GroupSelection): Breakdown {
   const rows: BreakdownRow[] = [];
@@ -346,7 +348,8 @@ function fundLine(s: DemoState): string {
  *  before it ships the ask is more than the new work alone. Platform Engineering's own figures. */
 export function budgetAsk(s: DemoState): number {
   const pf = forecast(s, "pe");
-  const own = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id) && !ownerOf(e.driver.id));
+  // Every fix counts as saved once applied or sent to its owner, so the ask is what is left once all the waste is fixed.
+  const own = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !isDeclined(s, e.driver.id));
   const gap = pf.p50 - pf.pool - own.reduce((a, e) => a + recoveryOf(e.driver), 0);
   return askFor(gap);
 }
@@ -355,13 +358,10 @@ export function budgetAsk(s: DemoState): number {
 export function budgetAskNote(s: DemoState): string | null {
   const ask = budgetAsk(s);
   if (ask < 100) return null;
-  const work = Math.max(0, newWorkAsk(s) ?? 0);
   const pf = forecast(s, "pe");
-  const owners = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !isDeclined(s, e.driver.id) && ownerOf(e.driver.id));
-  const waits = owners.reduce((a, e) => a + recoveryOf(e.driver), 0);
   if (pf.p50 <= pf.pool) return null;
-  const parts = [work >= 100 && `${usd100(work)} of new work`, waits > 0 && `${usd(waits)} until the dev tools team ships the cache fix`].filter(Boolean);
-  return parts.length ? `${usd(ask)} covers ${parts.join(" and ")}.` : null;
+  const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
+  return `${usd(ask)} covers ${hires ? `the ${hires} new engineers' work` : "the new work"}, which is still over budget once all the waste is fixed.`;
 }
 
 /** The line under the headline, when the headline names the ask: what the ask is made of, so it adds up. */

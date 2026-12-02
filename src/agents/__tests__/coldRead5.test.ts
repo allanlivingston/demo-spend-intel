@@ -16,18 +16,18 @@ test("in the all-teams view, the one team over budget is named as such", () => {
   expect(scoped({ demo, group: "pe" }, "Platform Engineering is forecast at $48,200.")).toBe("Platform Engineering is forecast at $48,200.");
 });
 
-test("a draft that only hands a fix to its owner folds to a line that says what it saves once they ship", async () => {
+test("a draft that only hands a fix to its owner folds to a line that says what it saves", async () => {
   const { settledLine } = await import("@/components/Drafts");
   const line = settledLine({ kind: "policy_diff", rows: [{ driverId: "a-cache", savings: 2100 }] } as never);
-  expect(line).toBe("Sent 1 to the dev tools team · saves $2,100 once they ship it");
+  expect(line).toBe("Sent 1 to the dev tools team · saves $2,100");
 });
 
 test("after the fixes, the all-teams headline gives Platform Engineering's own figures and the exact ask", async () => {
   const { headline } = await import("@/engine");
   const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
   const pe = headline(s, "pe");
-  // The same request the budget owner brief makes: the $8,200 gap.
-  expect(pe).toBe("$8,200 over budget: $6,100 from the 14 new engineers and $2,100 until the dev tools team ships their fix. Ask the budget owner for $8,200.");
+  // The same request the budget owner brief makes: the $6,100 gap. The cache fix sent to its owner counts as saved.
+  expect(pe).toBe("$6,100 over budget from the 14 new engineers. Ask the budget owner for $6,100.");
   expect(headline(s, "all")).toBe(`Platform Engineering: ${pe}`);
 });
 
@@ -37,16 +37,16 @@ test("the first screen's ask is what the brief asks once the admin's fixes are i
   const start = initialState("C");
   const fixed = { ...start, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
   const asked = draftCfoBrief(fixed, "pe").requested;
-  expect(asked).toBe(8_200);
-  expect(headline(start, "pe")).toBe("Fix $10,800 of waste, then ask for $8,200.");
-  expect(headlineNote(start, "pe")).toBe("$8,200 covers $6,100 of new work and $2,100 until the dev tools team ships the cache fix.");
+  expect(asked).toBe(6_100);
+  expect(headline(start, "pe")).toBe("Fix $10,800 of waste, then ask for $6,100.");
+  expect(headlineNote(start, "pe")).toBe("$6,100 covers the 14 new engineers' work, which is still over budget once all the waste is fixed.");
 });
 
-test("\"Why this amount?\" says where the $8,200 comes from instead of repeating the brief reply", async () => {
+test("\"Why this amount?\" says where the $6,100 comes from instead of repeating the brief reply", async () => {
   const { offlinePlan } = await import("@/agents/offline");
   const demo = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
   const text = offlinePlan({ agent: "chat", prompt: "Why this amount?", demo, group: "pe", pinned: ["Draft waiting: cfo_brief"] }).text;
-  expect(text).toBe("$8,200 is the gap between the $48,200 forecast and the $40,000 budget. It covers $6,100 of new work and $2,100 until the dev tools team ships their fix. Once that fix ships, the team lands $2,100 under the new budget.");
+  expect(text).toBe("$6,100 is the gap between the $46,100 forecast and the $40,000 budget. It covers $6,100 of new work.");
 });
 
 test("the Agents tab names waste as the cards do, shows what it adds by month end and the card's saving", async () => {

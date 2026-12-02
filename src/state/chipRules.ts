@@ -98,11 +98,10 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     if (repeat) main.push({ text: "Decline it", action: { type: "decline", artifactId: draft.artifact!.id } });
     if (draft.artifact!.kind === "policy_diff" && draft.artifact!.rows.length > 1) main.push(ask("What if I only approve part of it?", c));
   } else if (!next.cta) {
-    // Nothing open for this team: point forward. Another team with work comes first, then the owner's side of a fix
-    // being waited on (a demo control), then other situations and what happens from here.
+    // Nothing open for this team: point forward. Another team with work comes first, then other situations and what
+    // happens from here. (A fix sent to its owner counts as saved, so there is no owner's side to wait for.)
     if (i.group !== "all")
       for (const g of GROUP_IDS) if (g !== i.group && nextAction(i.demo, g).cta) main.push({ text: `Check ${GROUPS[g].name}`, primary: !main.length, action: { type: "group", group: g } });
-    for (const id of i.demo.handedOff.filter((x) => !i.demo.appliedFixes.includes(x))) main.push({ text: "Owner shipped the fix (demo)", action: { type: "shipped", driverId: id } });
     main.push({ text: "Try another situation", action: { type: "situations" } });
     main.push(ask("What happens next?"));
     main.push(ask(f.p50 > f.pool ? "Why are we over budget?" : "Summarize spend"));

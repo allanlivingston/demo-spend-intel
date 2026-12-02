@@ -16,15 +16,15 @@ function finished(): DemoState {
 }
 
 describe("recap", () => {
-  test("says where the month was heading, where it lands now, and what is still waiting", () => {
+  test("says where the month was heading and where it lands now; a fix sent to its owner counts as saved", () => {
     const r = recapOf(finished(), "pe");
     expect(r.team).toBe("Platform Engineering");
     expect(r.before).toEqual({ lands: forecast(initialState("C"), "pe").p50, budget: 40_000 });
     expect(r.after.status).toBe("On track");
     expect(r.after.lands).toBeLessThan(r.before.lands);
-    expect(r.fixed).toBe(8_700);
+    expect(r.fixed).toBe(10_800);
     expect(r.budgetAdded).toBe(r.after.budget - 40_000);
-    expect(r.waiting).toEqual([{ owner: "the dev tools team", fix: "the cache fix", amount: 2_100 }]);
+    expect(r.waiting).toEqual([]);
     expect(r.declined).toBe(0);
   });
 
@@ -32,20 +32,17 @@ describe("recap", () => {
     const text = recapText(recapOf(finished(), "pe"));
     expect(text.split("\n")[0]).toBe("Platform Engineering, this month (day 18 of 30)");
     expect(text).toMatch(/^Forecast \$[\d,]+ against a \$[\d,]+ budget: on track\./m);
-    expect(text).toContain("Waste fixed: $8,700.");
-    expect(text).toContain("Waiting on the dev tools team: the cache fix ($2,100).");
+    expect(text).toContain("Waste fixed: $10,800.");
+    expect(text).not.toContain("Waiting on");
     expect(text).not.toMatch(/Declined|Rules saved/);
   });
 
-  test("done for the admin but still over budget says so, and when that changes", () => {
-    // "Agents wasting spend" after Apply: the owner's cache fix is what brings it under.
-    const waiting = recapOf({ ...initialState("A"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] }, "pe");
-    expect(waiting.after.status).toBe("Over budget");
-    expect(stillTrue(waiting)).toBe(`Platform Engineering stays over budget until the dev tools team ships the cache fix, which brings it to $${(Math.round((waiting.after.lands - 2_100) / 100) * 100).toLocaleString("en-US")}, under budget.`);
-    expect(recapText(waiting)).toContain(stillTrue(waiting));
-    // On track but still waiting: says what the fix will do.
-    expect(stillTrue(recapOf(finished(), "pe"))).toMatch(/^The dev tools team still has the cache fix to ship, which brings Platform Engineering to \$[\d,]+\.$/);
-    expect(stillTrue(recapOf(finished(), "pe"), "It")).toMatch(/which brings it to \$[\d,]+\.$/);
+  test("nothing is left waiting once the fixes are applied and sent, and over with nothing left to do says how far over", () => {
+    // "Agents wasting spend" after Apply: the cache fix sent to its owner counts as saved, so it is on track.
+    const sent = recapOf({ ...initialState("A"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] }, "pe");
+    expect(sent.after.status).toBe("On track");
+    expect(stillTrue(sent)).toBe("");
+    expect(stillTrue(recapOf(finished(), "pe"))).toBe("");
     // Over with nothing left to do (the funding declined): says how far over.
     expect(stillTrue(recapOf({ ...initialState("B"), declined: ["b-newhires"] }, "pe"))).toMatch(/^Platform Engineering is still forecast \$[\d,]+ over budget\.$/);
   });
@@ -60,7 +57,7 @@ describe("recap", () => {
     const ask = (demo: DemoState) => offlinePlan({ agent: "chat", prompt: "What happens next?", demo, group: "pe", pinned: [] }).text;
     const over = { ...initialState("A"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
     expect(ask(over)).toBe(whatNext(recapOf(over, "pe")));
-    expect(ask(over)).toMatch(/^Platform Engineering stays over budget until the dev tools team ships the cache fix, .*You'll see it here when they ship it, and nothing else needs you this month\./);
+    expect(ask(over)).toMatch(/^Nothing else needs you this month\./);
     expect(ask({ ...over, appliedFixes: [...over.appliedFixes, "a-cache"], handedOff: [] })).toMatch(/^Nothing else needs you this month\./);
     // With something still open, that comes first.
     expect(ask(initialState("C"))).toMatch(/Next step: fix the waste\.$/);
@@ -94,13 +91,13 @@ test("an unanswered Why or suggested rule holds the recap back", () => {
 
 describe("chips once everything is handled", () => {
   const base = { messages: [], auditCount: 4, forecastVisible: true };
-  test("point forward: the owner's side (demo), another situation, what happens next; Activity gives way", () => {
+  test("point forward: another situation, what happens next; Activity gives way", () => {
     const demo = finished();
     expect(nextAction(demo, "pe").cta).toBeNull();
     const chips = chipsFor({ ...base, demo, group: "pe" });
-    expect(chips.map((c) => c.text)).toEqual(["Owner shipped the fix (demo)", "Try another situation", "What happens next?", "Summarize spend"]);
+    expect(chips.map((c) => c.text)).toEqual(["Try another situation", "What happens next?", "Summarize spend"]);
     expect(chips.find((c) => c.primary)).toBeUndefined();
-    expect(chips[1].action).toEqual({ type: "situations" });
+    expect(chips[0].action).toEqual({ type: "situations" });
   });
 
   test("another team with work comes first, as the next step", () => {
@@ -116,9 +113,9 @@ describe("chips once everything is handled", () => {
 });
 
 test("the all-teams recap gives each team's own forecast and budget, so the totals add up", () => {
-  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 48_200 } };
+  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 46_100 } };
   const r = recapOf(s, "all");
-  expect(r.teams?.map((t) => [t.name, t.budget, t.budgetBefore])).toEqual([["Platform Engineering", 48_200, 40_000], ["FP&A", 18_000, 18_000], ["Marketing", 12_000, 12_000]]);
-  expect(recapText(r)).toContain("By team: Platform Engineering $48,200 of $48,200 (was $40,000); FP&A $16,400 of $18,000; Marketing $9,800 of $12,000.");
+  expect(r.teams?.map((t) => [t.name, t.budget, t.budgetBefore])).toEqual([["Platform Engineering", 46_100, 40_000], ["FP&A", 18_000, 18_000], ["Marketing", 12_000, 12_000]]);
+  expect(recapText(r)).toContain("By team: Platform Engineering $46,100 of $46,100 (was $40,000); FP&A $16,400 of $18,000; Marketing $9,800 of $12,000.");
   expect(recapOf(s, "pe").teams).toBeUndefined();
 });

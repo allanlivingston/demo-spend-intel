@@ -76,18 +76,17 @@ function TicketLine({ t, children }: { t: Handoff; children: React.ReactNode }) 
 }
 
 function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: ArtifactStatus; runOf?: string }) {
-  const { applyPolicy, undoPolicy, ownerShipped, demo, messages } = useStore();
+  const { applyPolicy, undoPolicy, demo, messages } = useStore();
   // Hand-offs drafted in the same run belong to this fix: shown on its rows instead of as separate cards.
   const ticketOf = (driverId: string) =>
     messages.find((m) => runOf && m.runOf === runOf && m.artifact?.kind === "handoff" && m.artifact.driverId === driverId)?.artifact as Handoff | undefined;
   const applied = status === "applied";
   const mine = a.rows.filter((r) => !ownerOf(r.driverId));
   const theirs = a.rows.filter((r) => ownerOf(r.driverId));
-  // "After your changes" never counts the owner's rows, even once they ship.
+  // A fix sent to its owner counts as saved, so the forecast after the changes includes it.
   const others = demo.appliedFixes.filter((x) => !theirs.some((r) => r.driverId === x));
   const withMine = { ...demo, appliedFixes: Array.from(new Set([...others, ...mine.map((r) => r.driverId)])) };
   const withAll = { ...withMine, appliedFixes: Array.from(new Set([...withMine.appliedFixes, ...theirs.map((r) => r.driverId)])) };
-  const afterMine = landing(withMine, a.groupId);
   const afterAll = landing(withAll, a.groupId);
   return (
     <Shell title="Proposed changes" status={status}>
@@ -117,8 +116,8 @@ function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: Artifact
               const sent = (demo.handedOff ?? []).includes(r.driverId);
               const t = ticketOf(r.driverId);
               const what = t ? ` as ${handoffWhat(t)}` : "";
-              const line = shipped ? <span className="text-ok-ink">Fixed by {ownerOf(r.driverId)!.short}.</span>
-                : sent ? <span>Sent to {ownerOf(r.driverId)!.short}{what}. Not counted until they ship it.</span>
+              const line = sent ? <span>Sent to {ownerOf(r.driverId)!.short}{what}. Counted as saved.</span>
+                : shipped ? <span className="text-ok-ink">Fixed by {ownerOf(r.driverId)!.short}.</span>
                 : <span>{cap(ownerOf(r.driverId)!.short)} owns {ownerOf(r.driverId)!.owns}. Applying sends them a ticket{what}.</span>;
               return (
                 <div key={r.driverId}>
@@ -129,21 +128,13 @@ function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: Artifact
                     {line}
                   </div>
                   )}
-                  {sent && !shipped && (
-                  <div className="flex px-3 pb-2">
-                      <button type="button" onClick={() => ownerShipped(r.driverId)} className="ml-auto rounded border border-neutral-300 px-2 py-0.5 text-[12px] hover:border-ok hover:text-ok-ink" title="Demo control: play the owner's side">
-                        Mark as shipped
-                      </button>
-                  </div>
-                  )}
                 </div>
               );
             })}
           </div>
         </div>
       )}
-      <LandingChange before={a.before} after={afterMine} label={theirs.length && mine.length ? "After your changes" : "Forecast"} />
-      {theirs.length > 0 && mine.length > 0 && <LandingChange before={afterMine} after={afterAll} label="After the owner's fix" />}
+      <LandingChange before={a.before} after={afterAll} label={theirs.length && mine.length ? "After the changes" : "Forecast"} />
       {!applied && mine.length > 0 && <p className="text-[13px] text-muted">Nobody is cut off. Undo any time{theirs.length ? "; the owner gets a ticket" : ""}. Every change is logged in Activity.</p>}
       <div className="flex gap-2">
         {!applied ? (

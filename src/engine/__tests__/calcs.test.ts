@@ -8,9 +8,9 @@ import {
 import { inView } from "@/agents/viewScope";
 
 const start = initialState("C");
-const fixed: DemoState = { ...start, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
-const approved: DemoState = { ...fixed, budgetRevisions: { pe: 48_200 } };
-const shipped: DemoState = { ...approved, appliedFixes: [...approved.appliedFixes, "a-cache"] };
+// Fix all the waste: the admin applies two fixes and sends the cache fix to the dev tools team; all three count as saved.
+const fixed: DemoState = { ...start, appliedFixes: ["a-connector", "a-subagents", "a-cache"], handedOff: ["a-cache"] };
+const approved: DemoState = { ...fixed, budgetRevisions: { pe: 46_100 } };
 const v = <T>(fn: () => T) => inView(false, fn);
 const r100 = (x: number) => Math.round(x / 100) * 100;
 
@@ -22,22 +22,21 @@ describe("CALCS.md", () => {
   }));
 
   test("section 3: forecast and high case by stage", () => v(() => {
-    const rows = [start, fixed, approved, shipped].map((s) => { const f = forecast(s, "pe"); return [Math.round(f.p50), f.pool, r100(f.p90), f.status]; });
+    const rows = [start, fixed, approved].map((s) => { const f = forecast(s, "pe"); return [Math.round(f.p50), f.pool, r100(f.p90), f.status]; });
     expect(rows).toEqual([
       [56_900, 40_000, 60_700, "Over budget"],
-      [48_200, 40_000, 51_100, "Over budget"],
-      [48_200, 48_200, 51_100, "On track"],
-      [46_100, 48_200, 49_000, "On track"],
+      [46_100, 40_000, 49_000, "Over budget"],
+      [46_100, 46_100, 49_000, "On track"],
     ]);
   }));
 
-  test("section 4: the ask and its two parts", () => v(() => {
-    expect(budgetAsk(start)).toBe(8_200);
+  test("section 4: the ask", () => v(() => {
+    expect(budgetAsk(start)).toBe(6_100);
     expect(newWorkAsk(start)).toBe(6_100);
-    expect(kpis(fixed, "pe").waitingOnOwner).toBe(2_100);
+    expect(kpis(fixed, "pe").waitingOnOwner).toBe(0);
     const b = draftCfoBrief(fixed, "pe");
-    expect([b.requested, b.newBudget]).toEqual([8_200, 48_200]);
-    expect(b.covers).toBe("It covers $6,100 of new work and $2,100 until the dev tools team ships their fix.");
+    expect([b.requested, b.newBudget]).toEqual([6_100, 46_100]);
+    expect(b.covers).toBe("It covers $6,100 of new work.");
   }));
 
   test("section 5: people over their monthly limit and work at risk", () => v(() => {
@@ -64,13 +63,13 @@ describe("CALCS.md", () => {
   test("section 7: pacing", () => v(() => {
     const row = (s: DemoState) => { const p = pacing(s, "pe"); return [p.split.cheaper, p.split.deferred, p.split.held, Math.round(p.teamShare * 100)]; };
     expect(row(start)).toEqual([1_159, 521, 223, 9]);
-    expect(row(fixed)).toEqual([726, 339, 145, 7]);
+    expect(row(fixed)).toEqual([600, 280, 120, 6]);
     expect(row(approved)).toEqual([0, 0, 0, 0]);
   }));
 
   test("section 8: all teams", () => v(() => {
-    expect([start, fixed, approved, shipped].map((s) => { const f = forecast(s, "all"); return [Math.round(f.p50), f.pool]; })).toEqual([
-      [83_100, 70_000], [74_400, 70_000], [74_400, 78_200], [72_300, 78_200],
+    expect([start, fixed, approved].map((s) => { const f = forecast(s, "all"); return [Math.round(f.p50), f.pool]; })).toEqual([
+      [83_100, 70_000], [72_300, 70_000], [72_300, 76_100],
     ]);
   }));
 });

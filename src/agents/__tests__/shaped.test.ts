@@ -74,24 +74,22 @@ describe("ANSWER_ARCH=shaped", () => {
 
   test("explain_overage after the fixes: what is left, with what the fix saves, and the fixed items apart", () => {
     const d = run(afterFixes("C"), "explain_overage");
-    expect(d).toMatchObject({ lands_at: 48_200, budget: 40_000, over_by: 8_200 });
-    expect(d.open_causes.map((c: { fix_saves_by_month_end?: number; costs_to_month_end?: number }) => c.fix_saves_by_month_end ?? c.costs_to_month_end).sort()).toEqual([2_100, 6_200]);
-    expect(d.open_causes.find((c: { kind: string }) => c.kind === "waste").who_acts).toMatch(/dev tools team: the fix is with them/i);
-    expect(d.already_fixed).toHaveLength(2);
+    // The cache fix sent to its owner counts as saved: only the new work is left.
+    expect(d).toMatchObject({ lands_at: 46_100, budget: 40_000, over_by: 6_100 });
+    expect(d.open_causes.map((c: { fix_saves_by_month_end?: number; costs_to_month_end?: number }) => c.fix_saves_by_month_end ?? c.costs_to_month_end)).toEqual([6_200]);
+    expect(d.already_fixed).toHaveLength(3);
     expect(JSON.stringify(d)).not.toMatch(/2,?300(?!\d)/);
-    // The owner's fix says what shipping it does: still over, so the answer can't imply it ends the overage.
-    expect(d.open_causes.find((c: { kind: string }) => c.kind === "waste")).toMatchObject({ lands_at_once_shipped: 46_100, still_over_by_then: 6_100 });
     expect(d.how_to_answer).toMatch(/Never say how many causes/);
     // The Finance ask is the brief's request, not a cause's figure.
-    expect(d.budget_owner_request).toEqual({ short_by: 8_200, the_brief_asks_for: 8_200, new_budget: 48_200, what_it_covers: "It covers $6,100 of new work and $2,100 until the dev tools team ships their fix." });
+    expect(d.budget_owner_request).toEqual({ short_by: 6_100, the_brief_asks_for: 6_100, new_budget: 46_100, what_it_covers: "It covers $6,100 of new work." });
     expect(run(initialState("C"), "explain_overage").budget_owner_request.what_it_covers).toBe("It covers $6,100 of new work and $10,800 of waste not yet fixed.");
     expect(run(initialState("C"), "explain_overage").open_waste_total).toBe(10_800);
     expect(run(initialState("A"), "explain_overage").who_does_what).toEqual({
       you_apply_on_approval: { items: expect.arrayContaining([expect.stringMatching(/subagent/i), expect.stringMatching(/connector|jira/i)]), total: 8_700 },
       with_an_owner: { items: [expect.stringMatching(/cache.*\(Dev tools team\)/i)], total: 2_100 }, to_fund: { items: [], total: 0 },
     });
-    // Scenario A after the fixes: only the owner's fix is left.
-    expect(run(afterFixes("A"), "explain_overage").open_causes).toHaveLength(1);
+    // Scenario A after the fixes: nothing is left.
+    expect(run(afterFixes("A"), "explain_overage").open_causes).toHaveLength(0);
   });
 
   test("compare_choices keeps doing nothing (limits) and pacing apart", () => {
@@ -100,7 +98,7 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(d.doing_nothing.lands_at).toBe(56_900);
     expect(d.doing_nothing.work_at_risk).toBe(3_500);
     expect(d.pacing_instead.people_cut_off).toBe(0);
-    expect(d.fixing_the_waste.of_it_waiting_on_an_owner).toBe(2_100);
+    expect(d.fixing_the_waste.lands_at_after_all_fixes).toBe(46_100);
   });
 
   test("get_user carries its answer note only in the shaped architecture", () => {

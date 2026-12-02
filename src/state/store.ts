@@ -397,7 +397,8 @@ export const useStore = create<Store>()(
         setArtifactStatus: (artifactId, status) =>
           set({ messages: get().messages.map((m) => (m.artifact?.id === artifactId ? { ...m, artifactStatus: status } : m)) }),
 
-        // The admin applies only their own changes. Fixes owned by someone else are sent to that owner.
+        // The admin applies their own changes; a fix owned by someone else is sent to that owner. Both count as saved
+        // from the moment they're applied or sent (CALCS.md section 3).
         applyPolicy: (driverIds, artifactId) => {
           // A ticket drafted with the fix (same run) goes out with it: one approval, nothing left behind to send.
           const runOf = artifactId ? get().messages.find((m) => m.artifact?.id === artifactId)?.runOf : undefined;
@@ -411,14 +412,14 @@ export const useStore = create<Store>()(
           const theirs = driverIds.filter((x) => ownerOf(x));
           mutate({
             ...d,
-            appliedFixes: Array.from(new Set([...d.appliedFixes, ...mine])),
+            appliedFixes: Array.from(new Set([...d.appliedFixes, ...driverIds])),
             handedOff: Array.from(new Set([...(d.handedOff ?? []), ...theirs])),
           });
           if (artifactId) get().setArtifactStatus(artifactId, "applied");
           if (mine.length) log({ actor: "Admin", action: "Apply policy", detail: mine.join(", "), evidenceTier: 1 });
           theirs.forEach((x) => log({ actor: "Admin", action: `Sent fix to ${ownerOf(x)!.name}`, detail: x, evidenceTier: 1 }));
           // Lead with the result: what the applied fixes save, so the change is felt where the eye is.
-          const saved = mine.reduce((t, id) => { const d = driverById(id); return t + (d ? recoveryOf(d) : 0); }, 0);
+          const saved = driverIds.reduce((t, id) => { const d = driverById(id); return t + (d ? recoveryOf(d) : 0); }, 0);
           const savesLine = saved > 0 ? ` That saves ${usd(saved)} by month end.` : "";
           const to = theirs.length ? `sent the code fix to ${ownerOf(theirs[0])!.short} to ship` : "";
           const done = (theirs.length ? (mine.length ? `Applied your changes and ${to}.` : `${to[0].toUpperCase()}${to.slice(1)}.`) : "Applied.");
@@ -448,7 +449,8 @@ export const useStore = create<Store>()(
         sendHandoff: (driverId) => {
           const d = get().demo;
           if ((d.handedOff ?? []).includes(driverId)) return;
-          mutate({ ...d, handedOff: [...(d.handedOff ?? []), driverId] });
+          // Sent counts as saved, as with the fixes the admin applies.
+          mutate({ ...d, handedOff: [...(d.handedOff ?? []), driverId], appliedFixes: Array.from(new Set([...d.appliedFixes, driverId])) });
           log({ actor: "Admin", action: `Sent hand-off to ${ownerOf(driverId)?.name ?? "Connector owner, Jira MCP"}`, detail: driverId, evidenceTier: 1 });
         },
         ownerShipped: (driverId) => {

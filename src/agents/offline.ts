@@ -69,12 +69,12 @@ export function freshSummary(s: DemoState, kind: string, art?: { kind: string; g
     const mine = art.rows.filter((r) => !ownerOf(r.driverId));
     const theirs = art.rows.filter((r) => ownerOf(r.driverId));
     const owner = theirs.length ? ownerOf(theirs[0].driverId)! : null;
-    const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...mine.map((r) => r.driverId)] }, g).p50;
+    const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...art.rows.map((r) => r.driverId)] }, g).p50;
     if (mine.length)
-      return `It ${mine.map((r) => doesOf(r.driverId, label(r.driverId))).join(" and ")}. With ${mine.length > 1 ? "those" : "that"} applied, ${GROUPS[g].name} is forecast at ${usd100(after)}.${owner ? ` The cache fix is a code change, so it goes to ${owner.short}.` : ""}`;
+      return `It ${mine.map((r) => doesOf(r.driverId, label(r.driverId))).join(" and ")}.${owner ? ` The cache fix is a code change, so it goes to ${owner.short}, and it counts as saved once sent.` : ""} With ${art.rows.length > 1 ? "all of them" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
     if (owner) {
       const what = label(theirs[0].driverId);
-      return `${what.charAt(0).toUpperCase()}${what.slice(1)}. The fix is a code change, so it goes to ${owner.short}. It saves ${usd(theirs[0].savings)} once they ship it.`;
+      return `${what.charAt(0).toUpperCase()}${what.slice(1)}. The fix is a code change, so it goes to ${owner.short}. It saves ${usd(theirs[0].savings)}, counted as soon as it is sent.`;
     }
   }
   return draftAnswer(s, "", kind);
@@ -96,10 +96,10 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
     const open = driverEffects(s, g).filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id)).map((e) => e.driver);
     const mine = open.filter((d) => !ownerOf(d.id));
     const theirs = open.filter((d) => ownerOf(d.id));
-    const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...mine.map((d) => d.id)] }, g).p50;
+    const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...open.map((d) => d.id)] }, g).p50;
     if (/risk/.test(p)) return "Low. Nobody is capped or blocked, Opus stays one click away for anyone who needs it, and Sonnet's occasional retries are already counted in the savings. You can undo it from the card.";
     if (/part/.test(p)) return `Each row stands on its own: ${open.map((d) => `${lc(d.plain ?? d.label)} saves ${usd(recoveryOf(d))}`).join(", ")}. Tell me which to leave out and I will redraft it.`;
-    return `It ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}. With those applied, ${GROUPS[g].name} is forecast at ${usd100(after)}.${theirs.length ? ` The cache fix is a code change, so it goes to ${ownerOf(theirs[0].id)!.short}.` : ""}`;
+    return `It ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}.${theirs.length ? ` The cache fix is a code change, so it goes to ${ownerOf(theirs[0].id)!.short}, and it counts as saved once sent.` : ""} With ${open.length > 1 ? "all of them" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
   }
   if (kind === "rebalance_plan") {
     const r = draftRebalance(s, g);
@@ -147,7 +147,8 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
   if (DRAFT_Q.test(p)) {
     const kind = ctx.match(/Draft waiting: (\w+)/)?.[1] ?? (s.scenarioId === "B" || (s.scenarioId === "C" && kpis(s, "pe").fixableWaste === 0) ? (isAdvanced() ? "rebalance_plan" : "cfo_brief") : "policy_diff");
     // Figures about "after you approve" come from a real what-if step, not arithmetic in this file.
-    const mine = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !ownerOf(e.driver.id)).map((e) => e.driver.id);
+    // Every open fix, the owner's included: a fix sent to its owner counts as saved.
+    const mine = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id)).map((e) => e.driver.id);
     const sim = kind === "policy_diff" ? [{ tool: "simulate_policy", input: { group: "pe", apply_fixes: mine } }]
       : kind === "rebalance_plan" ? [{ tool: "simulate_policy", input: { group: "pe", rebalance: true } }]
       : kind === "cfo_brief" ? [{ tool: "simulate_policy", input: { group: "pe", new_budget: draftCfoBrief(s, "pe").newBudget } }, { tool: "get_evidence", input: { group: "pe" } }] : [];
