@@ -367,10 +367,12 @@ export function declinedWaste(s: DemoState): number {
   return Math.round(breakdown(s, "pe").rows.filter((r) => r.side === "fix" && r.state === "declined" && r.driver.kind === "waste").reduce((a, r) => a + r.recoverable, 0) / 100) * 100;
 }
 
-/** The part of the ask that funds the new work (the rest, if any, is waste the admin declined to fix): $6,100 at the
- *  start and after the fixes, 0 once the budget covers it. */
+/** The part of the ask that funds the new engineers: $6,100 at the start and after the fixes, 0 once the budget covers
+ *  it. The rest of the ask, if any, is waste the admin declined to fix, or (advanced view) the planned SOC 2 sprint, which
+ *  stays in the ask when approved as planned. */
 export function newWorkFunding(s: DemoState): number {
-  return Math.max(0, budgetAsk(s) - declinedWaste(s));
+  const planned = driverEffects(s, "pe").filter((e) => e.driver.kind === "growth" && e.driver.cohort !== "new").reduce((a, e) => a + e.forward, 0);
+  return Math.max(0, budgetAsk(s) - declinedWaste(s) - planned);
 }
 
 /** What the ask is for, in one plain sentence (the Fund card's hover text). */

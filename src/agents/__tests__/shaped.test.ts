@@ -76,7 +76,11 @@ describe("ANSWER_ARCH=shaped", () => {
     const d = run(afterFixes("C"), "explain_overage");
     // The cache fix sent to its owner counts as saved: only the new work is left.
     expect(d).toMatchObject({ lands_at: 46_100, budget: 40_000, over_by: 6_100 });
-    expect(d.open_causes.map((c: { fix_saves_by_month_end?: number; costs_to_month_end?: number }) => c.fix_saves_by_month_end ?? c.costs_to_month_end)).toEqual([6_200]);
+    // The new engineers are given by what it takes to fund them, the card's and brief's $6,100, never the $6,200 they add from today.
+    expect(d.open_causes.map((c: { fix_saves_by_month_end?: number; budget_needed_to_fund_them?: number }) => c.fix_saves_by_month_end ?? c.budget_needed_to_fund_them)).toEqual([6_100]);
+    expect(d.who_does_what.to_fund.total).toBe(6_100);
+    expect(JSON.stringify(d)).not.toMatch(/6,?200(?!\d)/);
+    for (const demo of [initialState("C"), afterFixes("C")]) expect(JSON.stringify(run(demo, "list_drivers"))).not.toMatch(/6,?200(?!\d)/);
     expect(d.already_fixed).toHaveLength(3);
     expect(JSON.stringify(d)).not.toMatch(/2,?300(?!\d)/);
     expect(d.how_to_answer).toMatch(/Never say how many causes/);

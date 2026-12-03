@@ -1,6 +1,6 @@
 // The admin can name their own amount for the budget owner brief ("ask for $2,000"); without one it asks for the rest.
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { draftCfoBrief, initialState, setAdvancedView } from "@/engine";
+import { draftCfoBrief, initialState, newWorkFunding, setAdvancedView } from "@/engine";
 import { callTool } from "../tools";
 
 // The default view: the advanced view adds the planned SOC 2 sprint to the forecast.
@@ -127,4 +127,14 @@ test("Ask on the new engineers card gives the $6,100 it takes to fund them, then
   expect(ask({ ...s, declined: ["a-connector"] })).toMatch(/^We need \$6,100 to fund/);
   const d = callTool({ demo: s, group: "pe", artifacts: [] }, "list_drivers", {}).output.data as { drivers: { id: string; budget_needed_to_fund_them?: number }[] };
   expect(d.drivers.find((x) => x.id === "b-newhires")?.budget_needed_to_fund_them).toBe(6_100);
+});
+
+test("in the advanced view the new engineers still need $6,100: the planned SOC 2 sprint is its own part of the ask", () => {
+  setAdvancedView(true);
+  try {
+    expect(newWorkFunding(s)).toBe(6_100);
+    expect(newWorkFunding({ ...s, overrides: ["b-soc2"] })).toBe(6_100);
+  } finally {
+    setAdvancedView(false);
+  }
 });

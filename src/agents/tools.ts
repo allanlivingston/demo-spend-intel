@@ -34,6 +34,8 @@ export interface ToolDef {
 }
 
 const r = (n: number) => Math.round(n);
+/** Platform Engineering's 14 new engineers: described to Claude by what it takes to fund them. */
+const isNewEngineers = (d: { cohort?: string; groupId: string }) => d.cohort === "new" && d.groupId === "pe";
 const r100 = (n: number) => Math.round(n / 100) * 100;
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const GroupArg = z.enum(["pe", "fpa", "mkt", "all"]).describe("SCIM group: pe = Platform Engineering, fpa = FP&A, mkt = Marketing, all = All Enterprise. Leave out to use the team the admin is viewing.");
@@ -88,10 +90,12 @@ export const TOOLS: ToolDef[] = [
       const b = breakdown(ctx.demo, g);
       const drivers = b.rows.map((x) => ({
         id: x.driver.id, label: x.driver.label, kind: x.driver.kind, confidence: confidenceOf(x.driver).level, confidence_reason: confidenceOf(x.driver).reason, side: x.side, state: x.state,
-        projected_to_month_end: x.projected, sunk_so_far: x.sunk, recoverable: x.recoverable, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100,
+        // The new engineers are described by what it takes to fund them (the card's, headline's and brief's figure),
+        // never by what they add from today, which reads as a second, different amount.
+        ...(isNewEngineers(x.driver) ? {} : { projected_to_month_end: x.projected, sunk_so_far: x.sunk, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100 }),
+        recoverable: x.recoverable,
         ...(x.driver.kind === "waste" ? { applied_by: ownerOf(x.driver.id)?.name ?? "admin, on approval" } : {}),
-        // The new engineers: the budget it takes to fund them (the brief's figure), not what they add to month end.
-        ...(x.driver.cohort === "new" && g === "pe" ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : {}),
+        ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : {}),
         confidence_weighted_roi: Math.round(x.roiWeighted * 100) / 100, evidence: x.driver.evidence, start_day: x.driver.startDay,
       }));
       return {
@@ -272,7 +276,7 @@ TOOLS.push({
     const w = WORKSTREAMS.find((x) => x.name.toLowerCase() === name);
     if (!w) return { data: { error: "No such workstream" }, summary: "Workstream not found" };
     const p = workstreamPaces(ctx.demo, w.groupId).find((x) => x.ws.id === w.id)!;
-    const drivers = driverEffects(ctx.demo, w.groupId).filter((e) => e.driver.workstreamId === w.id).map((e) => ({ driver: e.driver.label, kind: e.driver.kind, adds: e.forward, fixed: e.fixed, confidence: confidenceOf(e.driver).level }));
+    const drivers = driverEffects(ctx.demo, w.groupId).filter((e) => e.driver.workstreamId === w.id).map((e) => ({ driver: e.driver.label, kind: e.driver.kind, ...(isNewEngineers(e.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : { adds: e.forward }), fixed: e.fixed, confidence: confidenceOf(e.driver).level }));
     return { data: { name: w.name, lands_at: Math.round(p.landing), target: p.target, over_target_by: Math.max(0, Math.round(p.landing - p.target)), spent_to_date: Math.round(p.actualToDate), people_blocked: p.membersBlocked, confidence: levelOfTier(p.tier), drivers, evidence: (() => { const e = evidenceAge(ctx.demo, w.id); return { behind_estimate: e.label, own_data_weight_pct: Math.round(e.ownWeight * 100), team_average_weight_pct: 100 - Math.round(e.ownWeight * 100), new_work: e.isNew, results_still_arriving: e.settles, protected_ramp: e.protectedRamp }; })() }, summary: `${w.name}: forecast ${usd(p.landing)} of ${usd(p.target)}` };
   },
 }, {
@@ -338,7 +342,7 @@ function causeOf(x: Row, demo: DemoState, g: GroupSelection) {
     };
   }
   return {
-    what: x.driver.label, kind: "new work", costs_to_month_end: r(x.projected), not_waste: "This is new work, not waste: none of it is recoverable.",
+    what: x.driver.label, kind: "new work", ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(demo) } : { costs_to_month_end: r(x.projected) }), not_waste: "This is new work, not waste: none of it is recoverable.",
     who_acts: isAdvanced() ? "you: move unused budget to it, or ask the budget owner for more" : "you: ask the budget owner to fund it (the budget owner brief)",
     confidence: confidenceOf(x.driver).level, evidence: x.driver.evidence,
   };
@@ -392,7 +396,7 @@ const SHAPED_TOOLS: ToolDef[] = [
           return { short_by: r(f.p50 - f.pool), the_brief_asks_for: r(b.requested), new_budget: r(b.newBudget), what_it_covers: b.covers };
         })() } : {}),
         who_does_what: (() => {
-          const part = (xs: Row[], name = (x: Row) => x.driver.label) => ({ items: xs.map(name), total: r(xs.reduce((t, x) => t + (x.driver.kind === "waste" ? x.recoverable : x.projected), 0)) });
+          const part = (xs: Row[], name = (x: Row) => x.driver.label) => ({ items: xs.map(name), total: r(xs.reduce((t, x) => t + (x.driver.kind === "waste" ? x.recoverable : isNewEngineers(x.driver) ? newWorkFunding(ctx.demo) : x.projected), 0)) });
           return {
             you_apply_on_approval: part(open.filter((x) => x.driver.kind === "waste" && x.state === "open" && !ownerOf(x.driver.id))),
             with_an_owner: part(open.filter((x) => x.driver.kind === "waste" && (x.state === "sent" || (x.state === "open" && !!ownerOf(x.driver.id)))), (x) => `${x.driver.label} (${ownerOf(x.driver.id)?.name ?? "its owner"})`),

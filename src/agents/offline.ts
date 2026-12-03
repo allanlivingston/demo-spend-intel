@@ -45,6 +45,11 @@ function focus(s: DemoState, sel: GroupSelection): GroupId {
 /** A driver label mid-sentence: "Prompt cache…" becomes "prompt cache…", but "Jira", "Claude Code" and "SOC 2" keep their capitals. */
 const lc = (label: string) => label.replace(/^(Prompt|Planned)\b/, (w) => w.toLowerCase());
 
+/** A driver's figure in a list: the new engineers by what it takes to fund them (the card's and brief's figure), every
+ *  other driver by what it adds from today to month end. */
+const figureOf = (s: DemoState, e: { driver: Driver; forward: number }) =>
+  e.driver.cohort === "new" ? (newWorkFunding(s) > 0 ? `${usd(newWorkFunding(s))} to fund` : "funded") : usd(e.forward);
+
 function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
   const c = confidenceOf(d);
   if (d.kind === "waste") {
@@ -59,8 +64,8 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
   // The new engineers: what it takes to fund them, the figure the card, headline and brief give.
   if (d.cohort === "new") {
     const need = newWorkFunding(s);
-    if (need > 0) return `We need ${usd(need)} to fund the ${d.plain ?? d.label}, and their work is producing results: ${results}`;
-    if (s.budgetRevisions?.pe !== undefined) return `The ${d.plain ?? d.label} are funded, and their work is producing results: ${results}`;
+    return need > 0 ? `We need ${usd(need)} to fund the ${d.plain ?? d.label}, and their work is producing results: ${results}`
+      : `The ${d.plain ?? d.label} are funded, and their work is producing results: ${results}`;
   }
   return `${d.plain ?? d.label} adds ${usd(d.forward)} from today to month end, and it is producing work: ${results}`;
 }
@@ -222,9 +227,9 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
       const over = p.landing > p.target;
       const lead = `${w.name} is forecast at ${usd(p.landing)} against its ${usd(p.target)} target${over ? "" : ", within it"}${p.membersBlocked ? `, and ${p.membersBlocked} people would go over their monthly limit` : ""}.`;
       const blocked = "";
-      const why = inside.length ? ` Driving it: ${inside.map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${usd(e.forward)})`).join(", ")}.` : " Nothing unusual is driving it.";
+      const why = inside.length ? ` Driving it: ${inside.map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${figureOf(s, e)})`).join(", ")}.` : " Nothing unusual is driving it.";
       const age = evidenceAge(s, w.id);
-      const conf = age.isNew ? ` It is new (${age.label}), so its forecast is based mostly on the team average, and budget moved to it is not taken back before its 30-day check.` : "";
+      const conf = age.isNew ? ` It is new (${age.label}), so its forecast leans on the team average, and budget moved to it is not taken back before its 30-day check.` : "";
       return plan(`${lead}${why}${blocked}${conf}`.trim(), calls);
     }
   }
@@ -376,7 +381,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const ask = ask0 != null ? ask0 - declinedW : null;
     let askShown = false;
     const funded = new Set(breakdown(s, g).rows.filter((r) => r.state === "funded").map((r) => r.driver.id));
-    const growth = driverEffects(s, g).filter((e) => e.driver.kind === "growth" && !funded.has(e.driver.id)).map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${e.driver.id === "b-newhires" && ask != null && ask >= 100 && ask <= e.driver.forward && (askShown = true) ? `${usd100(ask)} once all the waste is fixed` : usd(e.driver.forward)}${s.overrides.includes(e.driver.id) ? ", approved as planned" : ""})`);
+    const growth = driverEffects(s, g).filter((e) => e.driver.kind === "growth" && !funded.has(e.driver.id)).map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${e.driver.id === "b-newhires" && ask != null && ask >= 100 && ask <= e.driver.forward && (askShown = true) ? `${usd100(ask)} once all the waste is fixed` : figureOf(s, e)}${s.overrides.includes(e.driver.id) ? ", approved as planned" : ""})`);
     const parts = [k.fixableWaste > 0 && `${usd(k.fixableWaste)} of fixable waste`, declinedW > 0 && `${usd(declinedW)} of waste you declined to fix`, k.waitingOnOwner > 0 && `${usd(k.waitingOnOwner)} waiting on the dev tools team`, growth.length > 0 && `new work that is producing results: ${growth.join(", ")}`].filter((x): x is string => !!x);
     const list = parts.length < 3 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
     return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}, ${usd100(f.p50 - f.pool)} over. It comes from ${list}.${nextStep(s, sel)}`, askShown || declinedW > 0 ? [...base, { tool: "explain_overage", input: { group: g } }] : base);
