@@ -438,7 +438,7 @@ function StripTip({ active, payload, label }: { active?: boolean; payload?: { pa
   return (
     <div className="rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-[12px] shadow-md">
       <div className="font-medium">Day {label}{Number(label) <= TODAY ? "" : " (forecast)"}</div>
-      <div>Ran: {usd(d.ran)}</div>
+      <div>{Number(label) <= TODAY ? "Ran" : "Forecast"}: {usd(d.ran)}</div>
       {STEPS.filter((st) => d[st.key] > 0).map((st) => <div key={st.key} style={{ color: st.text }}>{st.label}: {usd(d[st.key])}</div>)}
     </div>
   );
@@ -458,6 +458,7 @@ function DailySummary({ data, pace, team, legend = false, none = false }: { data
   const r100 = (v: number) => Math.round(v / 100) * 100;
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const total = data.reduce((a, d) => a + d.ran + d.rerouted + d.paused + d.hard + d.stopped, 0);
+  const ranSoFar = data.filter((d) => d.day <= TODAY).reduce((a, d) => a + d.ran, 0);
   const pct = Math.round(share * 100);
   const share100 = pct ? `about ${pct}%` : "under 1%";
   return (
@@ -470,10 +471,12 @@ function DailySummary({ data, pace, team, legend = false, none = false }: { data
         </p>
       )}
       {legend && (
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
-          {/* Shown to the nearest $100, with Ran taking the rest so the parts add up to the forecast above. */}
-          <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_PAST }} />Ran {usd(r100(total) - sum(steps.map((st) => r100(t(st.key)))))}</span>
-          {steps.length > 0 && <span>Spend slowed from today:</span>}
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted">
+          {/* Shown to the nearest $100, with Forecast taking the rest so the parts add up to the forecast above. Ran is the
+              days so far (the darker bars), Forecast the days ahead that aren't slowed (the lighter bars). */}
+          <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_PAST }} />Ran {usd(r100(ranSoFar))}</span>
+          <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_FUTURE }} />Forecast {usd(r100(total) - r100(ranSoFar) - sum(steps.map((st) => r100(t(st.key)))))}</span>
+          {steps.length > 0 && <span>Slowed from today:</span>}
           {steps.map((st) => <span key={st.key}><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: st.color }} />{st.label} {usd(r100(t(st.key)))}</span>)}
         </div>
       )}

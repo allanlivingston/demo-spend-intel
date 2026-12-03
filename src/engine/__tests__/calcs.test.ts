@@ -53,9 +53,9 @@ describe("CALCS.md", () => {
     expect(usersOf(start, "pe").reduce((a, u) => a + u.landing, 0)).toBe(40_268);
     expect(agentsOf(start, "pe").map((a) => [a.label, a.landing, a.saves ?? null])).toEqual([
       ["Scheduled runs and service accounts", 11_700, null],
-      ["Jira link stuck retrying", 4_100, 4_100],
-      ["Background helper tasks on the most expensive model", 4_800, 4_600],
-      ["Claude redoing work it used to reuse", 2_300, 2_100],
+      ["Jira link stuck retrying", 4_200, 4_100],
+      ["Background helper tasks on the most expensive model", 4_900, 4_600],
+      ["Claude redoing work it used to reuse", 2_400, 2_100],
       ["Agent runs started by the 14 new engineers", 3_300, null],
     ]);
   }));

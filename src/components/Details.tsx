@@ -162,8 +162,9 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
 // ---------- Agents ----------
 
 /** What each agent source is doing, in words that say whether to act. */
-function agentStatus(a: { state: "running" | "fixed" | "sent" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }) {
+function agentStatus(a: { state: "running" | "fixed" | "sent" | "waiting" | "funded"; kind: "base" | "waste" | "growth"; saves?: number }) {
   if (a.state === "fixed") return { text: "Fixed", tone: "text-ok-ink" };
+  if (a.state === "funded") return { text: "Funded", tone: "text-ok-ink" };
   if (a.state === "sent") return { text: "Sent to owner", tone: "text-ok-ink" };
   if (a.state === "waiting") return { text: "With owner", tone: "text-warn-ink" };
   if (a.kind === "waste") return { text: a.saves ? `saves ${usd(a.saves)}` : "Waste: fix it", tone: "text-warn-ink" };
@@ -183,7 +184,7 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
   return (
     <div className="pb-2">
       <div className={cx("grid gap-2 px-4 pb-1.5 pt-3 text-[12px] uppercase tracking-wide text-muted", cols)}>
-        <span>Agent source</span>{showTeam && <span className="max-sm:hidden">Team</span>}<span className="text-right">Cost</span><span className="pl-3 max-sm:hidden">Status</span><span />
+        <span>Agent source</span>{showTeam && <span className="max-sm:hidden">Team</span>}<span className="text-right">Forecast</span><span className="pl-3 max-sm:hidden">Status</span><span />
       </div>
       {agents.map((a) => {
         const st = agentStatus(a);
@@ -191,17 +192,16 @@ export function Agents({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boole
         <div key={a.id} className={cx("group grid items-center gap-2 border-t border-neutral-50 px-4 py-1.5 text-[15px] hover:bg-neutral-50/70", cols)}>
           <span className="leading-snug" title={a.label}>{a.label}<span className={cx("block text-[13px] sm:hidden", st.tone)}>{st.text}</span></span>
           {showTeam && <span className="truncate text-[13px] text-muted max-sm:hidden">{a.team}</span>}
-          {/* A waste row's figure is what the waste adds to month end (the caption says so); "+" keeps it from reading as the whole cost. */}
-          <span className="text-right tabular-nums">{a.kind === "waste" && a.landing > 0 ? `+${usd(a.landing)}` : usd(a.landing)}</span>
+          <span className="text-right tabular-nums">{usd(a.landing)}</span>
           <span className={cx("pl-3 text-[13px] max-sm:hidden", st.tone)}>{st.text}</span>
           <button type="button" disabled={busy} className={FOLLOW}
-            onClick={() => onFollowUp(`Follow up on agent: ${a.label}`, `${a.label} (${a.team}): ${a.kind === "waste" ? `adds ${usd(a.landing)} from today to month end` : `is forecast at ${usd(a.landing)} this month`}, ${st.text.toLowerCase()}.`)}>
+            onClick={() => onFollowUp(`Follow up on agent: ${a.label}`, `${a.label} (${a.team}): is forecast at ${usd(a.landing)} this month, ${st.text.toLowerCase()}.`)}>
             Follow up
           </button>
         </div>
         );
       })}
-      <p className="px-4 pt-2 text-[13px] text-muted">Claude Code helpers, connectors to other tools and scheduled runs, most expensive first. Waste rows show what each adds from today to month end; the others, the whole month. Helper tasks and agent runs also count in Users, under the people who start them.</p>
+      <p className="px-4 pt-2 text-[13px] text-muted">Claude Code helpers, connectors to other tools and scheduled runs, most expensive first. Helper tasks and agent runs also count in Users, under the people who start them.</p>
     </div>
   );
 }

@@ -50,12 +50,12 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
   if (d.kind === "waste") {
     const owner = ownerOf(d.id);
     const state = fixed ? "It is already fixed." : waitingOnOwner(s, d.id) ? `The fix is with ${owner!.short}; it counts once they ship it.` : owner ? `The fix belongs to ${owner.short}, so Fix it drafts a hand-off.` : "Fix it drafts the change for you to approve.";
-    // From today forward only (CALCS.md section 10): what it adds by month end, as the Agents tab shows, and what the fix saves, as the card shows.
+    // From today forward only (CALCS.md section 10): what it adds from today to month end, and what the fix saves, as the card shows.
     const saves = recoveryOf(d);
     const why = saves >= d.forward ? "" : d.id === "a-subagents" ? " (Sonnet redoes a few tasks)" : d.id === "a-cache" ? " (reuse comes back most of the way, not all of it)" : "";
-    return `${d.plain ?? d.label} adds ${usd(d.forward)} by month end, and fixing it saves ${saves >= d.forward ? "all of it" : `${usd(saves)}${why}`}. ${c.level} confidence: ${c.reason} ${state}`;
+    return `${d.plain ?? d.label} adds ${usd(d.forward)} from today to month end, and fixing it saves ${saves >= d.forward ? "all of it" : `${usd(saves)}${why}`}. ${c.level} confidence: ${c.reason} ${state}`;
   }
-  return `${d.plain ?? d.label} adds ${usd(d.forward)} by month end, and it is producing work: ${(d.plainEvidence ?? d.evidence).slice(0, 2).join(", ")}. ${c.level} confidence: ${c.reason}`;
+  return `${d.plain ?? d.label} adds ${usd(d.forward)} from today to month end, and it is producing work: ${(d.plainEvidence ?? d.evidence).slice(0, 2).join(", ")}. ${c.level} confidence: ${c.reason}`;
 }
 
 /** The amount in "make it $7,000", "ask for $2k instead", "request $6,500": an instruction naming a figure, not a what-if. */
@@ -410,7 +410,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const where = (r: (typeof rows)[number]) => (sel === "all" ? ` (${r.team})` : "");
     // Mid-sentence, a label starts lower case unless it starts with a name (Jira, Claude).
     const mid = (x: string) => (/^(Jira|Claude|Opus|Sonnet|Haiku)\b/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1));
-    const adds = (r: (typeof rows)[number]) => `${usd(r.landing)} from today to month end${r.state === "running" && r.saves ? `, and its fix saves ${usd(r.saves)}` : ""}`;
+    const adds = (r: (typeof rows)[number]) => `${usd(r.adds ?? r.landing)} from today to month end${r.state === "running" && r.saves ? `, and its fix saves ${usd(r.saves)}` : ""}`;
     const top = rows[0];
     if (top) {
       const what = top.kind === "waste" ? adds(top) : `${usd(top.landing)} this month${top.kind === "base" ? ", normal automation with nothing to fix" : ""}`;

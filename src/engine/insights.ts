@@ -232,7 +232,7 @@ export function windowsCounterfactual(s: DemoState) {
 
 export interface PeopleSummary { people: number; newPeople: number; landing: number; blocked: number; workstreams: { name: string; people: number; blocked: number }[] }
 /** kind: what the spend is (base: scheduled runs and service accounts; waste or growth: from a driver). */
-export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "sent" | "waiting"; kind: "base" | "waste" | "growth"; saves?: number }
+export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "sent" | "waiting" | "funded"; kind: "base" | "waste" | "growth"; saves?: number; adds?: number }
 
 /** Spend run by people (aggregates only, never per person) and by autonomous agents, for one team. */
 const lcFirst = (x: string) => /^\d/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
@@ -255,10 +255,13 @@ export function usersAndAgents(s: DemoState, g: GroupId): { people: PeopleSummar
       id: e.driver.id,
       // The same plain name the cards use. Growth drivers are people; this row is only the agent runs they start.
       label: e.driver.kind === "growth" ? (() => { const who = (e.driver.plain ?? e.driver.label).match(/^\d+ new engineers/)?.[0]; return who ? `Agent runs started by the ${who}` : `Agent runs: ${lcFirst(e.driver.plain ?? e.driver.label)}`; })() : e.driver.plain ?? e.driver.label,
-      // Waste is shown from today forward (CALCS.md section 10): what it adds by month end, beside what its fix saves (the card's figure).
-      landing: e.driver.kind === "waste" ? e.forward : Math.round(e.driver.agentShare * (e.sunk + e.forward) / 100) * 100,
+      // Every row is the whole month's forecast, so the column compares like with like. A waste row also keeps what it
+      // adds from today to month end (adds), the figure Claude's answers give beside what its fix saves.
+      landing: Math.round((e.driver.kind === "waste" ? e.sunk + e.forward : e.driver.agentShare * (e.sunk + e.forward)) / 100) * 100,
+      adds: e.driver.kind === "waste" ? e.forward : undefined,
       saves: e.driver.kind === "waste" ? recoveryOf(e.driver) : undefined,
-      state: (e.fixed ? ((s.handedOff ?? []).includes(e.driver.id) ? "sent" : "fixed") : waitingOnOwner(s, e.driver.id) ? "waiting" : "running") as AgentRow["state"],
+      state: (e.fixed ? ((s.handedOff ?? []).includes(e.driver.id) ? "sent" : "fixed") : waitingOnOwner(s, e.driver.id) ? "waiting"
+        : e.driver.kind === "growth" && s.budgetRevisions?.[g] !== undefined ? "funded" : "running") as AgentRow["state"],
       kind: (e.driver.kind === "waste" ? "waste" : "growth") as AgentRow["kind"],
     })),
   ];

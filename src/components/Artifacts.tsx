@@ -127,10 +127,10 @@ function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: Artifact
         </div>
       )}
       <LandingChange before={a.before} after={afterAll} label={theirs.length && mine.length ? "After the changes" : "Forecast"} />
-      {!applied && mine.length > 0 && <p className="text-[13px] text-muted">Each change can be undone and is logged in Activity.</p>}
+      {!applied && mine.length > 0 && <p className="text-[13px] text-muted">Once applied, each change can be undone here and is logged in Activity.</p>}
       <div className="flex gap-2">
         {!applied ? (
-          <Button walk="apply" onClick={() => applyPolicy(a.driverIds, a.id)} disabled={!a.rows.length}>{mine.length ? (mine.length === 1 ? "Apply the change" : "Apply the changes") : "Send to owner"}</Button>
+          <Button walk="apply" onClick={() => applyPolicy(a.driverIds, a.id)} disabled={!a.rows.length}>{mine.length ? (a.rows.length === 1 ? "Apply the change" : "Apply the changes") : "Send to owner"}</Button>
         ) : mine.length > 0 ? (
           <Button variant="secondary" onClick={() => undoPolicy(a.driverIds, a.id)}>Undo</Button>
         ) : null}

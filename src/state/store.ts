@@ -214,14 +214,16 @@ export interface PastChat {
   start?: Snapshot;
 }
 
-/** Name a conversation after what got done in it, else what was asked first. */
+/** Name a conversation after what was asked first, so its name never changes while it is open; else what got done. */
 export function chatTitle(messages: ChatMessage[]): string {
+  const asked = messages.find((m) => m.role === "user")?.text;
+  if (asked) return asked;
   const done = messages.find((m) => m.artifact && m.artifactStatus && m.artifactStatus !== "proposed" && m.artifactStatus !== "reverted");
   const TITLE: Record<string, string> = {
     policy_diff: "Applied waste fixes", rebalance_plan: "Rebalanced budget", governed_override: "Approved planned spend", cfo_brief: "Budget owner brief",
   };
   if (done?.artifact) return TITLE[done.artifact.kind] ?? "Approved a change";
-  return messages.find((m) => m.role === "user")?.text ?? messages.find((m) => m.title)?.title ?? "Conversation";
+  return messages.find((m) => m.title)?.title ?? "Conversation";
 }
 
 const fresh = (scenario: ScenarioId = "C") => ({

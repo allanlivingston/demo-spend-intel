@@ -49,15 +49,16 @@ test("\"Why this amount?\" says where the $6,100 comes from instead of repeating
   expect(text).toBe("It's the forecast once all the waste is fixed, $46,100, minus the $40,000 budget.");
 });
 
-test("the Agents tab names waste as the cards do, shows what it adds by month end and the card's saving", async () => {
+test("the Agents tab names waste as the cards do, shows its forecast for the month and the card's saving", async () => {
   const { agentsOf, driverEffects, recoveryOf } = await import("@/engine");
   const s = initialState("C");
   for (const e of driverEffects(s, "pe").filter((x) => x.driver.kind === "waste")) {
     const row = agentsOf(s, "pe").find((a) => a.id === e.driver.id)!;
     expect(row.label).toBe(e.driver.plain);
     expect(row.saves).toBe(recoveryOf(e.driver));
-    // From today forward only (CALCS.md section 10).
-    expect(row.landing).toBe(e.forward);
+    // The whole month, like every other row; what it adds from today stays with the row for Claude's answers.
+    expect(row.landing).toBe(Math.round((e.sunk + e.forward) / 100) * 100);
+    expect(row.adds).toBe(e.forward);
   }
 });
 

@@ -74,7 +74,7 @@ export function walkText(id: WalkId, demo: DemoState): WalkText {
     case "problem":
       return { title: "The month so far", body: `${name} is forecast at ${usd100(f.p50)} against a ${usd(f.pool)} budget, ${usd100(f.p50 - f.pool)} over. ${usd(kpis(demo, G).fixableWaste)} of that is waste; the rest is the ${hires} new engineers' work.` };
     case "slowing":
-      return { title: "Meanwhile", body: `Claude slows about ${Math.round(pacing(demo, G).teamShare * 100)}% of the team's runs: a cheaper model, a short wait or held a few hours.` };
+      return { title: "Meanwhile", body: `This month, Claude would automatically slow about ${Math.round(pacing(demo, G).teamShare * 100)}% of the team's runs: a cheaper model, a short wait or held a few hours.` };
     case "cards": {
       const saves = open.map((r) => usd(r.recoverable));
       const list = saves.length > 1 ? `${saves.slice(0, -1).join(", ")} and ${saves.at(-1)}` : saves.join("");

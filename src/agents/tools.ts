@@ -296,12 +296,12 @@ TOOLS.push({
   },
 }, {
   name: "list_agents",
-  description: "Autonomous agent sources for a group (scheduled runs and service accounts, Claude Code subagents, MCP connectors, cache-dependent tools): each one's forecast for this month and whether it is running, fixed, or sent to its owner (a fix sent to its owner counts as saved).",
+  description: "Autonomous agent sources for a group (scheduled runs and service accounts, Claude Code subagents, MCP connectors, cache-dependent tools): each one's forecast for this month, what waste adds from today to month end, and whether it is running, fixed, sent to its owner (a fix sent to its owner counts as saved) or funded.",
   shape: { group: GroupArg.optional() },
   phase: "Looked into it",
   run: (ctx, a) => {
     const rows = agentsOf(ctx.demo, focus(ctx, a.group));
-    return { data: { agents: rows.map((x) => ({ source: x.label, team: x.team, lands_at: x.landing, state: x.state, ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
+    return { data: { agents: rows.map((x) => ({ source: x.label, team: x.team, lands_at: x.landing, state: x.state, ...(x.adds !== undefined ? { adds_from_today: x.adds } : {}), ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
   },
 }, {
   name: "lookup_faq",
