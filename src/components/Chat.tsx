@@ -390,7 +390,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
           away (its height glides); from then on the dashboard and Claude's cards carry the same information. */}
       <SmoothHeight className="shrink-0">
         {!begun && (
-          <div className="mx-auto w-full max-w-[816px] px-4 pb-1 pt-6 sm:px-6 sm:pt-8 2xl:max-w-[1008px]">
+          <div className="mx-auto w-full max-w-[816px] px-4 pb-1 pt-6 sm:px-6 sm:pt-8 2xl:max-w-[1008px] 3xl:max-w-[1248px]">
             {/* Switching teams changes the headline's length: the height glides instead
                 of jumping, and the new headline fades in. */}
             <SmoothHeight>
@@ -410,7 +410,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
         {/* Room under the newest message so it can scroll up to the top. Before the chat starts, just enough for the cards'
             buttons to clear the message box, which sits over the bottom of this list. */}
-        <div ref={floorRef} className={`mx-auto w-full max-w-[816px] 2xl:max-w-[1008px] space-y-7 px-4 pt-6 sm:px-6 sm:pt-8 ${begun ? "pb-56" : "pb-32"}`}>
+        <div ref={floorRef} className={`mx-auto w-full max-w-[816px] 2xl:max-w-[1008px] 3xl:max-w-[1248px] space-y-7 px-4 pt-6 sm:px-6 sm:pt-8 ${begun ? "pb-56" : "pb-32"}`}>
           {/* Claude's opening recommendations, until a newer message carries them. The headline isn't repeated here: it
               folds away after the first action, and the cards and the dashboard say the same. */}
           <LiveRecs key={epoch} live={briefingLive} />

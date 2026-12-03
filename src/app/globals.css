@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  /* Very wide windows (1920px and up): the column widens so all four recommendation cards show. */
+  --breakpoint-3xl: 120rem;
   /* Matched to claude.ai: white page, #FAFAFA sidebar, text at 90% / 60% / 47% black. */
   --color-canvas: #FFFFFF;
   --color-sidebar: #FAFAFA;

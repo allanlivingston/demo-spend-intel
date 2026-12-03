@@ -122,7 +122,7 @@ export function Dashboard() {
   return (
     <section id="forecast" aria-label={`${group === "all" ? "All teams" : GROUPS[group].name} this month`}
       className="relative z-10 shrink-0 border-b border-black/[0.08] bg-canvas">
-      <div className="mx-auto w-full max-w-[816px] px-4 sm:px-6 2xl:max-w-[1008px]">
+      <div className="mx-auto w-full max-w-[816px] px-4 sm:px-6 2xl:max-w-[1008px] 3xl:max-w-[1248px]">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3 sm:pt-4">
           <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2 sm:gap-x-10">
             {/* Changes at once, with the figures beside it: a count-up showed a forecast that didn't match them. */}
@@ -167,7 +167,7 @@ export function Dashboard() {
       {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
-        <div key={epoch} ref={panelRef} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:border-b sm:px-4 2xl:max-w-[1008px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
+        <div key={epoch} ref={panelRef} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:border-b sm:px-4 2xl:max-w-[1008px] 3xl:max-w-[1248px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
           {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}

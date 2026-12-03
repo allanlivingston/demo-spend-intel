@@ -169,7 +169,7 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
             {showDeclined ? "Hide declined" : `${declinedRows.length} declined`}
           </button>
         )}
-        {shownRows.length > 2 && !allDone && (
+        {(edge.left || edge.right) && !allDone && (
           <>
             <button type="button" onClick={() => page(-1)} aria-label="Previous" className="rounded-md p-1 text-muted hover:bg-neutral-100 hover:text-ink"><ChevronLeft size={15} /></button>
             <button type="button" onClick={() => page(1)} aria-label="Next" className="rounded-md p-1 text-muted hover:bg-neutral-100 hover:text-ink"><ChevronRight size={15} /></button>
