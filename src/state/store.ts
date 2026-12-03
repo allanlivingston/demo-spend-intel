@@ -581,6 +581,8 @@ export const useStore = create<Store>()(
           mutate({ ...d, appliedFixes: d.appliedFixes.filter((x) => !mine.includes(x)) });
           if (artifactId) get().setArtifactStatus(artifactId, "reverted");
           log({ actor: "Admin", action: "Revert policy", detail: mine.join(", "), evidenceTier: 1 });
+          // A view held back while the rules question was open is out of date now; the Undo reply replaces it.
+          set({ messages: get().messages.map((m) => (m.held ? { ...m, held: undefined } : m)) });
           update(`Undone: ${mine.map((x) => { const dr = driverById(x); return dr?.plain ?? dr?.label ?? x; }).join(" and ")}.`);
         },
         applyRebalance: (artifactId) => {

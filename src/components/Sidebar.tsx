@@ -1,9 +1,8 @@
 "use client";
 // Left navigation, Claude-style: app name and menu, New chat, Reset demo, past chats, and the admin at the bottom.
 import { useEffect, useRef, useState } from "react";
-import { CircleHelp, CirclePlay, Compass, History, MoreHorizontal, PanelLeft, Plus, RotateCcw, Shuffle, X } from "lucide-react";
+import { CircleHelp, CirclePlay, Compass, History, MoreHorizontal, PanelLeft, Plus, RotateCcw, X } from "lucide-react";
 import { useUi } from "@/state/ui";
-import { markUsed, NewDot } from "./NewDot";
 import type { ScenarioId } from "@/engine";
 import { chatTitle, useStore } from "@/state/store";
 import { cx, PHONE, useMedia } from "./ui";
@@ -174,7 +173,6 @@ export function Sidebar({ onTour, onActivity, onGuide }: { onTour: () => void; o
       <nav className="space-y-0.5 px-2">
         <NavItem icon={<Plus size={16} className="text-ink" />} label="New chat" onClick={then(newChat)} collapsed={collapsed} title="Start a new conversation. Approved changes stay." />
         <NavItem icon={<RotateCcw size={16} className="text-ink" />} label="Reset demo" onClick={then(reset)} collapsed={collapsed} title="Restart this scenario from its starting numbers" />
-        <NavItem icon={<Shuffle size={16} className="text-ink" />} label="Try another situation" dot={<NewDot f="situations" label="Play a different month" className="ml-auto" />} onClick={then(() => { markUsed("situations"); useUi.getState().set({ situations: true }); })} collapsed={collapsed} title="Play a different month: waste only, new work only, or a normal month" />
         <NavItem icon={<History size={16} className="text-ink" />} label="Activity" badge={unseen} ariaLabel={unseen ? `Activity, ${unseen} new` : "Activity"} onClick={then(() => { markAuditSeen(); onActivity(); })} collapsed={collapsed} title={unseen ? `${unseen} new: changes you approved or sent since you last looked` : "Your rules, and everything approved or sent"} />
         <NavItem icon={<Compass size={16} className="text-ink" />} label="Take the tour" onClick={then(onTour)} collapsed={collapsed} title="A short walkthrough of the screen" />
         <NavItem icon={<CirclePlay size={16} className="text-ink" />} label="Demo walkthrough" onClick={then(() => useUi.getState().set({ walk: true, tour: false, situations: false }))} collapsed={collapsed} title="Plays the demo on this page: each click, and what it changes" />

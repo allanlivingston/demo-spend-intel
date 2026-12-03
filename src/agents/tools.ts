@@ -134,7 +134,7 @@ export const TOOLS: ToolDef[] = [
         })(),
         windows_counterfactual: cf && { hours_to_fallback: cf.hoursToFallback, loop_cost_actual: r(cf.actualCost), loop_cost_with_windows: Math.round(cf.windowsOnly / 100) * 100, loop_cost_with_windows_and_detection: Math.round(cf.withDetection / 100) * 100 },
       };
-      return { data, summary: `${data.confidence} confidence; ${t.blockedByDay22} engineers go over their monthly limit by day 22; about ${data.pacing.share_of_runs_slowed_or_held_pct}% of runs slowed each day; ${usd(t.value)} of work at risk` };
+      return { data, summary: `${data.confidence} confidence; about ${data.pacing.share_of_runs_slowed_or_held_pct}% of runs slowed each day` };
     },
   },
   {

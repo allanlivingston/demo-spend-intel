@@ -57,8 +57,8 @@ const STEPS: Step[] = [
   {
     target: "sidebar",
     title: "Try another situation",
-    body: "Play out a different month, with your rules already applied. Activity lists your rules and everything you approved. Orange dots mark features you haven't tried yet.",
-    narrowBody: "Open the menu at the top left to try another situation or see Activity, where your rules are. Orange dots mark features you haven't tried yet.",
+    body: "The ··· menu by the name plays out a different month, with your rules already applied. Activity lists your rules and everything you approved. Orange dots mark features you haven't tried yet.",
+    narrowBody: "Open the menu at the top left: ··· plays out a different month, and Activity lists your rules. Orange dots mark features you haven't tried yet.",
   },
 ];
 
