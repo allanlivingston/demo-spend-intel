@@ -9,7 +9,9 @@ export interface Recap {
   /** Where the month was heading with nothing changed, and where it lands now. */
   before: { lands: number; budget: number };
   after: { lands: number; budget: number; status: Status };
+  /** Waste fixed, and waste sent to its owner (counted as saved, but not yet fixed). */
   fixed: number;
+  sent: number;
   budgetAdded: number;
   approved: string[];
   waiting: { owner: string; fix: string; amount: number }[];
@@ -25,12 +27,14 @@ export function recapOf(demo: DemoState, group: GroupSelection): Recap {
   const now = forecast(demo, group);
   const rows = breakdown(demo, group).rows;
   const sum = (state: string) => rows.filter((r) => r.state === state).reduce((t, r) => t + r.recoverable, 0);
+  const sentSum = rows.filter((r) => r.state === "applied" && (demo.handedOff ?? []).includes(r.driver.id)).reduce((t, r) => t + r.recoverable, 0);
   return {
     team: group === "all" ? "All teams" : GROUPS[group].name,
     day: TODAY,
     before: { lands: start.p50, budget: start.pool },
     after: { lands: now.p50, budget: now.pool, status: now.status },
-    fixed: sum("applied"),
+    fixed: sum("applied") - sentSum,
+    sent: sentSum,
     budgetAdded: Math.max(0, now.pool - start.pool),
     approved: rows.filter((r) => r.state === "overridden").map((r) => r.driver.label),
     waiting: rows.filter((r) => r.state === "sent").map((r) => ({ owner: ownerOf(r.driver.id)?.short ?? "its owner", fix: FIX_NAME[r.driver.id] ?? "the fix", amount: r.recoverable })),
@@ -92,6 +96,7 @@ export function recapText(r: Recap): string {
   ];
   if (stillTrue(r)) lines.push(stillTrue(r));
   if (r.fixed > 0) lines.push(`Waste fixed: ${usd(r.fixed)}.`);
+  if (r.sent > 0) lines.push(`Sent to its owner: ${usd(r.sent)}.`);
   if (r.budgetAdded > 0) lines.push(`Budget added: ${usd(r.budgetAdded)}, from ${usd(r.before.budget)} to ${usd(r.after.budget)}.`);
   for (const a of r.approved) lines.push(`Approved as planned: ${a}.`);
   for (const w of r.waiting) lines.push(`Waiting on ${w.owner}: ${w.fix} (${usd(w.amount)}).`);

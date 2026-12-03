@@ -152,7 +152,7 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
     return `The ${o.driverLabel.replace(/^Planned /, "")} was planned, so approving it counts its ${usd(o.amount)} as expected spend rather than a problem to fix. Check the suggested reason and source, then approve.`;
   }
   const b = draftCfoBrief(s, g);
-  if (/risk|says no/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays ${usd100(b.p50 - b.currentBudget)} over budget. The new engineers' work is protected, so it keeps running; the rest of the team's runs stay slowed instead.`;
+  if (/risk|says no/.test(p)) return `If the budget owner says no, ${GROUPS[g].name} stays ${usd100(b.p50 - b.currentBudget)} over budget. The new engineers' work is protected, so it keeps running; the rest of the team's runs stay slowed.`;
   const declinedW = b.declinedWaste ?? 0;
   if (/amount/.test(p) && b.requested > 0) return declinedW > 0
     ? `It's the forecast once the other waste is fixed, ${usd(b.newBudget)}, minus the ${usd(b.currentBudget)} budget. That includes ${usd(declinedW)} of waste you declined to fix.`

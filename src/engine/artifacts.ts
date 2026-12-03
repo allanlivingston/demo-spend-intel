@@ -222,8 +222,13 @@ export function draftCfoBrief(s: DemoState, g: GroupId, amount?: number): CfoBri
   const why = growth.length
     ? `Why: ${growth.map((d) => `${(d.plain ?? d.label).charAt(0).toLowerCase()}${(d.plain ?? d.label).slice(1)} (${(d.plainEvidence ?? d.evidence).join(", ")})`).join("; ")}.`
     : "";
-  const saved = Math.round(driverEffects(s, g).filter((e) => e.driver.kind === "waste" && e.fixed).reduce((a, e) => a + e.recovered, 0) / 100) * 100;
-  const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`, !custom && requested > 0 && declinedWaste > 0 && `${usd(declinedWaste)} of the request is waste you declined to fix.`,
+  // A fix sent to its owner counts as saved, but the budget owner is told it is sent, not that it is fixed (the Agents
+  // tab says "Sent to owner" for it too).
+  const sentOnly = (id: string) => (s.handedOff ?? []).includes(id);
+  const savedBy = (sent: boolean) => Math.round(driverEffects(s, g).filter((e) => e.driver.kind === "waste" && e.fixed && sentOnly(e.driver.id) === sent).reduce((a, e) => a + e.recovered, 0) / 100) * 100;
+  const fixedNow = savedBy(false), sentNow = savedBy(true);
+  const already = [fixedNow > 0 && `${usd(fixedNow)} of waste fixed`, sentNow > 0 && `${usd(sentNow)}${fixedNow > 0 ? "" : " of waste"} sent to its owner`].filter(Boolean).join(" and ");
+  const done = [already && `Already done: ${already}.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`, !custom && requested > 0 && declinedWaste > 0 && `${usd(declinedWaste)} of the request is waste you declined to fix.`,
     custom && requested < full && `With this, the team stays ${usd(full - requested)} over budget once every fix is in.`,
     custom && requested > full && (full > 0 ? `It asks for ${usd(requested - full)} more than the ${usd(full)} needed once every fix is in.` : "Nothing more is needed once every fix is in.")].filter(Boolean).join(" ");
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;

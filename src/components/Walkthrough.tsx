@@ -270,12 +270,15 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           aim(null);
           return setPhase("lost");
         }
-        // The caption changes as soon as its element is on the page, so the last one doesn't stay over what came next;
-        // the ring waits until the element stops moving.
+        // The caption changes as soon as its element is on the page, so the last one doesn't stay over what came next.
+        // After a step that only pointed (no click) the page hasn't changed, so the ring moves with the caption and
+        // never sits on the last step's element under the new words; after a click it waits until the element stops
+        // moving.
         const t = walkText(step.id, useStore.getState().demo);
         setI(k);
         setText(t);
         if (bar.current) bar.current.style.width = "0%";
+        if (!WALK[k - 1]?.click) aim(el);
         // A card taller than the view is read from its top, just under the pinned figures, with no move while it is
         // read; its button comes into view when the pointer goes to it. The page's own scroll to the reply re-aims as
         // the reply grows, so the card's top is re-aimed at until it settles: one motion, not a second one after it.

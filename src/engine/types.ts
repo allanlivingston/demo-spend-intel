@@ -64,6 +64,8 @@ export interface Driver {
   plain?: string;
   /** The evidence in plain words for the card; Claude and the evals keep `evidence`. */
   plainEvidence?: string[];
+  /** Under its name in the Agents tab, when the row is only part of what the source costs. */
+  agentNote?: string;
   /** Short label for the action that resolves it. */
   actionLabel: string;
   tier: Tier;

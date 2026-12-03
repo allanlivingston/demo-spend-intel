@@ -438,21 +438,21 @@ function StripTip({ active, payload, label }: { active?: boolean; payload?: { pa
   return (
     <div className="rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-[12px] shadow-md">
       <div className="font-medium">Day {label}{Number(label) <= TODAY ? "" : " (forecast)"}</div>
-      <div>{Number(label) <= TODAY ? "Ran" : "Forecast"}: {usd(d.ran)}</div>
-      {STEPS.filter((st) => d[st.key] > 0).map((st) => <div key={st.key} style={{ color: st.text }}>{st.label}: {usd(d[st.key])}</div>)}
+      {/* A day's total to the nearest $100, like every figure on the page; its slowed parts are tens of dollars, so to $10. */}
+      <div>{Number(label) <= TODAY ? "Ran" : "Forecast"}: {usd100(d.ran)}</div>
+      {STEPS.filter((st) => Math.round(d[st.key] / 10) > 0).map((st) => <div key={st.key} style={{ color: st.text }}>{st.label}: {usd(Math.round(d[st.key] / 10) * 10)}</div>)}
     </div>
   );
 }
 
 /**
  * The daily bars in one line: from today, the share of runs pacing slows (the same figure the brief and Claude give),
- * and the step most of it takes. Once nobody is over their own limit, all of it is on people's busiest days, and the
- * line says so (otherwise "On budget" next to "7% slowed" reads as a contradiction). In the Daily tab it carries the
- * bars' legend too.
+ * and the steps it takes. It is spread evenly over the days left, as the bars show, so the line names no particular
+ * days (it once said "on people's busiest days", which the bars and Claude's answer contradicted). In the Daily tab it
+ * carries the bars' legend too.
  */
-function DailySummary({ data, pace, team, legend = false, none = false }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; team: string | null; legend?: boolean; none?: boolean }) {
+function DailySummary({ data, pace, team, legend = false, none = false }: { data: StripDay[]; pace: { teamShare: number }; team: string | null; legend?: boolean; none?: boolean }) {
   const share = pace.teamShare;
-  const when = pace.capsBlocked === 0 ? " on people's busiest days" : "";
   const t = (k: StepKey, from = 1) => data.filter((d) => d.day >= from).reduce((a, d) => a + d[k], 0);
   const steps = STEPS.filter((st) => Math.round(t(st.key) / 100) > 0);
   const r100 = (v: number) => Math.round(v / 100) * 100;
@@ -465,7 +465,7 @@ function DailySummary({ data, pace, team, legend = false, none = false }: { data
         <p className="text-ink">
           From today, Claude{" "}
           <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slows</Term>{" "}
-          {share100} of {team ? `${team}'s ` : ""}runs{when} (a cheaper model, a short wait or held a few hours).
+          {share100} of {team ? `${team}'s ` : ""}runs (a cheaper model, a short wait or held a few hours).
         </p>
       )}
       {legend && (

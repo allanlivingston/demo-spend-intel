@@ -178,7 +178,7 @@ The reviewer assumed a $600 limit because the app didn't show the limits. The Us
 | Row | Forecast | Status |
 |---|---|---|
 | Scheduled runs and service accounts (30% of normal work) | **$11,700** | Running |
-| Background helper tasks on the most expensive model ($60 so far + $4,800) | **$4,900** | **saves $4,600** |
+| Background helper tasks on the most expensive model, with the note "The extra cost of Opus over Sonnet" ($60 so far + $4,800; what the tasks cost on Sonnet is in normal spend) | **$4,900**, then **$300** once fixed ($60 + the $200 Sonnet redoes, to the nearest $100) | **saves $4,600** |
 | Jira link stuck retrying ($140 so far + $4,100) | **$4,200** | **saves $4,100** |
 | Agent runs started by the 14 new engineers (50% of their $6,500) | **$3,300** | New work, then Funded once the budget is raised |
 | Claude redoing work it used to reuse ($100 so far + $2,300) | **$2,400** | **saves $2,100** |

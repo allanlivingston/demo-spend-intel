@@ -30,7 +30,7 @@ test("the captions after the changes are applied", () => {
 });
 
 test("the closing caption", () => {
-  expect(walkText("done", funded).body).toBe("Forecast $46,100 on a $47,000 budget: $10,800 of waste fixed and $7,000 added to the budget.");
+  expect(walkText("done", funded).body).toBe("Forecast $46,100 on a $47,000 budget: $8,700 of waste fixed, $2,100 sent to its owner and $7,000 added to the budget.");
 });
 
 test("it starts over unless the month is at its opening", () => {

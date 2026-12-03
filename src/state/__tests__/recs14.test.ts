@@ -26,7 +26,7 @@ test("a step that reads a card adds the card's words, up to 12 seconds; a captio
   expect(dwell(t)).toBe(1000 + 20 * 250);
   expect(dwell(t, 40)).toBe(1000 + 20 * 250 + 40 * 125);
   expect(dwell(t, 400)).toBe(12_000);
-  expect(dwell({ title: "a", body: "b" })).toBe(3500);
+  expect(dwell({ title: "a", body: "b" })).toBe(5000);
 });
 
 test("a forecast at or near its budget reads On budget everywhere", () => {

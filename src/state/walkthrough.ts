@@ -4,6 +4,9 @@
 import { breakdown, budgetAsk, draftCfoBrief, forecast, initialState, kpis, ownerOf, pacing, scenarioOf, usd, usd100, type DemoState, type GroupSelection } from "@/engine";
 import { recapOf } from "./recap";
 
+/** "a, b and c", skipping the parts that don't apply. */
+const list = (parts: (string | false)[]) => { const xs = parts.filter((x): x is string => !!x); return xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs.join(""); };
+
 export type WalkId = "problem" | "slowing" | "cards" | "fix" | "changes" | "saved" | "rules" | "fund" | "amount" | "brief" | "done";
 
 export interface WalkStep {
@@ -54,11 +57,12 @@ export function atStart(demo: DemoState, group: GroupSelection, messageCount: nu
 
 export interface WalkText { title: string; body: string }
 
-/** Reading time: about four words a second for the caption, 3.5 to 9 seconds. A card read along with it adds its
+/** Reading time: about four words a second for the caption, 5 to 9 seconds (a short caption still points at
+ *  something to look at: "What to fix" names three cards' figures in ten words). A card read along with it adds its
  *  words at half that weight (it is skimmed), up to 12 seconds in all. */
 export function dwell(t: WalkText, cardWords = 0): number {
   const words = `${t.title} ${t.body}`.split(/\s+/).length;
-  return cardWords > 0 ? Math.min(12_000, Math.max(3500, 1000 + words * 250 + cardWords * 125)) : Math.min(9000, Math.max(3500, 1000 + words * 250));
+  return cardWords > 0 ? Math.min(12_000, Math.max(5000, 1000 + words * 250 + cardWords * 125)) : Math.min(9000, Math.max(5000, 1000 + words * 250));
 }
 
 /** The caption for a step, from the state on screen when it shows. */
@@ -104,7 +108,7 @@ export function walkText(id: WalkId, demo: DemoState): WalkText {
     }
     case "done": {
       const r = recapOf(demo, G);
-      return { title: "On budget", body: `Forecast ${usd100(f.p50)} on a ${usd(f.pool)} budget: ${usd(r.fixed)} of waste fixed and ${usd(r.budgetAdded)} added to the budget.` };
+      return { title: "On budget", body: `Forecast ${usd100(f.p50)} on a ${usd(f.pool)} budget: ${list([`${usd(r.fixed)} of waste fixed`, r.sent > 0 && `${usd(r.sent)} sent to its owner`, `${usd(r.budgetAdded)} added to the budget`])}.` };
     }
   }
 }

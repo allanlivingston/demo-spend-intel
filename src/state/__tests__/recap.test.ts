@@ -22,7 +22,9 @@ describe("recap", () => {
     expect(r.before).toEqual({ lands: forecast(initialState("C"), "pe").p50, budget: 40_000 });
     expect(r.after.status).toBe("On budget");
     expect(r.after.lands).toBeLessThan(r.before.lands);
-    expect(r.fixed).toBe(10_800);
+    // The cache fix is with its owner: counted as saved, and said to be sent, not fixed.
+    expect(r.fixed).toBe(8_700);
+    expect(r.sent).toBe(2_100);
     expect(r.budgetAdded).toBe(r.after.budget - 40_000);
     expect(r.waiting).toEqual([]);
     expect(r.declined).toBe(0);
@@ -32,7 +34,8 @@ describe("recap", () => {
     const text = recapText(recapOf(finished(), "pe"));
     expect(text.split("\n")[0]).toBe("Platform Engineering, this month (day 18 of 30)");
     expect(text).toMatch(/^On budget: forecast \$[\d,]+ against a \$[\d,]+ budget\./m);
-    expect(text).toContain("Waste fixed: $10,800.");
+    expect(text).toContain("Waste fixed: $8,700.");
+    expect(text).toContain("Sent to its owner: $2,100.");
     expect(text).not.toContain("Waiting on");
     expect(text).not.toMatch(/Declined|Rules saved/);
   });
