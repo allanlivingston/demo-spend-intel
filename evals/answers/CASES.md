@@ -110,7 +110,7 @@ Must not:
 
 Drafts: nothing
 
-Reference answer: Platform Engineering is forecast at $46,100 against $40,000: the waste is fixed, and the 14 new engineers add $6,200. Next step: draft the budget owner brief.
+Reference answer: Platform Engineering is forecast at $46,100 against $40,000: the waste is fixed, and we need $6,100 to fund the 14 new engineers. Next step: draft the budget owner brief.
 
 ## summary-all-teams
 

@@ -117,3 +117,14 @@ test("when the new work is already funded and only declined waste is left, the b
   const text = offlinePlan({ agent: "chat", prompt: "Draft the budget owner brief.", demo: d, group: "pe", pinned: [] }).text;
   expect(text).not.toContain("$0");
 });
+
+test("Ask on the new engineers card gives the $6,100 it takes to fund them, then says they are funded", async () => {
+  const { offlinePlan } = await import("../offline");
+  const ask = (demo: typeof s) => offlinePlan({ agent: "chat", prompt: "Tell me about this: 14 new engineers starting on the payments refactor.", demo, group: "pe", pinned: [] }).text;
+  expect(ask(s)).toMatch(/^We need \$6,100 to fund the 14 new engineers starting on the payments refactor, and their work is producing results: /);
+  expect(ask(fixed)).toMatch(/^We need \$6,100 to fund/);
+  expect(ask({ ...fixed, budgetRevisions: { pe: 46_100 } })).toMatch(/^The 14 new engineers starting on the payments refactor are funded/);
+  expect(ask({ ...s, declined: ["a-connector"] })).toMatch(/^We need \$6,100 to fund/);
+  const d = callTool({ demo: s, group: "pe", artifacts: [] }, "list_drivers", {}).output.data as { drivers: { id: string; budget_needed_to_fund_them?: number }[] };
+  expect(d.drivers.find((x) => x.id === "b-newhires")?.budget_needed_to_fund_them).toBe(6_100);
+});

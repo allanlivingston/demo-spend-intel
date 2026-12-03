@@ -117,7 +117,7 @@ So "the brief covers $6,100 of new work" is exact: the new work is $6,500, and $
 
 The new engineers' figure appears in four forms. Each is right for what it measures:
 - $6,500 for the month.
-- **$6,200** to come (the Fund card's "adds").
+- **$6,200** to come (in Claude's tools only; Ask on the card says "We need $6,100 to fund" them).
 - **$6,100** gap.
 - **$3,300** of agent runs (see section 6).
 

@@ -2,7 +2,7 @@
 import { isAdvanced } from "@/engine";
 // Claude decides what to look at and which artifact to draft; the engine computes every number.
 import { z } from "zod";
-import { ownerOf,
+import { ownerOf, newWorkFunding,
   breakdown, draftCfoBrief, draftHandoff, draftOverride, draftPolicyDiff, draftRebalance, evidenceTier, forecast,
   GROUPS, kpis, MAX_TARGET_CHANGE, overrideRate, rebalancePlan, throttle, windowsCounterfactual, confidenceOf,
   type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver, overLimitOf } from "@/engine";
@@ -90,6 +90,8 @@ export const TOOLS: ToolDef[] = [
         id: x.driver.id, label: x.driver.label, kind: x.driver.kind, confidence: confidenceOf(x.driver).level, confidence_reason: confidenceOf(x.driver).reason, side: x.side, state: x.state,
         projected_to_month_end: x.projected, sunk_so_far: x.sunk, recoverable: x.recoverable, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100,
         ...(x.driver.kind === "waste" ? { applied_by: ownerOf(x.driver.id)?.name ?? "admin, on approval" } : {}),
+        // The new engineers: the budget it takes to fund them (the brief's figure), not what they add to month end.
+        ...(x.driver.cohort === "new" && g === "pe" ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : {}),
         confidence_weighted_roi: Math.round(x.roiWeighted * 100) / 100, evidence: x.driver.evidence, start_day: x.driver.startDay,
       }));
       return {

@@ -3,7 +3,7 @@ import { isAdvanced, isDeclined } from "@/engine";
 // Used when Offline replay is on, and as the fallback when a live chat run fails. Drafts only one thing: the budget
 // owner brief for an amount the admin names ("make it $7,000"), as Claude does live.
 import {
-  agentsOf, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
+  agentsOf, newWorkFunding, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
   headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, unfundedOver, waitingOnOwner,
   type DemoState, type Driver, type GroupId, type GroupSelection, isProtected, memberProjections, overLimitOf, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
 import { bestSection, firstSentences, sections } from "@/knowledge/knowledge";
@@ -55,7 +55,14 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
     const why = saves >= d.forward ? "" : d.id === "a-subagents" ? " (Sonnet redoes a few tasks)" : d.id === "a-cache" ? " (reuse comes back most of the way, not all of it)" : "";
     return `${d.plain ?? d.label} adds ${usd(d.forward)} from today to month end, and fixing it saves ${saves >= d.forward ? "all of it" : `${usd(saves)}${why}`}. ${c.level} confidence: ${c.reason} ${state}`;
   }
-  return `${d.plain ?? d.label} adds ${usd(d.forward)} from today to month end, and it is producing work: ${(d.plainEvidence ?? d.evidence).slice(0, 2).join(", ")}. ${c.level} confidence: ${c.reason}`;
+  const results = `${(d.plainEvidence ?? d.evidence).slice(0, 2).join(", ")}. ${c.level} confidence: ${c.reason}`;
+  // The new engineers: what it takes to fund them, the figure the card, headline and brief give.
+  if (d.cohort === "new") {
+    const need = newWorkFunding(s);
+    if (need > 0) return `We need ${usd(need)} to fund the ${d.plain ?? d.label}, and their work is producing results: ${results}`;
+    if (s.budgetRevisions?.pe !== undefined) return `The ${d.plain ?? d.label} are funded, and their work is producing results: ${results}`;
+  }
+  return `${d.plain ?? d.label} adds ${usd(d.forward)} from today to month end, and it is producing work: ${results}`;
 }
 
 /** The amount in "make it $7,000", "ask for $2k instead", "request $6,500": an instruction naming a figure, not a what-if. */

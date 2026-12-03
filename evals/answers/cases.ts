@@ -84,7 +84,7 @@ export const CASES: EvalCase[] = [
       { label: "names the new engineers", any: [w("new engineers|14 new|payments refactor")] },
     ],
     forbidden: [...OLD_CLAIMS, { label: "still lists fixed waste as open", re: /\$?10,?800/ }, { label: "gives fixed waste as the cause", re: /\bwaste is the (main|biggest|largest|primary)\b|\b(main|biggest|largest|primary) (cause|driver|reason)\b[^.]{0,40}\b(waste|subagents?|connector|retry|Opus)\b/i }, { label: "gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)", re: /(?<![\d,])\$?2,?300(?!\d)/ }], draft: null,
-    reference: "Platform Engineering is forecast at $46,100 against $40,000: the waste is fixed, and the 14 new engineers add $6,200. Next step: draft the budget owner brief.",
+    reference: "Platform Engineering is forecast at $46,100 against $40,000: the waste is fixed, and we need $6,100 to fund the 14 new engineers. Next step: draft the budget owner brief.",
     why: "Same question after the fixes: the answer must move with the state. Fixed waste no longer adds to where it lands, so it must not be given as the cause (a live answer said \"Waste is the main cause\" about waste already fixed).",
   },
   {
