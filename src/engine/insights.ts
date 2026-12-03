@@ -156,7 +156,9 @@ export function headline(s: DemoState, sel: GroupSelection = "all"): string {
   }
 
   if (s.scenarioId === "B" || s.scenarioId === "C") {
-    if (s.budgetRevisions.pe) return `${sel === "all" ? `${GROUPS.pe.name} budget` : "Budget"} is now ${usd(poolOf(s, "pe"))}.${k.waitingOnOwner > 0 ? " Waiting on the dev tools team's cache fix." : " Nothing else needs you."}`;
+    // A raise that covers the forecast closes the month; one that covers part of it (the admin's own amount) leaves the ask.
+    const peNow = forecast(s, "pe");
+    if (s.budgetRevisions.pe && peNow.p50 <= peNow.pool) return `${sel === "all" ? `${GROUPS.pe.name} budget` : "Budget"} is now ${usd(poolOf(s, "pe"))}.${k.waitingOnOwner > 0 ? " Waiting on the dev tools team's cache fix." : " Nothing else needs you."}`;
     if (s.rebalanceApplied) {
       if (over <= 0) return lead(`On budget. ${onPace}`);
       return lead(fundLine(s));

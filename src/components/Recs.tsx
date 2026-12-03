@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { breakdown, budgetAsk, budgetAskNote, confidenceOf, forecast, GROUPS, ruleFor, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
+import { breakdown, budgetAsk, budgetAskNote, confidenceOf, forecast, GROUPS, isAdvanced, ruleFor, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
 import { startAgentRun } from "@/state/agentClient";
 import { runFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
@@ -180,9 +180,9 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
       <div ref={track} className={cx("flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 py-3 [scrollbar-width:none]", fade)}>
         {briefOpen && (
           <div className={CARD} id={id ? "first-rec" : undefined}>
-            <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-accent-ink">Budget<span className="ml-auto font-semibold normal-case tracking-normal tabular-nums text-bad">+{usd(Math.ceil((fc.p50 - fc.pool) / 500) * 500)}</span></div>
+            <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-accent-ink">Budget<span className="ml-auto font-semibold normal-case tracking-normal tabular-nums text-bad">+{usd(budgetAsk(s.demo))}</span></div>
             <div className="mt-1.5 text-[15px] font-medium leading-snug">Ask the budget owner for more</div>
-            <div className="mt-1 line-clamp-2 text-[13px] text-muted">Fixes, budget moves and approvals are done. Forecast still {usd(fc.p50)} of {usd(fc.pool)}.</div>
+            <div className="mt-1 line-clamp-2 text-[13px] text-muted">{isAdvanced() ? "Fixes, budget moves and approvals are done. " : ""}Forecast still {usd(fc.p50)} of {usd(fc.pool)}.</div>
             {live && (
               <div className="mt-auto flex justify-end">
                 <button type="button" disabled={busy} onClick={() => startAgentRun({ ...next.cta!.run, say: next.cta!.label })}

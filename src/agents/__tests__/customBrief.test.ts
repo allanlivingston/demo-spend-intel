@@ -60,3 +60,21 @@ test("an offline chat answer carries the brief it drafted", async () => {
   }
   expect(kinds).toEqual(["cfo_brief 7000"]);
 });
+
+test("an amount when nothing more is needed says so, not 'the $0 needed'", () => {
+  const onBudget = { ...fixed, budgetRevisions: { pe: 46_100 } };
+  const b = draftCfoBrief(onBudget, "pe", 2_000);
+  expect(b.covers).toBe("Nothing more is needed once every fix is in.");
+  expect(b.done).toContain("Nothing more is needed once every fix is in.");
+  expect(b.recommendation).toBe("No increase needed: the budget covers where spend lands.");
+});
+
+test("after part of the increase is approved, the headline and the button ask for the rest", async () => {
+  const { headline } = await import("@/engine");
+  const { stepButton } = await import("@/state/chipRules");
+  const part = { ...fixed, budgetRevisions: { pe: 42_000 } };
+  expect(headline(part, "pe")).toBe("$4,100 over budget from the 14 new engineers. Ask the budget owner for $4,100.");
+  expect(stepButton(part, "pe")?.text).toBe("Ask for $4,100");
+  expect(draftCfoBrief(part, "pe").requested).toBe(4_100);
+  expect(headline({ ...fixed, budgetRevisions: { pe: 46_100 } }, "pe")).toMatch(/^Budget is now \$46,100\. Nothing else needs you\./);
+});

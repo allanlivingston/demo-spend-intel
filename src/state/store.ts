@@ -396,8 +396,13 @@ export const useStore = create<Store>()(
           get().addMessage(m);
         },
         openArtifact: (a, where) => get().say({ role: "assistant", artifact: a, artifactStatus: "proposed", ...where }),
-        setArtifactStatus: (artifactId, status) =>
-          set({ messages: get().messages.map((m) => (m.artifact?.id === artifactId ? { ...m, artifactStatus: status } : m)) }),
+        // Only the newest draft with this id: a redraft can reuse an id (the same fixes after an Undo, a second brief),
+        // and the earlier one keeps what happened to it.
+        setArtifactStatus: (artifactId, status) => {
+          const ms = get().messages;
+          const i = ms.findLastIndex((m) => m.artifact?.id === artifactId);
+          if (i >= 0) set({ messages: ms.map((m, k) => (k === i ? { ...m, artifactStatus: status } : m)) });
+        },
 
         // The admin applies their own changes; a fix owned by someone else is sent to that owner. Both count as saved
         // from the moment they're applied or sent (CALCS.md section 3).

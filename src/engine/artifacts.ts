@@ -207,7 +207,8 @@ export function draftCfoBrief(s: DemoState, g: GroupId, amount?: number): CfoBri
   const tier = evidenceTier(s, g);
   const recommendation =
     custom
-      ? requested < full ? `Approve ${usd(requested)}, part of the ${usd(full)} needed once every fix is in.` : `Approve ${usd(requested)}: the ${usd(full)} needed once every fix is in, and ${usd(requested - full)} more.`
+      ? requested < full ? `Approve ${usd(requested)}, part of the ${usd(full)} needed once every fix is in.`
+        : full > 0 ? `Approve ${usd(requested)}: the ${usd(full)} needed once every fix is in, and ${usd(requested - full)} more.` : "No increase needed: the budget covers where spend lands."
       : requested === 0
       ? "No increase needed: the budget covers where spend lands."
       : declinedWaste > 0
@@ -222,11 +223,11 @@ export function draftCfoBrief(s: DemoState, g: GroupId, amount?: number): CfoBri
   const saved = Math.round(driverEffects(s, g).filter((e) => e.driver.kind === "waste" && e.fixed).reduce((a, e) => a + e.recovered, 0) / 100) * 100;
   const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`, !custom && requested > 0 && declinedWaste > 0 && `${usd(declinedWaste)} of the request is waste you declined to fix.`,
     custom && requested < full && `With this, the team stays ${usd(full - requested)} over budget once every fix is in.`,
-    custom && requested > full && `It asks for ${usd(requested - full)} more than the ${usd(full)} needed once every fix is in.`].filter(Boolean).join(" ");
+    custom && requested > full && (full > 0 ? `It asks for ${usd(requested - full)} more than the ${usd(full)} needed once every fix is in.` : "Nothing more is needed once every fix is in.")].filter(Boolean).join(" ");
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;
   const coverParts = [`${usd(fund - declinedWaste)} of new work`, declinedWaste > 0 && `${usd(declinedWaste)} of waste you declined to fix`, waiting > 0 && `${usd(waiting)} until the dev tools team ships their fix`, fix > 0 && `${usd(fix)} of waste not yet fixed`].filter((x): x is string => !!x);
   const covers = custom
-    ? requested < full ? `It covers ${usd(requested)} of the ${usd(full)} needed once every fix is in.` : `It covers the ${usd(full)} needed once every fix is in, and ${usd(requested - full)} more.`
+    ? requested < full ? `It covers ${usd(requested)} of the ${usd(full)} needed once every fix is in.` : full > 0 ? `It covers the ${usd(full)} needed once every fix is in, and ${usd(requested - full)} more.` : "Nothing more is needed once every fix is in."
     : requested > 0 ? `It covers ${coverParts.length < 3 ? coverParts.join(" and ") : `${coverParts.slice(0, -1).join(", ")} and ${coverParts.at(-1)}`}.` : "";
   const statusAfter = forecast({ ...s, budgetRevisions: { ...s.budgetRevisions, [g]: newBudget } }, g).status;
   // The same three lines as the card.

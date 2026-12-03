@@ -37,9 +37,10 @@ export function pendingDraft(messages: ChatMessage[]): ChatMessage | null {
   return [...messages].reverse().find((m) => m.artifact && m.artifactStatus === "proposed" && m.artifact.kind !== "handoff" && !isSuperseded(m, messages)) ?? null;
 }
 
-/** True when a newer draft of the same kind came after this one, whether or not that one was approved. */
+/** True when a newer draft of the same kind came after this one, whether or not that one was approved. A draft that was
+ *  applied and then undone counts too: its Apply would otherwise stay live beside the newer draft. */
 export function isSuperseded(m: ChatMessage, messages: ChatMessage[]): boolean {
-  if (!m.artifact || m.artifactStatus !== "proposed") return false;
+  if (!m.artifact || (m.artifactStatus !== "proposed" && m.artifactStatus !== "reverted")) return false;
   const i = messages.indexOf(m);
   return messages.slice(i + 1).some((x) => x.artifact?.kind === m.artifact!.kind);
 }
