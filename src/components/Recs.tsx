@@ -155,6 +155,15 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
     ro.observe(el);
     return () => { el.removeEventListener("scroll", update); ro.disconnect(); };
   }, [shownRows.length]);
+  // Undo puts a declined card back in its place. The browser keeps the row snapped to the card it was on, so a card put
+  // back in front of it landed cut off at the edge: snapping pauses while it goes back, and the row stays where it was.
+  const putBack = (id: string) => {
+    const el = track.current;
+    if (el) el.style.scrollSnapType = "none";
+    restoreRec(id, true);
+    setJust(null);
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (el) el.style.scrollSnapType = ""; }));
+  };
   const fade = edge.left && edge.right ? "[mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-48px),transparent)]"
     : edge.right ? "[mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]"
     : edge.left ? "[mask-image:linear-gradient(to_right,transparent,black_32px)]" : "";
@@ -226,7 +235,7 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
               ))}
             </>
           )}
-          <button type="button" onClick={() => { restoreRec(just!.id, true); setJust(null); }} className="ml-auto rounded-md px-1.5 py-0.5 font-medium text-ink hover:bg-neutral-100">Undo</button>
+          <button type="button" onClick={() => putBack(just!.id)} className="ml-auto rounded-md px-1.5 py-0.5 font-medium text-ink hover:bg-neutral-100">Undo</button>
         </div>
       )}
     </div>
