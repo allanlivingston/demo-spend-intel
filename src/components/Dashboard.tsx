@@ -115,6 +115,8 @@ export function Dashboard() {
   const pick = (t: ForecastTab) => {
     if (t === "chart" && tab === "chart") { setChartHidden(!chartHidden); return; }
     setTab(t);
+    // Each tab opens at its top: a table scrolled down left the next one's header under the figures.
+    panelRef.current?.scrollTo({ top: 0 });
     if (t === "chart" && chartHidden) setChartHidden(false);
     if (t === "daily") markUsed("daily-bars");
     if (t === "users") markUsed("tab-users");
@@ -152,7 +154,7 @@ export function Dashboard() {
             </button>
           ))}
           {open && (
-            <button type="button" onClick={() => (tab === "chart" ? setChartHidden(true) : setTab("chart"))} aria-label="Close"
+            <button type="button" onClick={() => { setTab("chart"); setChartHidden(true); }} aria-label="Close"
               className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
               Hide<ChevronDown size={14} className="rotate-180" />
             </button>

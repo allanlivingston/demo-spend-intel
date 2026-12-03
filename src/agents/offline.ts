@@ -3,7 +3,7 @@ import { isAdvanced, isDeclined } from "@/engine";
 // Used when Offline replay is on, and as the fallback when a live chat run fails. Drafts only one thing: the budget
 // owner brief for an amount the admin names ("make it $7,000"), as Claude does live.
 import {
-  agentsOf, newWorkFunding, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
+  agentsOf, budgetAsk, declinedWaste, newWorkFunding, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
   headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, unfundedOver, waitingOnOwner,
   type DemoState, type Driver, type GroupId, type GroupSelection, isProtected, memberProjections, overLimitOf, pacing, pacingHealth, evidenceAge, PACE_STEP_LABEL, TODAY } from "@/engine";
 import { bestSection, firstSentences, sections } from "@/knowledge/knowledge";
@@ -64,6 +64,9 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
   // The new engineers: what it takes to fund them, the figure the card, headline and brief give.
   if (d.cohort === "new") {
     const need = newWorkFunding(s);
+    // With waste declined the card asks for more than the new work: say the same split the brief gives.
+    const declined = declinedWaste(s);
+    if (need > 0 && declined > 0) return `We need ${usd(budgetAsk(s))}: ${usd(need)} to fund the ${d.plain ?? d.label} and ${usd(declined)} of waste you declined to fix. Their work is producing results: ${results}`;
     return need > 0 ? `We need ${usd(need)} to fund the ${d.plain ?? d.label}, and their work is producing results: ${results}`
       : `The ${d.plain ?? d.label} are funded, and their work is producing results: ${results}`;
   }

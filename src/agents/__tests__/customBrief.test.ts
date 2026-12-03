@@ -124,7 +124,8 @@ test("Ask on the new engineers card gives the $6,100 it takes to fund them, then
   expect(ask(s)).toMatch(/^We need \$6,100 to fund the 14 new engineers starting on the payments refactor, and their work is producing results: /);
   expect(ask(fixed)).toMatch(/^We need \$6,100 to fund/);
   expect(ask({ ...fixed, budgetRevisions: { pe: 46_100 } })).toMatch(/^The 14 new engineers starting on the payments refactor are funded/);
-  expect(ask({ ...s, declined: ["a-connector"] })).toMatch(/^We need \$6,100 to fund/);
+  // With waste declined the card asks for more: the answer gives that figure, split as the brief splits it.
+  expect(ask({ ...s, declined: ["a-connector"] })).toMatch(/^We need \$10,200: \$6,100 to fund the 14 new engineers starting on the payments refactor and \$4,100 of waste you declined to fix\. /);
   const d = callTool({ demo: s, group: "pe", artifacts: [] }, "list_drivers", {}).output.data as { drivers: { id: string; budget_needed_to_fund_them?: number }[] };
   expect(d.drivers.find((x) => x.id === "b-newhires")?.budget_needed_to_fund_them).toBe(6_100);
 });
