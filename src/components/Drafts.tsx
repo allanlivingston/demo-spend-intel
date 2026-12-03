@@ -120,7 +120,6 @@ export function RecapCard({ r, earlier }: { r: Recap; earlier: boolean }) {
     ["Budget", r.budgetAdded > 0 ? <>{usd(r.after.budget)} <span className="text-muted">(was {usd(r.before.budget)})</span></> : usd(r.after.budget)],
   ];
   if (r.fixed > 0) lines.push(["Waste fixed", usd(r.fixed)]);
-  if (r.sent > 0) lines.push(["Sent to its owner", usd(r.sent)]);
   for (const a of r.approved) lines.push(["Approved as planned", a]);
   for (const w of r.waiting) lines.push(["Waiting on", <>{w.fix.charAt(4).toUpperCase() + w.fix.slice(5)}, with {w.owner} <span className="text-muted">({usd(w.amount)})</span></>]);
   if (r.declined > 0) lines.push(["Declined", `${r.declined} ${r.declined === 1 ? "recommendation" : "recommendations"}`]);

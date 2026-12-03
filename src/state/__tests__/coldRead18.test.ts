@@ -31,13 +31,11 @@ test("offline, Why this change? gets the draft's answer, not the general one", (
   expect(one.calls.some((c) => c.tool === "simulate_policy")).toBe(true);
 });
 
-test("cold read 19: the brief says the cache fix is sent to its owner, not fixed", async () => {
+test("the brief counts the cache fix sent to its owner as saved: $10,800 of waste fixed", async () => {
   const { draftCfoBrief } = await import("@/engine");
-  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
-  expect(draftCfoBrief(s, "pe").done).toContain("Already done: $8,700 of waste fixed and $2,100 sent to its owner.");
   // As the app stores it: sending puts the fix in both lists.
-  expect(draftCfoBrief({ ...s, appliedFixes: [...s.appliedFixes, "a-cache"] }, "pe").done).toContain("Already done: $8,700 of waste fixed and $2,100 sent to its owner.");
-  expect(draftCfoBrief({ ...s, handedOff: [] }, "pe").done).toContain("Already done: $8,700 of waste fixed.");
-  expect(draftCfoBrief({ ...initialState("C"), handedOff: ["a-cache"] }, "pe").done).toContain("Already done: $2,100 of waste sent to its owner.");
+  const s = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents", "a-cache"], handedOff: ["a-cache"] };
+  expect(draftCfoBrief(s, "pe").done).toContain("Already done: $10,800 of waste fixed.");
+  expect(draftCfoBrief(s, "pe").done).not.toContain("sent to its owner");
 });
 

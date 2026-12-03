@@ -19,6 +19,10 @@ test("on arrival the chart takes what the first card leaves, and never grows onc
   expect(chartHeight(870, true, false)).toBe(127);
   expect(chartHeight(1003, true, false)).toBe(171);
   expect(chartHeight(844, false, true)).toBe(170);
+  // Tall windows get a taller chart, within limits: 340 on arrival, 300 once the chat starts.
+  expect(chartHeight(1510, false, false)).toBe(340);
+  expect(chartHeight(1510, true, false)).toBe(257);
+  expect(chartHeight(2000, true, false)).toBe(300);
 });
 
 test("a step that reads a card adds the card's words, up to 12 seconds; a caption alone stays 3.5 to 9", () => {

@@ -42,15 +42,16 @@ function useWindowHeight(): number {
 /** Under this window height there's no room for the chart beside the conversation or the cards. */
 const NO_CHART_BELOW = 700;
 /** On arrival, the window height the chart doesn't get: the headline, figures and tabs above it (382px), the first
- *  card down to its buttons (257px) and the message box (104px). What's left is the chart's, 120 to 260px, so the
+ *  card down to its buttons (257px) and the message box (104px). What's left is the chart's, 120 to 340px, so the
  *  first card's Decline, Ask and Fix it sit above the message box from about 865px tall. */
 const FIRST_VIEW_OTHER = 743;
 
-/** The chart's height: on arrival what the first card leaves (120 to 260px); once the chat starts the smaller of that
- *  and about a sixth of the window (120 to 220px), so it never grows; 170 on a phone. */
+/** The chart's height: on arrival what the first card leaves (120 to 340px); once the chat starts the smaller of that
+ *  and about a sixth of the window (120 to 300px), so it never grows; 170 on a phone. Laptop-height windows (up to
+ *  about 1000px) get 260px at most on arrival; taller windows get a taller chart. */
 export function chartHeight(winH: number, started: boolean, phone: boolean): number {
-  const first = Math.max(120, Math.min(260, winH - FIRST_VIEW_OTHER));
-  const later = Math.min(first, Math.max(120, Math.min(220, Math.round(winH * 0.17))));
+  const first = Math.max(120, Math.min(340, winH - FIRST_VIEW_OTHER));
+  const later = Math.min(first, Math.max(120, Math.min(300, Math.round(winH * 0.17))));
   return phone ? 170 : started ? later : first;
 }
 /** From this height up, the line about slowed spend fits under the chart too. */

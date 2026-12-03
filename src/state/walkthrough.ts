@@ -4,9 +4,6 @@
 import { breakdown, budgetAsk, draftCfoBrief, forecast, initialState, kpis, ownerOf, pacing, scenarioOf, usd, usd100, type DemoState, type GroupSelection } from "@/engine";
 import { recapOf } from "./recap";
 
-/** "a, b and c", skipping the parts that don't apply. */
-const list = (parts: (string | false)[]) => { const xs = parts.filter((x): x is string => !!x); return xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs.join(""); };
-
 export type WalkId = "problem" | "slowing" | "cards" | "fix" | "changes" | "saved" | "rules" | "fund" | "amount" | "brief" | "done";
 
 export interface WalkStep {
@@ -108,7 +105,7 @@ export function walkText(id: WalkId, demo: DemoState): WalkText {
     }
     case "done": {
       const r = recapOf(demo, G);
-      return { title: "On budget", body: `Forecast ${usd100(f.p50)} on a ${usd(f.pool)} budget: ${list([`${usd(r.fixed)} of waste fixed`, r.sent > 0 && `${usd(r.sent)} sent to its owner`, `${usd(r.budgetAdded)} added to the budget`])}.` };
+      return { title: "On budget", body: `Forecast ${usd100(f.p50)} on a ${usd(f.pool)} budget: ${usd(r.fixed)} of waste fixed and ${usd(r.budgetAdded)} added to the budget.` };
     }
   }
 }

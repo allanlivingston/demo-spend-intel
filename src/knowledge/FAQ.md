@@ -57,7 +57,7 @@ Approving a specific overspend as planned work, like the SOC 2 documentation spr
 A short note asking the budget owner (usually Finance) for more budget when fixing waste and approving planned work aren't enough. It shows the results so far, how much is needed, and where spend ends with it. It asks for what is left once every fix is in; you can ask for a different amount ("make it $7,000"), and Claude redrafts the brief and says how it compares with what is needed.
 
 ## What happens next?
-Once nothing is open, nothing else needs you this month. A fix you sent to its owner still counts: the forecast drops when they ship it, and until then the team can stay over budget. If something new comes up, such as another source of waste, it shows up here as a recommendation. Your saved rules carry over to next month.
+Once nothing is open, nothing else needs you this month. A fix you sent to its owner counts as saved. If something new comes up, such as another source of waste, it shows up here as a recommendation. Your saved rules carry over to next month.
 
 ## What happens if we do nothing?
 The waste keeps running to the end of the month, the team goes over budget, and when monthly limits kick in, the engineers getting the most done are cut off first.
