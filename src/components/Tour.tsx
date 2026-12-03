@@ -45,20 +45,14 @@ const STEPS: Step[] = [
     fallback: "forecast",
     mock: "slowed",
     title: "If a team still goes over",
-    body: "Some of its runs are slowed: moved to a cheaper Claude model or held for a few hours. Nobody is locked out. The Users and Agents tabs show who and what is affected.",
-    advancedBody: "Some of its runs are slowed: moved to a cheaper Claude model or held for a few hours. Nobody is locked out. Workstreams and Users show who is affected, and Health shows the last six months.",
+    body: "Some of its runs are slowed: moved to a cheaper Claude model or held for a few hours. The Users and Agents tabs show who and what is affected.",
+    advancedBody: "Some of its runs are slowed: moved to a cheaper Claude model or held for a few hours. Workstreams and Users show who is affected, and Health shows the last six months.",
   },
   {
     target: "composer",
     mock: "composer",
     title: "Ask anything",
-    body: "Type a question about spending in your own words. The first suggestion under the box is always your next step.",
-  },
-  {
-    target: "sidebar",
-    title: "Try another situation",
-    body: "The ··· menu by the name plays out a different month, with your rules already applied. Activity lists your rules and everything you approved. Orange dots mark features you haven't tried yet.",
-    narrowBody: "Open the menu at the top left: ··· plays out a different month, and Activity lists your rules. Orange dots mark features you haven't tried yet.",
+    body: "Ask a question about spending. The first suggestion under the box is always your next step.",
   },
 ];
 
