@@ -379,7 +379,9 @@ export function budgetAskNote(s: DemoState): string | null {
 export function headlineNote(s: DemoState, sel: GroupSelection = "all"): string | null {
   if (!(s.scenarioId === "C" && kpis(s, sel).fixableWaste > 0 && budgetAskNote(s))) return null;
   const hires = scenarioOf(s).newMembers.filter((m) => m.groupId === "pe").length;
-  return `The rest is ${hires ? `the ${hires} new engineers' work` : "the new work"}.`;
+  // With declined waste in the ask, the Fund card's own line splits it; otherwise the ask is all the new work.
+  if (declinedWaste(s) > 0) return budgetAskNote(s);
+  return `The ${usd(budgetAsk(s))} is ${hires ? `the ${hires} new engineers' work` : "the new work"}.`;
 }
 
 /** What to ask for the new engineers' work: what is still over budget once all waste is fixed (scenario C only). */

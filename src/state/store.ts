@@ -274,6 +274,8 @@ export const useStore = create<Store>()(
         if (!driverId || !topicOf(driverId)) return;
         get().addMessage({ role: "assistant", text: "Why decline it? Your answer helps me suggest better changes next month.", why: { driverId } });
       };
+      /** The question that ends an applied fix's reply when it offers rules. */
+      const ruleAsk = (n: number) => (n > 1 ? "Want rules for changes like these next month?" : "Want a rule for changes like this next month?");
       /** Suggest rules from what the admin just approved. */
       const suggestRules = (rules: PrefRule[], text: string, why: { decision: "declined" | "applied"; reason?: string }) => {
         if (!rules.length) return;
@@ -434,9 +436,7 @@ export const useStore = create<Store>()(
           const by = owners.length && owners.every((o) => o && o === owners[0]) ? `once ${owners[0]} ships their fix` : "once the rest of the waste is fixed";
           const afterRest = (over: number) => (over > 0 && rest > 0 ? `; ${over - rest > 0 ? `${usd100(over - rest)} over` : "on budget"} ${by}` : "");
           const lands = `${g === "all" ? "All teams are now forecast" : `${GROUPS[g].name}${sel === "all" ? ", the team over budget," : ""} is now forecast`} at ${usd100(f.p50)} against a ${usd(f.pool)} budget${f.p50 > f.pool ? `, ${usd100(f.p50 - f.pool)} over` : ""}${afterRest(f.p50 - f.pool)}.`;
-          suggestRules(rules, `${ack} ${lands} ${rules.length > 1
-            ? "Want rules for changes like these next month?"
-            : "Want a rule for changes like this next month?"}`, { decision: "applied" });
+          suggestRules(rules, `${ack} ${lands} ${ruleAsk(rules.length)}`, { decision: "applied" });
           const ruleMsg = get().messages.at(-1)!;
           get().patchMessage(ruleMsg.id, (x) => ({ ...x, held: { view: "forecast", text: headline(get().demo, sel), snap: { demo: get().demo, group: sel } } }));
         },
@@ -576,8 +576,18 @@ export const useStore = create<Store>()(
           mutate({ ...d, appliedFixes: d.appliedFixes.filter((x) => !mine.includes(x)) });
           if (artifactId) get().setArtifactStatus(artifactId, "reverted");
           log({ actor: "Admin", action: "Revert policy", detail: mine.join(", "), evidenceTier: 1 });
-          // A view held back while the rules question was open is out of date now; the Undo reply replaces it.
-          set({ messages: get().messages.map((m) => (m.held ? { ...m, held: undefined } : m)) });
+          // A view held back while the rules question was open is out of date now; the Undo reply replaces it. A rule
+          // offered for an undone fix no longer applies: it leaves the question, which closes once none is left.
+          const gone = new Set(mine.map((x) => `${topicOf(x)}:${driverById(x)?.groupId}`));
+          set({ messages: get().messages.map((m0) => {
+            const m = m0.held ? { ...m0, held: undefined } : m0;
+            if (!m.rules || m.rulesStatus !== "proposed") return m;
+            const rules = m.rules.filter((r) => !gone.has(`${r.topic}:${r.groupId}`));
+            if (rules.length === m.rules.length) return m;
+            // Its closing question goes with it (or turns singular when one rule is left).
+            const text = (m.text ?? "").replace(` ${ruleAsk(m.rules.length)}`, rules.length ? ` ${ruleAsk(rules.length)}` : "");
+            return rules.length ? { ...m, rules, text } : { ...m, rules: undefined, rulesStatus: undefined, text };
+          }) });
           update(`Undone: ${mine.map((x) => { const dr = driverById(x); return dr?.plain ?? dr?.label ?? x; }).join(" and ")}.`);
         },
         applyRebalance: (artifactId) => {

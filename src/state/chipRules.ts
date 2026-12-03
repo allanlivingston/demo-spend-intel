@@ -96,7 +96,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     // scroll. The brief's main step is the budget owner's answer itself.
     if (art.kind === "cfo_brief") { if (art.requested > 0) main.push({ text: "Budget owner approved", primary: true, action: { type: "approve", artifactId: art.id } }); }
     else if (REVIEW_KINDS.includes(art.kind)) main.push({ text: "Go to the approval", primary: true, action: { type: "review", artifactId: art.id } });
-    else if (art.kind === "policy_diff") main.push({ text: art.rows.some((r) => !ownerOf(r.driverId)) ? "Apply the changes" : "Send to the owner", primary: true, action: { type: "approve", artifactId: art.id } });
+    else if (art.kind === "policy_diff") { const n = art.rows.filter((r) => !ownerOf(r.driverId)).length; main.push({ text: n ? (n === 1 ? "Apply the change" : "Apply the changes") : "Send to the owner", primary: true, action: { type: "approve", artifactId: art.id } }); }
     else if (art.kind === "rebalance_plan" && art.allowed) main.push({ text: "Move the budget", primary: true, action: { type: "approve", artifactId: art.id } });
     // The question is about the draft on screen, so it travels with it.
     const c = [`Draft waiting: ${draft.artifact!.kind}`, JSON.stringify(draft.artifact).slice(0, 1_000)];
