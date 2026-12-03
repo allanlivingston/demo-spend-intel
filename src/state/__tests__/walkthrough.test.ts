@@ -16,7 +16,7 @@ test("every step has a caption, in the demo script's order", () => {
 
 test("the captions at the start", () => {
   expect(walkText("problem", start).body).toBe("Platform Engineering is forecast at $56,900 against a $40,000 budget, $16,900 over. $10,800 of that is waste; the rest is the 14 new engineers' work.");
-  expect(walkText("slowing", start).body).toBe("This month, Claude would automatically slow about 12% of the team's runs: a cheaper model, a short wait or held a few hours.");
+  expect(walkText("slowing", start).body).toBe("From today, Claude slows about 12% of the team's runs: a cheaper model, a short wait or held a few hours.");
   expect(walkText("cards", start).body).toBe("Three fixes save $4,600, $4,100 and $2,100.");
   expect(walkText("changes", start).body).toBe("Two changes apply now. The other fix is a code change, so it goes to the dev tools team and counts as saved once sent.");
 });

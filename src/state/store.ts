@@ -168,10 +168,6 @@ interface Store {
   /** A card just declined whose Undo line is still up: the month isn't closed (no recap) until it clears. Not saved. */
   justDeclined: string | null;
   setJustDeclined: (driverId: string | null) => void;
-  /** Reasons given for this month's declines (driver id → reason id), so the recap only asks about the rest. */
-  declineReasons: Record<string, string>;
-  /** From the recap: keep skipping these declines next month (saves a rule each), or not. */
-  settleDeclines: (driverIds: string[], keep: boolean) => void;
   /** Decline a draft: nothing changes, and it is logged. */
   declineDraft: (artifactId: string) => void;
   /** Answer "why decline it?". A lasting reason leads to a suggested rule. */
@@ -333,7 +329,6 @@ export const useStore = create<Store>()(
         unseen: false,
         review: null,
         ruleNoThanks: [],
-        declineReasons: {},
         justDeclined: null,
         setJustDeclined: (justDeclined) => set({ justDeclined }),
 
@@ -482,7 +477,6 @@ export const useStore = create<Store>()(
           set({ demo: { ...d, declined: (d.declined ?? []).filter((x) => x !== driverId), rules: (d.rules ?? []).filter((r) => !fromThis.includes(r)) } });
           log({ actor: "Admin", action: "Restored recommendation", detail: driverId });
           fromThis.forEach((r) => log({ actor: "Admin", action: "Removed rule", detail: ruleSentence(r) }));
-          if (quiet) { const { [driverId]: _gone, ...rest } = get().declineReasons; void _gone; set({ declineReasons: rest }); }
           if (!quiet) update(`Restored: ${label}.`);
         },
         declineInPlace: (driverId) => {
@@ -501,7 +495,6 @@ export const useStore = create<Store>()(
         giveDeclineReason: (driverId, reasonId) => {
           const reason = DECLINE_REASONS.find((r) => r.id === reasonId);
           if (!reason) return false;
-          set({ declineReasons: { ...get().declineReasons, [driverId]: reasonId } });
           log({ actor: "Admin", action: "Gave a reason", detail: `${driverId}: ${reason.label}` });
           const t = topicOf(driverId);
           const g = driverById(driverId)?.groupId;
@@ -511,17 +504,6 @@ export const useStore = create<Store>()(
           set({ demo: withRules(get().demo, [rule]) });
           log({ actor: "Admin", action: "Saved rule", detail: ruleSentence(rule) });
           return true;
-        },
-        settleDeclines: (driverIds, keep) => {
-          const reasons = { ...get().declineReasons };
-          const rules: PrefRule[] = [];
-          for (const id of driverIds) {
-            reasons[id] = keep ? "kept" : "later";
-            const r = keep && !ruleFor(get().demo, id) ? ruleFromDecline(id, "") : null;
-            if (r && !rules.some((x) => x.topic === r.topic && x.groupId === r.groupId)) rules.push(r);
-          }
-          set({ declineReasons: reasons, demo: rules.length ? withRules(get().demo, rules) : get().demo });
-          rules.forEach((r) => log({ actor: "Admin", action: "Saved rule", detail: ruleSentence(r) }));
         },
         declineDraft: (artifactId) => {
           const m = get().messages.find((x) => x.artifact?.id === artifactId);
@@ -644,7 +626,7 @@ export const useStore = create<Store>()(
         },
         reset: () => {
           const id = get().demo.scenarioId;
-          set({ ...fresh(id), ruleNoThanks: [], declineReasons: {}, chartHidden: null, group: focusGroup(id), audit: [], auditSeen: 0, epoch: get().epoch + 1, seq: 0, threads: [], review: null, ghost: null, chatStart: { demo: initialState(id), group: focusGroup(id) } });
+          set({ ...fresh(id), ruleNoThanks: [], chartHidden: null, group: focusGroup(id), audit: [], auditSeen: 0, epoch: get().epoch + 1, seq: 0, threads: [], review: null, ghost: null, chatStart: { demo: initialState(id), group: focusGroup(id) } });
         },
       };
     },

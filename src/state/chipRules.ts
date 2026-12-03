@@ -118,7 +118,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     const c = [`Draft waiting: ${draft.artifact!.kind}`, JSON.stringify(draft.artifact).slice(0, 1_000)];
     // A brief goes to the budget owner, so its questions are about the amount and their answer, not about changes.
     if (art.kind === "cfo_brief") main.push(ask("Why this amount?", c), ask("What if the budget owner says no?", c));
-    else main.push(ask("Why these changes?", c), ask("What's the risk if I approve it?", c));
+    else main.push(ask(art.kind === "policy_diff" && art.rows.length === 1 ? "Why this change?" : "Why these changes?", c), ask("What's the risk if I approve it?", c));
     // No Decline chip: the draft has its own Decline button, and a chip moving into the slot just clicked could decline by accident.
     if (draft.artifact!.kind === "policy_diff" && draft.artifact!.rows.length > 1) main.push(ask("What if I only approve part of it?", c));
   } else if (!next.cta) {

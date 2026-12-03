@@ -65,6 +65,23 @@ function bring(el: HTMLElement) {
   });
 }
 
+/** Taller than the part of its scrolling area the reader can see. */
+function tallCard(el: HTMLElement) {
+  const box = scrollerOf(el);
+  if (!box) return false;
+  const v = viewOf(box);
+  return el.getBoundingClientRect().height > v.bottom - v.top - 16;
+}
+
+/** A card taller than the view: its top just under the pinned figures (the top of the scrolling area), in one move. */
+function showTop(el: HTMLElement) {
+  const box = scrollerOf(el);
+  if (!box) return;
+  const at = () => el.getBoundingClientRect().top - (viewOf(box).top + 8);
+  if (Math.abs(at()) < 2) return;
+  glide(box, () => box.scrollTop + at());
+}
+
 /** A card taller than the view, read from its top: move on to its end, so the button the step clicks is on screen
  *  (just above the message box) before the pointer goes to it. */
 function showEnd(el: HTMLElement, btn: HTMLElement | null) {
@@ -76,12 +93,14 @@ function showEnd(el: HTMLElement, btn: HTMLElement | null) {
   glide(box, () => box.scrollTop + end.getBoundingClientRect().bottom - (viewOf(box).bottom - 16));
 }
 
-/** Wait until an element stops moving (a reply growing, the app's own scroll), up to 2.5 seconds. */
-async function settled(el: HTMLElement, alive: () => boolean) {
+/** Wait until an element stops moving (a reply growing, the app's own scroll), up to 2.5 seconds. `each` runs on
+ *  every check while it waits. */
+async function settled(el: HTMLElement, alive: () => boolean, each?: () => void) {
   let last = el.getBoundingClientRect().top;
   let still = 0;
   for (let t = 0; t < 2500 && alive() && still < 300; t += 100) {
     await sleep(100);
+    each?.();
     const top = el.getBoundingClientRect().top;
     still = Math.abs(top - last) < 1 ? still + 100 : 0;
     last = top;
@@ -166,13 +185,12 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       clip.current = el ? scrollerOf(el) : null;
     };
 
-    /** `ms` of unpaused time, filling the progress line; Next ends it early. `half` runs once, halfway. */
-    const read = async (ms: number, half?: () => void) => {
+    /** `ms` of unpaused time, filling the progress line; Next ends it early. */
+    const read = async (ms: number) => {
       let done = 0;
       while (alive() && done < ms && !ctl.current.skip) {
         await sleep(50);
         if (!ctl.current.paused) done += 50;
-        if (half && done >= ms / 2) { half(); half = undefined; }
         if (bar.current) bar.current.style.width = `${Math.min(100, (done / ms) * 100)}%`;
       }
       ctl.current.skip = false;
@@ -258,15 +276,17 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         setI(k);
         setText(t);
         if (bar.current) bar.current.style.width = "0%";
-        await settled(el, alive);
-        bring(el);
+        // A card taller than the view is read from its top, just under the pinned figures, with no move while it is
+        // read; its button comes into view when the pointer goes to it. The page's own scroll to the reply re-aims as
+        // the reply grows, so the card's top is re-aimed at until it settles: one motion, not a second one after it.
+        const tall = !!step.click && tallCard(el);
+        await settled(el, alive, tall ? () => showTop(el) : undefined);
+        if (tall) showTop(el);
+        else bring(el);
         aim(el);
         if (k === WALK.length - 1) return setPhase("end");
         setPhase("read");
-        // A card taller than the view shows its top first, then its end with the button, halfway through.
-        const v = scrollerOf(el);
-        const tall = !!step.click && !!v && el.getBoundingClientRect().height > viewOf(v).bottom - viewOf(v).top - 16;
-        await read(dwell(t, step.readCard ? el.innerText.split(/\s+/).filter(Boolean).length : 0), tall ? () => showEnd(el, newest(step.click!)) : undefined);
+        await read(dwell(t, step.readCard ? el.innerText.split(/\s+/).filter(Boolean).length : 0));
         await unpaused();
         if (!alive() || !step.click) continue;
         if (step.type) {
@@ -289,7 +309,10 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         const btn = await until(() => { const b = newest(step.click!) as HTMLButtonElement | null; return b && !b.disabled ? b : null; }, 15000);
         if (!alive()) return;
         if (!btn) return setPhase("lost");
-        bring(btn);
+        // At a tall card's end, only as far as it takes to clear the message box, so as little of the card as possible
+        // goes under the pinned figures.
+        if (tall && el.contains(btn)) showEnd(el, btn);
+        else bring(btn);
         await settled(btn, alive);
         aim(btn);
         setPhase("click");
@@ -313,8 +336,13 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           setText(walkText(nx.id, useStore.getState().demo));
           if (bar.current) bar.current.style.width = "0%";
         }
-        // Let the change play out (the forecast line glides, a draft grows open) before the next ring.
-        await sleep(step.id === "changes" ? 1600 : 900);
+        // Let the change play out (the forecast line glides, a draft grows open) before the next ring. A tall card the
+        // next step reads is aimed at meanwhile, so its move joins the page's own scroll to it instead of following it.
+        for (let t = 0; t < (step.id === "changes" ? 1600 : 900) && alive(); t += 100) {
+          await sleep(100);
+          const next = nx?.click ? firstOf(nx.show) : null;
+          if (next && tallCard(next)) showTop(next);
+        }
       }
     })();
     return () => {

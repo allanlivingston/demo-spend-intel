@@ -102,17 +102,12 @@ test("declining on the card is one click and posts nothing; a lasting reason aft
   expect(st().messages).toHaveLength(count);
   expect(isDeclined(st().demo, "a-subagents")).toBe(false);
   expect(st().demo.rules ?? []).toHaveLength(0);
-  expect(st().declineReasons).toEqual({});
 });
 
-test("a short-term reason saves no rule; the recap can keep unexplained declines as rules", () => {
+test("a short-term reason saves no rule", () => {
   st().declineInPlace("a-subagents");
   expect(st().giveDeclineReason("a-subagents", "later")).toBe(false);
   expect(st().demo.rules ?? []).toHaveLength(0);
-  st().declineInPlace("a-connector");
-  st().settleDeclines(["a-connector"], true);
-  expect(st().demo.rules).toHaveLength(1);
-  expect(st().declineReasons["a-connector"]).toBe("kept");
 });
 
 test("declining the last open card keeps the month open while its Undo is up, then closes it", () => {

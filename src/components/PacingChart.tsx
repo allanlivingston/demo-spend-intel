@@ -456,8 +456,6 @@ function DailySummary({ data, pace, team, legend = false, none = false }: { data
   const t = (k: StepKey, from = 1) => data.filter((d) => d.day >= from).reduce((a, d) => a + d[k], 0);
   const steps = STEPS.filter((st) => Math.round(t(st.key) / 100) > 0);
   const r100 = (v: number) => Math.round(v / 100) * 100;
-  const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-  const total = data.reduce((a, d) => a + d.ran + d.rerouted + d.paused + d.hard + d.stopped, 0);
   const ranSoFar = data.filter((d) => d.day <= TODAY).reduce((a, d) => a + d.ran, 0);
   const pct = Math.round(share * 100);
   const share100 = pct ? `about ${pct}%` : "under 1%";
@@ -465,17 +463,17 @@ function DailySummary({ data, pace, team, legend = false, none = false }: { data
     <div id="slowed" className={cx("px-4 text-[13px]", legend ? "pb-2 pt-3" : "border-t border-neutral-100 py-2.5")}>
       {none ? <p className="text-ink">Nobody&apos;s runs are slowed this month.</p> : (
         <p className="text-ink">
-          This month, Claude would automatically{" "}
-          <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slow</Term>{" "}
+          From today, Claude{" "}
+          <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slows</Term>{" "}
           {share100} of {team ? `${team}'s ` : ""}runs{when} (a cheaper model, a short wait or held a few hours).
         </p>
       )}
       {legend && (
         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted">
-          {/* Shown to the nearest $100, with Forecast taking the rest so the parts add up to the forecast above. Ran is the
-              days so far (the darker bars), Forecast the days ahead that aren't slowed (the lighter bars). */}
+          {/* Ran is the days so far (the darker bars), Forecast the days ahead that aren't slowed (the lighter bars). Forecast
+              has no figure: next to Ran it would read as a split of the forecast above, and it isn't one. */}
           <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_PAST }} />Ran {usd(r100(ranSoFar))}</span>
-          <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_FUTURE }} />Forecast {usd(r100(total) - r100(ranSoFar) - sum(steps.map((st) => r100(t(st.key)))))}</span>
+          <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_FUTURE }} />Forecast</span>
           {steps.length > 0 && <span>Slowed from today:</span>}
           {steps.map((st) => <span key={st.key}><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: st.color }} />{st.label} {usd(r100(t(st.key)))}</span>)}
         </div>

@@ -62,7 +62,8 @@ function DemoMenu() {
             <input type="checkbox" checked={offline} onChange={(e) => setOffline(e.target.checked)} className="accent-[#D97757]" />
           </label>
           <div className="px-2 py-1 text-[13px] text-muted">
-            {usage.calls} agent {usage.calls === 1 ? "run" : "runs"} this session, ${usage.costUsd.toFixed(2)} · v{process.env.NEXT_PUBLIC_APP_VERSION}
+            {/* Replayed runs cost nothing, so with Offline replay on a cost would read as what this view is spending. */}
+            {usage.calls} agent {usage.calls === 1 ? "run" : "runs"} this session{offline ? "" : `, $${usage.costUsd.toFixed(2)}`} · v{process.env.NEXT_PUBLIC_APP_VERSION}
           </div>
         </div>
       )}

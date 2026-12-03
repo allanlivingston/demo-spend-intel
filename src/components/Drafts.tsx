@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, ChevronDown, ClipboardCheck, Copy } from "lucide-react";
-import { driverById, ownerOf, ruleFor, usd100, type Artifact, topicOf } from "@/engine";
+import { driverById, ownerOf, usd100, type Artifact } from "@/engine";
 import { isSuperseded } from "@/state/chipRules";
 import { useStore, type ChatMessage } from "@/state/store";
 import { recapText, stillTrue, teamChange, type Recap } from "@/state/recap";
@@ -183,25 +183,7 @@ export function RecapCard({ r, earlier }: { r: Recap; earlier: boolean }) {
             </dl>
           </div>
         )}
-        {!earlier && <KeepSkipping />}
       </Frame>
-    </div>
-  );
-}
-
-/** The one question a decline leaves for the month's end: declines with no reason given, kept as rules or not. */
-export function KeepSkipping() {
-  const { demo, declineReasons, settleDeclines } = useStore();
-  const ids = (demo.declined ?? []).filter((id) => !declineReasons[id] && topicOf(id) && !ruleFor(demo, id));
-  if (!ids.length) return null;
-  const names = ids.map((id) => driverById(id)?.plain ?? driverById(id)?.label ?? id);
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-neutral-100 px-4 py-3 text-[14px]">
-      <span className="min-w-0 flex-[1_1_16rem]">Keep skipping {ids.length === 1 ? <span className="font-medium">{names[0]}</span> : <>the {ids.length} you declined</>} next month?</span>
-      <span className="flex gap-1.5">
-        <button type="button" onClick={() => settleDeclines(ids, false)} className="rounded-md px-2.5 py-1 text-[13px] text-neutral-600 hover:bg-neutral-100 hover:text-ink">No</button>
-        <button type="button" onClick={() => settleDeclines(ids, true)} className="rounded-md bg-ink px-3 py-1 text-[13px] font-medium text-white hover:bg-black">Keep skipping</button>
-      </span>
     </div>
   );
 }

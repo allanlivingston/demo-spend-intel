@@ -92,7 +92,7 @@ export function amountFromPrevious(p: string, previous?: { q: string }): number 
   return /budget|increase|raise|ask for|request|brief/i.test(previous.q) ? dollars(previous.q) : null;
 }
 
-const DRAFT_Q = /why these changes|why this amount|risk if i approve|budget owner says no|only approve part/;
+const DRAFT_Q = /why these changes|why this change|why this amount|risk if i approve|budget owner says no|only approve part/;
 
 /** A live summary of a draft, used when a recorded run's wording no longer matches the numbers. */
 /**
