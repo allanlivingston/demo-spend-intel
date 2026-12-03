@@ -46,3 +46,20 @@ test("declining the newest of two drafts with the same id declines that one", ()
   const drafts = st().messages.filter((m) => m.artifact?.id === first.id);
   expect(drafts.map((m) => m.artifactStatus)).toEqual(["reverted", "declined"]);
 });
+
+const typed = (prompt: string, previous?: string) => {
+  const plan = offlinePlan({ agent: "chat", prompt, demo: initialState("C"), group: "pe", pinned: [], previous: previous ? { q: previous, a: "" } : undefined });
+  return { text: plan.text, ids: plan.calls.find((c) => c.tool === "draft_policy_diff")?.input.driver_ids as string[] | undefined };
+};
+
+test("offline, 'Put the Jira fix back in' after leaving it out redrafts all three", () => {
+  const a = typed("Actually put the Jira fix back in", "Leave out the Jira link");
+  expect([...a.ids!].sort()).toEqual(["a-cache", "a-connector", "a-subagents"]);
+  expect(a.text).toMatch(/^With Jira link stuck retrying back in: it .+\. With all three, Platform Engineering is forecast at \$[\d,]+\.$/);
+  // Two left out, one put back: the other stays out.
+  const b = typed("Put the Jira link back in", "Leave out the Jira link and the cache");
+  expect([...b.ids!].sort()).toEqual(["a-connector", "a-subagents"]);
+  expect(b.text).toContain("With both,");
+  // A question is not an instruction.
+  expect(typed("Can you put the Jira link back in?").ids).toBeUndefined();
+});

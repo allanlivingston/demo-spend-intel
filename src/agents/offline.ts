@@ -218,18 +218,30 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     return plan(`${GROUPS.pe.name} is on budget: forecast ${usd100(forecast(s, "pe").p50)} on a ${usd(forecast(s, "pe").pool)} budget, so there is nothing left to ask for.`, [{ tool: "get_forecast", input: { group: "pe" } }]);
 
   // "Leave out the Jira link": the changes redrafted without it, as "What if I only approve part of it?" offers.
+  // "Put the Jira fix back in" after leaving it out: redrafted with it, keeping out anything else the last message left out.
   const instruction = !p.trim().endsWith("?") && !/^(what|how|would|could|should|why|if|is|does|can)\b/.test(p.trim());
-  if (instruction && /\b(leave out|leave off|without|skip|drop|except|exclude)\b/.test(p)) {
-    const open = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !isDeclined(s, e.driver.id)).map((e) => e.driver);
-    const out = open.filter((d) => FIX_WORDS.find(([id]) => id === d.id)?.[1].test(p));
+  const LEAVE_OUT = /\b(leave out|leave off|without|skip|drop|except|exclude)\b/;
+  const openFixes = () => driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !isDeclined(s, e.driver.id)).map((e) => e.driver);
+  const names = (d: { id: string }, text: string) => !!FIX_WORDS.find(([id]) => id === d.id)?.[1].test(text);
+  const redraft = (lead: string, keep: ReturnType<typeof openFixes>) => {
+    const mine = keep.filter((d) => !ownerOf(d.id)), theirs = keep.filter((d) => ownerOf(d.id));
+    const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...keep.map((d) => d.id)] }, "pe").p50;
+    const does = [mine.length && `it ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}`, theirs.length && `${lc(theirs[0].plain ?? theirs[0].label)} goes to ${ownerOf(theirs[0].id)!.short}`].filter(Boolean).join(", and ");
+    return plan(`${lead}: ${does}. With ${keep.length > 2 ? "all three" : keep.length > 1 ? "both" : "that"}, ${GROUPS.pe.name} is forecast at ${usd100(after)}.`,
+      [{ tool: "list_drivers", input: { group: "pe" } }, { tool: "draft_policy_diff", input: { driver_ids: keep.map((d) => d.id) } }]);
+  };
+  if (instruction && LEAVE_OUT.test(p)) {
+    const open = openFixes();
+    const out = open.filter((d) => names(d, p));
     const keep = open.filter((d) => !out.includes(d));
-    if (out.length && keep.length) {
-      const mine = keep.filter((d) => !ownerOf(d.id)), theirs = keep.filter((d) => ownerOf(d.id));
-      const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...keep.map((d) => d.id)] }, "pe").p50;
-      const does = [mine.length && `it ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}`, theirs.length && `${lc(theirs[0].plain ?? theirs[0].label)} goes to ${ownerOf(theirs[0].id)!.short}`].filter(Boolean).join(", and ");
-      return plan(`Without ${out.map((d) => lc(d.plain ?? d.label)).join(" or ")}: ${does}. With ${keep.length > 1 ? "both" : "that"}, ${GROUPS.pe.name} is forecast at ${usd100(after)}.`,
-        [{ tool: "list_drivers", input: { group: "pe" } }, { tool: "draft_policy_diff", input: { driver_ids: keep.map((d) => d.id) } }]);
-    }
+    if (out.length && keep.length) return redraft(`Without ${out.map((d) => lc(d.plain ?? d.label)).join(" or ")}`, keep);
+  }
+  if (instruction && /\bput\b.*\bback\b|\bback in\b|\badd\b.*\bback\b|\binclude\b/.test(p)) {
+    const open = openFixes();
+    const back = open.filter((d) => names(d, p));
+    const prev = req.previous?.q.toLowerCase() ?? "";
+    const stillOut = LEAVE_OUT.test(prev) ? open.filter((d) => !back.includes(d) && names(d, prev)) : [];
+    if (back.length) return redraft(`With ${back.map((d) => lc(d.plain ?? d.label)).join(" and ")} back in`, open.filter((d) => !stillOut.includes(d)));
   }
 
   if (DRAFT_Q.test(p)) {
