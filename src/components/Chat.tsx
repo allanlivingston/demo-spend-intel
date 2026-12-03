@@ -4,10 +4,10 @@
 // newest copy of each is live, older copies render from the state they were posted with, so they match their text.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { breakdown, headline, headlineNote } from "@/engine";
+import { headline, headlineNote } from "@/engine";
 import { dropEarlyRun, keepEarlyRun, runKey, startEarlyRun, startAgentRun } from "@/state/agentClient";
 import { chipsFor, stepOpen, type ChipSpec } from "@/state/chipRules";
-import { nextAction } from "@/state/nextAction";
+import { cardsShow, nextAction } from "@/state/nextAction";
 import { begunOf, useStore, type ChatMessage } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { anythingDone, recapOf, shouldRecap } from "@/state/recap";
@@ -38,9 +38,7 @@ function RecsCard() {
   // Nothing left to decide: the recap says what the month came to, so a one-line "All done" box would only repeat it.
   // Except while the last decline's Undo line is up: the box stays so Undo works, and the recap waits for it to clear.
   // A month that never had anything to fix or fund keeps its "Nothing to do" card, so a healthy month isn't blank.
-  const rows = breakdown(demo, group).rows;
-  const anyOpen = rows.some((r) => r.state === "open") || !!nextAction(demo, group).cta;
-  if (!anyOpen && !justDeclined && rows.length > 0) return null;
+  if (!cardsShow(demo, group, justDeclined)) return null;
   return (
     <div className="overflow-hidden rounded-xl border border-black/10 bg-white [&>div]:border-t-0">
       <Recs s={{ demo, group }} live id="actions" />

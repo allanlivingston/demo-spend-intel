@@ -1,5 +1,5 @@
 // The one decision the product resolves: fix it, fund it, or nothing to do. Plus the single next step.
-import { driverEffects, forecast, GROUP_IDS, recoveryOf, waitingOnOwner, type DemoState, type GroupId, type GroupSelection, isDeclined, isAdvanced } from "@/engine";
+import { breakdown, driverEffects, forecast, GROUP_IDS, recoveryOf, waitingOnOwner, type DemoState, type GroupId, type GroupSelection, isDeclined, isAdvanced } from "@/engine";
 import type { StartRun } from "./agentClient";
 
 export type Verdict = "fix" | "fund" | "waiting" | "on-pace" | "funded";
@@ -70,4 +70,11 @@ export function wasteSources(demo: DemoState, sel: GroupSelection) {
     .filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(demo, e.driver.id) && !isDeclined(demo, e.driver.id))
     .map((e) => ({ id: e.driver.id, name: SHORT_NAME[e.driver.id] ?? e.driver.label, recoverable: recoveryOf(e.driver) }))
     .sort((a, b) => b.recoverable - a.recoverable);
+}
+
+/** Whether the team's recommendation cards show: something open, a decline whose Undo is still up, or a month that
+ *  never had anything to fix or fund (its "Nothing to do" card). Once everything is handled the recap says it instead. */
+export function cardsShow(demo: DemoState, group: GroupSelection, justDeclined: string | null): boolean {
+  const rows = breakdown(demo, group).rows;
+  return rows.length === 0 || rows.some((r) => r.state === "open") || !!nextAction(demo, group).cta || !!justDeclined;
 }

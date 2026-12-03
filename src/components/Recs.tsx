@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { breakdown, budgetAsk, budgetAskNote, confidenceOf, forecast, GROUPS, isAdvanced, ruleFor, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
 import { startAgentRun } from "@/state/agentClient";
-import { runFor } from "@/state/chipRules";
+import { isSuperseded, runFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
 import { useStore, type Snapshot } from "@/state/store";
 import { useUi } from "@/state/ui";
@@ -106,8 +106,10 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
   const order = useRef<string[]>([]);
   for (const r of sorted) if (!order.current.includes(r.driver.id)) order.current.push(r.driver.id);
   const rows = sorted.slice().sort((a, b) => order.current.indexOf(a.driver.id) - order.current.indexOf(b.driver.id));
-  const draftFor = (r: BreakdownRow) => messages.some((m) => m.artifact && m.artifactStatus === "proposed" && m.artifact.kind !== "handoff"
-    && messages.find((x) => x.id === m.runOf)?.run?.driverId === r.driver.id);
+  // A card's draft is waiting while a draft for it is open: one replaced by a newer draft doesn't count (as the button
+  // beside the figures), and a draft of several changes counts for every card it changes.
+  const draftFor = (r: BreakdownRow) => messages.some((m) => m.artifact && m.artifactStatus === "proposed" && m.artifact.kind !== "handoff" && !isSuperseded(m, messages)
+    && (messages.find((x) => x.id === m.runOf)?.run?.driverId === r.driver.id || (m.artifact.kind === "policy_diff" && m.artifact.rows.some((x) => x.driverId === r.driver.id))));
   // When every fix and fund is done but the team is still over, the open step is the budget owner brief.
   const next = nextAction(s.demo, s.group);
   const briefOpen = next.cta?.label === "Draft the budget owner brief" && !rows.some((r) => r.state === "open");

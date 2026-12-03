@@ -10,7 +10,7 @@ import { ownerOf, headline, usd, usd100, GROUPS, GROUP_IDS, kpis, driverEffects,
   type PrefRule, type RuleLevel, type DeclineReasonId,
 } from "@/engine";
 import type { AgentId, Backend, StepPhase } from "@/agents/types";
-import { nextAction } from "./nextAction";
+import { cardsShow, nextAction } from "./nextAction";
 
 export interface PinnedContext {
   id: string;
@@ -386,7 +386,14 @@ export const useStore = create<Store>()(
           if (done.length)
             get().say({ role: "assistant", title: "Handled by your rules", text: `Your rules already handled ${done.length === 1 ? "one thing" : `${done.length} things`} this month: ${done.join("; ")}. ${done.length === 1 ? "It is" : "They are"} listed in Activity, under your rules.` });
         },
-        setGroup: (group) => set({ group, ghost: null }),
+        setGroup: (group) => {
+          const changed = group !== get().group;
+          set({ group, ghost: null });
+          // The new team's cards go at the end of the chat: the newest forecast copy is the live one, and with later
+          // messages under it (a recap, an answer) they would show inside that earlier reply.
+          const shown = get().messages.filter((m) => !m.runOf && !m.dismissed);
+          if (changed && shown.length && !shown.at(-1)!.view && cardsShow(get().demo, group, get().justDeclined)) get().postView("forecast");
+        },
         pin: (c) => set({ pinned: get().pinned.some((p) => p.id === c.id) ? get().pinned : [...get().pinned, c] }),
         unpin: (id) => set({ pinned: get().pinned.filter((p) => p.id !== id) }),
         say: (m) => {

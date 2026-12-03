@@ -206,6 +206,25 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     return plan(text, [{ tool: "get_evidence", input: { group: "pe" } }, { tool: "draft_cfo_brief", input: { amount } }]);
   }
 
+  // A figure named once the budget covers the forecast (after the walkthrough's brief): nothing is left to ask for.
+  if (amount && !nextAction(s, "pe").cta && forecast(s, "pe").p50 <= forecast(s, "pe").pool)
+    return plan(`${GROUPS.pe.name} is on budget: forecast ${usd100(forecast(s, "pe").p50)} on a ${usd(forecast(s, "pe").pool)} budget, so there is nothing left to ask for.`, [{ tool: "get_forecast", input: { group: "pe" } }]);
+
+  // "Leave out the Jira link": the changes redrafted without it, as "What if I only approve part of it?" offers.
+  const instruction = !p.trim().endsWith("?") && !/^(what|how|would|could|should|why|if|is|does|can)\b/.test(p.trim());
+  if (instruction && /\b(leave out|leave off|without|skip|drop|except|exclude)\b/.test(p)) {
+    const open = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !isDeclined(s, e.driver.id)).map((e) => e.driver);
+    const out = open.filter((d) => FIX_WORDS.find(([id]) => id === d.id)?.[1].test(p));
+    const keep = open.filter((d) => !out.includes(d));
+    if (out.length && keep.length) {
+      const mine = keep.filter((d) => !ownerOf(d.id)), theirs = keep.filter((d) => ownerOf(d.id));
+      const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...keep.map((d) => d.id)] }, "pe").p50;
+      const does = [mine.length && `it ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}`, theirs.length && `${lc(theirs[0].plain ?? theirs[0].label)} goes to ${ownerOf(theirs[0].id)!.short}`].filter(Boolean).join(", and ");
+      return plan(`Without ${out.map((d) => lc(d.plain ?? d.label)).join(" or ")}: ${does}. With ${keep.length > 1 ? "both" : "that"}, ${GROUPS.pe.name} is forecast at ${usd100(after)}.`,
+        [{ tool: "list_drivers", input: { group: "pe" } }, { tool: "draft_policy_diff", input: { driver_ids: keep.map((d) => d.id) } }]);
+    }
+  }
+
   if (DRAFT_Q.test(p)) {
     const kind = ctx.match(/Draft waiting: (\w+)/)?.[1] ?? (s.scenarioId === "B" || (s.scenarioId === "C" && kpis(s, "pe").fixableWaste === 0) ? (isAdvanced() ? "rebalance_plan" : "cfo_brief") : "policy_diff");
     // Figures about "after you approve" come from a real what-if step, not arithmetic in this file.
