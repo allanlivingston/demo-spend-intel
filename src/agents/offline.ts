@@ -1,6 +1,7 @@
 // Offline answers for questions (no Claude call): built from the engine's numbers and the FAQ, scoped to what was asked.
 import { isAdvanced, isDeclined } from "@/engine";
-// Used when Offline replay is on, and as the fallback when a live chat run fails. Never drafts anything.
+// Used when Offline replay is on, and as the fallback when a live chat run fails. Drafts only one thing: the budget
+// owner brief for an amount the admin names ("make it $7,000"), as Claude does live.
 import {
   agentsOf, breakdown, confidenceOf, dayInfo, draftCfoBrief, findUser, WORKSTREAMS, workstreamPaces, draftOverride, draftRebalance, driverEffects, forecast, GROUP_IDS, GROUPS,
   headline, kpis, MAX_TARGET_CHANGE, newWorkAsk, ownerOf, rebalancePlan, recoveryOf, throttle, unfundedOver, waitingOnOwner,
@@ -55,6 +56,15 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
     return `${d.plain ?? d.label} adds ${usd(d.forward)} by month end, and fixing it saves ${saves >= d.forward ? "all of it" : `${usd(saves)}${why}`}. ${c.level} confidence: ${c.reason} ${state}`;
   }
   return `${d.plain ?? d.label} adds ${usd(d.forward)} by month end, and it is producing work: ${(d.plainEvidence ?? d.evidence).slice(0, 2).join(", ")}. ${c.level} confidence: ${c.reason}`;
+}
+
+/** The amount in "make it $7,000", "ask for $2k instead", "request $6,500": an instruction naming a figure, not a what-if. */
+export function namedAmount(p: string): number | null {
+  if (!/^(please\s+)?(make it|change it to|set it to|raise it to|ask for|request|go with|draft (it|the brief|a brief) for)\b|\binstead\b/.test(p.trim())) return null;
+  const m = p.match(/\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/);
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1);
+  return n > 0 ? n : null;
 }
 
 const DRAFT_Q = /why these changes|why this amount|risk if i approve|budget owner says no|only approve part/;
@@ -156,6 +166,17 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
   const t = throttle(s, g);
   const base: OfflinePlan["calls"] = [{ tool: "get_forecast", input: { group: g } }, { tool: "list_drivers", input: { group: g } }];
   const plan = (text: string, calls = base): OfflinePlan => ({ calls, text });
+
+  // "Make it $7,000", "ask for $2,000 instead": the brief for that amount, once funding is the step.
+  const amount = namedAmount(p);
+  if (amount && nextAction(s, "pe").verdict === "fund") {
+    const b = draftCfoBrief(s, "pe", amount);
+    const full = b.full ?? b.requested;
+    const text = b.requested > full ? `Here's the brief for ${usd(b.requested)}: the ${usd(full)} needed once every fix is in, and ${usd(b.requested - full)} more.`
+      : b.requested < full ? `Here's the brief for ${usd(b.requested)}. With it, the team stays ${usd(full - b.requested)} over budget once every fix is in.`
+      : `Here's the brief for ${usd(b.requested)}, what is needed once every fix is in.`;
+    return plan(text, [{ tool: "get_evidence", input: { group: "pe" } }, { tool: "draft_cfo_brief", input: { amount } }]);
+  }
 
   if (DRAFT_Q.test(p)) {
     const kind = ctx.match(/Draft waiting: (\w+)/)?.[1] ?? (s.scenarioId === "B" || (s.scenarioId === "C" && kpis(s, "pe").fixableWaste === 0) ? (isAdvanced() ? "rebalance_plan" : "cfo_brief") : "policy_diff");

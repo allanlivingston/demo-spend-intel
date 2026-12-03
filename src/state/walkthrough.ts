@@ -4,7 +4,7 @@
 import { breakdown, budgetAsk, draftCfoBrief, forecast, initialState, kpis, ownerOf, pacing, scenarioOf, usd, usd100, type DemoState, type GroupSelection } from "@/engine";
 import { recapOf } from "./recap";
 
-export type WalkId = "problem" | "slowing" | "cards" | "fix" | "changes" | "saved" | "rules" | "fund" | "brief" | "done";
+export type WalkId = "problem" | "slowing" | "cards" | "fix" | "changes" | "saved" | "rules" | "fund" | "amount" | "brief" | "done";
 
 export interface WalkStep {
   id: WalkId;
@@ -16,6 +16,8 @@ export interface WalkStep {
   optional?: boolean;
   /** The ringed card is read too, not just the caption, so its words add to the reading time. */
   readCard?: boolean;
+  /** Typed into the message box before the click (the click is Send), from the state on screen. */
+  type?: (demo: DemoState) => string;
 }
 
 export const WALK: WalkStep[] = [
@@ -27,11 +29,15 @@ export const WALK: WalkStep[] = [
   { id: "saved", show: ["#forecast"] },
   { id: "rules", show: ["[data-rule-suggestion]"], click: '[data-walk="rules-no"]', optional: true },
   { id: "fund", show: ['[data-walk="fund-card"]'], click: '[data-walk="fund"]' },
+  { id: "amount", show: ['[data-walk="brief"]'], type: (d) => `Make it ${usd(walkAmount(d))}`, click: '#composer [aria-label="Send"]' },
   { id: "brief", show: ['[data-walk="brief"]'], click: '[data-walk="approve"]', readCard: true },
   { id: "done", show: ['[data-walk="recap"]'] },
 ];
 
 const G = "pe" as const;
+
+/** The amount the walkthrough types over the brief's: a little more than it asks for, to the next $500 above 10% more. */
+export const walkAmount = (demo: DemoState) => Math.ceil((budgetAsk(demo) * 1.1) / 500) * 500;
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 /** A small count in words, for the start of a sentence. */
 const count = (n: number) => WORDS[n] ?? String(n);
@@ -90,8 +96,10 @@ export function walkText(id: WalkId, demo: DemoState): WalkText {
       return { title: "Next month", body: "Claude offers to handle the same problems on its own next month, or to ask you first. The walkthrough says No thanks." };
     case "fund":
       return { title: "Fund the new work", body: `What's left is the ${hires} new engineers' work. Fund it drafts a request for ${usd(budgetAsk(demo))} to the budget owner.` };
+    case "amount":
+      return { title: "Change the amount", body: `You can type your own figure. The walkthrough asks for ${usd(walkAmount(demo))} instead of ${usd(budgetAsk(demo))}, and Claude redrafts the brief.` };
     case "brief": {
-      const b = draftCfoBrief(demo, G);
+      const b = draftCfoBrief(demo, G, walkAmount(demo));
       return { title: "The budget owner brief", body: `Request +${usd(b.requested)} for ${name}, ${usd(b.currentBudget)} to ${usd(b.newBudget)}. Here the demo marks the budget owner's answer.` };
     }
     case "done": {

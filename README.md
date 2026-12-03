@@ -69,10 +69,10 @@ The app is one Claude conversation that only moves forward, under live figures p
 Default scenario, **Waste and new work**, Platform Engineering: heading for $56,900 on a $40,000 budget. It has $10,800 of waste (a Jira connector retrying a failing call, Claude Code subagents on Opus doing Sonnet-level tasks, a shared setup that broke prompt caching) and 14 new engineers who joined mid-month and are shipping. Per-person limits would cut off 9 of them by day 18 while the connector keeps spending.
 
 1. **Fix all the waste** (the button beside the Fixable waste figure). Claude drafts **Proposed changes**: you apply the connector and subagent fixes, and the cache fix goes to the dev tools team, which counts as saved once sent. Apply them: spend drops to $46,100.
-2. **Ask for $6,100** (the same button, now beside Over budget). Claude drafts the budget owner brief: a request for the rest, backed by the new engineers' evidence. Mark it approved (demo). You can also type your own amount ("ask for $2,000"); live, Claude drafts the brief for that amount and says what it leaves over.
+2. **Ask for $6,100** (the same button, now beside Over budget). Claude drafts the budget owner brief: a request for the rest, backed by the new engineers' evidence. Mark it approved (demo). You can also type your own amount ("make it $7,000"): Claude redrafts the brief for that amount and says how it compares with the $6,100 needed; the first brief shows "Replaced by a newer draft below".
 3. **A recap closes the month:** landing at $46,100 on a $46,100 budget, $10,800 of waste fixed, and nobody cut off.
 
-**Demo walkthrough** in the sidebar plays these steps on the page: it resets the month if needed, clicks each button and says what changed.
+**Demo walkthrough** in the sidebar plays these steps on the page: it resets the month if needed, clicks each button and says what changed. At the brief it types "Make it $7,000" to show the request being changed, so the month closes on a $47,000 budget.
 
 At any point, the chips under the message box suggest the next step first, then useful questions ("Why are we over budget?", "What happens if we do nothing?"). Click any day on the chart to ask what happened that day. The **Daily** tab shows each day's spend with the slowed share on top, the **Users** and **Agents** tabs show who and what is affected, and the **··· menu** switches scenario, turns on **Advanced view** or **Offline replay**. More in [NOTES.md](NOTES.md).
 

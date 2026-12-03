@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MousePointer2, Pause, Play, SkipForward, X } from "lucide-react";
 import { useStore } from "@/state/store";
 import { useUi } from "@/state/ui";
-import { atStart, dwell, WALK, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
+import { atStart, dwell, WALK, walkAmount, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
 import { glide } from "./glide";
 import { cx } from "./ui";
 
@@ -28,6 +28,9 @@ const DONE: Partial<Record<WalkId, () => boolean>> = {
   changes: () => useStore.getState().demo.appliedFixes.length > 0,
   rules: () => !document.querySelector("[data-rule-suggestion]"),
   fund: () => !running() && waiting("cfo_brief"),
+  // The brief redrafted for the typed amount.
+  amount: () => !running() && useStore.getState().messages.some((m) => m.artifact?.kind === "cfo_brief" && m.artifactStatus === "proposed"
+    && m.artifact.requested === walkAmount(useStore.getState().demo)),
   brief: () => !!useStore.getState().demo.budgetRevisions.pe,
 };
 
@@ -266,6 +269,23 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         await read(dwell(t, step.readCard ? el.innerText.split(/\s+/).filter(Boolean).length : 0), tall ? () => showEnd(el, newest(step.click!)) : undefined);
         await unpaused();
         if (!alive() || !step.click) continue;
+        if (step.type) {
+          // Types into the message box the way a person would, so the change reads as asked for, not made for them.
+          const box = document.querySelector<HTMLInputElement>("#composer input");
+          if (!box) return setPhase("lost");
+          aim(box);
+          setPhase("click");
+          await point(box);
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+          const words = step.type(useStore.getState().demo);
+          for (let c = 1; c <= words.length && alive(); c++) {
+            set.call(box, words.slice(0, c));
+            box.dispatchEvent(new Event("input", { bubbles: true }));
+            await sleep(reduced() ? 0 : 60);
+          }
+          await sleep(400);
+          if (!alive()) return;
+        }
         const btn = await until(() => { const b = newest(step.click!) as HTMLButtonElement | null; return b && !b.disabled ? b : null; }, 15000);
         if (!alive()) return;
         if (!btn) return setPhase("lost");

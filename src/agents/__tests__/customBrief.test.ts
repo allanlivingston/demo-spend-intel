@@ -36,3 +36,27 @@ test("the tool takes the amount and gives work at risk with and without it", () 
   expect(d.work_at_risk_with_it as number).toBeLessThan(d.work_at_risk_without_it as number);
   expect(artifacts).toHaveLength(1);
 });
+
+test("offline, 'make it $7,000' at the funding step redrafts the brief for that amount, and a what-if doesn't", async () => {
+  const { namedAmount, offlinePlan } = await import("../offline");
+  const { walkAmount } = await import("@/state/walkthrough");
+  expect(walkAmount(fixed)).toBe(7_000);
+  expect(namedAmount("make it $7,000")).toBe(7_000);
+  expect(namedAmount("ask for $2k instead")).toBe(2_000);
+  expect(namedAmount("what if we ask for $2,000?")).toBeNull();
+  const plan = offlinePlan({ agent: "chat", prompt: "Make it $7,000", demo: fixed, group: "pe", pinned: [] });
+  expect(plan.calls.at(-1)).toEqual({ tool: "draft_cfo_brief", input: { amount: 7_000 } });
+  expect(plan.text).toBe("Here's the brief for $7,000: the $6,100 needed once every fix is in, and $900 more.");
+  expect(draftCfoBrief(fixed, "pe", 7_000).done).toContain("It asks for $900 more than the $6,100 needed once every fix is in.");
+  // Before the waste is fixed, it is a question for Claude, not a brief.
+  expect(offlinePlan({ agent: "chat", prompt: "Make it $7,000", demo: s, group: "pe", pinned: [] }).calls.some((c) => c.tool === "draft_cfo_brief")).toBe(false);
+});
+
+test("an offline chat answer carries the brief it drafted", async () => {
+  const { runAgent } = await import("../runAgent");
+  const kinds: string[] = [];
+  for await (const e of runAgent({ agent: "chat", prompt: "Make it $7,000", demo: fixed, group: "pe", pinned: [], offline: true, advanced: false })) {
+    if (e.type === "artifact") kinds.push(`${e.artifact.kind} ${(e.artifact as { requested?: number }).requested}`);
+  }
+  expect(kinds).toEqual(["cfo_brief 7000"]);
+});

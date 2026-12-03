@@ -193,6 +193,7 @@ async function* replay(req: AgentRequest, reason: string, started: number): Asyn
       if (def) yield { type: "step", phase: def.phase, tool: c.tool, summary: r.output.summary };
     }
     yield { type: "text", text: scoped(req, polish(planned.text)) };
+    for (const a of ctx.artifacts) yield { type: "artifact", artifact: a };
     yield { type: "done", costUsd: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, latencyMs: Date.now() - started, grounded: true, steps: planned.calls.length };
     return;
   }

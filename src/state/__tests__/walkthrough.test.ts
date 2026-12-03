@@ -8,10 +8,10 @@ afterAll(() => setAdvancedView(true));
 
 const start = initialState("C");
 const applied: DemoState = { ...start, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
-const funded: DemoState = { ...applied, budgetRevisions: { pe: 46_100 } };
+const funded: DemoState = { ...applied, budgetRevisions: { pe: 47_000 } };
 
 test("every step has a caption, in the demo script's order", () => {
-  expect(WALK.map((s) => s.id)).toEqual(["problem", "slowing", "cards", "fix", "changes", "saved", "rules", "fund", "brief", "done"]);
+  expect(WALK.map((s) => s.id)).toEqual(["problem", "slowing", "cards", "fix", "changes", "saved", "rules", "fund", "amount", "brief", "done"]);
 });
 
 test("the captions at the start", () => {
@@ -24,11 +24,13 @@ test("the captions at the start", () => {
 test("the captions after the changes are applied", () => {
   expect(walkText("saved", applied).body).toBe("Forecast $46,100, down from $56,900: the green area is the $10,800 saved. Still $6,100 over budget.");
   expect(walkText("fund", applied).body).toBe("What's left is the 14 new engineers' work. Fund it drafts a request for $6,100 to the budget owner.");
-  expect(walkText("brief", applied).body).toBe("Request +$6,100 for Platform Engineering, $40,000 to $46,100. Here the demo marks the budget owner's answer.");
+  expect(walkText("amount", applied).body).toBe("You can type your own figure. The walkthrough asks for $7,000 instead of $6,100, and Claude redrafts the brief.");
+  expect(WALK.find((w) => w.id === "amount")?.type?.(applied)).toBe("Make it $7,000");
+  expect(walkText("brief", applied).body).toBe("Request +$7,000 for Platform Engineering, $40,000 to $47,000. Here the demo marks the budget owner's answer.");
 });
 
 test("the closing caption", () => {
-  expect(walkText("done", funded).body).toBe("Forecast $46,100 on a $46,100 budget: $10,800 of waste fixed and $6,100 added to the budget.");
+  expect(walkText("done", funded).body).toBe("Forecast $46,100 on a $47,000 budget: $10,800 of waste fixed and $7,000 added to the budget.");
 });
 
 test("it starts over unless the month is at its opening", () => {
