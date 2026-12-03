@@ -476,7 +476,7 @@ function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; 
   const pct = Math.round(share * 100);
   const share100 = pct ? `about ${pct}%` : "under 1%";
   return (
-    <div id="slowed" className={`border-t border-neutral-100 px-4 py-2.5 text-[13px]${open ? " pb-1" : ""}`}>
+    <div id="slowed" className={`border-t border-neutral-100 px-4 py-2.5 text-[13px]${open ? " pb-2" : ""}`}>
       {/* A link at the end of the sentence opens the day-by-day bars it summarises. */}
       <p className="text-ink">
         On the current plan, Claude would automatically{" "}
@@ -488,7 +488,7 @@ function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; 
         </button>
       </p>
       {open && (
-        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
           {/* Shown to the nearest $100, with Ran taking the rest so the parts add up to the month's spend. */}
           <span className="font-medium text-ink">This month {usd(r100(total))}</span>
           <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_PAST }} />Ran {usd(r100(total) - sum(steps.map((st) => r100(t(st.key)))))}</span>
