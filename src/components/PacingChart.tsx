@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { Area, Bar, BarChart, Cell, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, usePlotArea, useXAxisScale, useYAxisScale, XAxis, YAxis, ZIndexLayer } from "recharts";
-import { DAYS, dayInfo, driverEffects, forecast, GROUP_IDS, GROUPS, monthStrip, pacing, TODAY, usd100, type GroupId } from "@/engine";
+import { DAYS, dayInfo, driverEffects, forecast, GROUP_IDS, GROUPS, monthStrip, pacing, TODAY, usd100, type DemoState, type GroupId, type GroupSelection } from "@/engine";
 import { useStore, type Snapshot } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { cx, PHONE, Term, usd, usdK, useMedia } from "./ui";
@@ -33,12 +32,11 @@ function evenTicks(top: number) {
 }
 
 /** height: the plot's height in px (260 by default; the pinned dashboard passes less once the chat starts).
- *  summary: the "slowed" line under the chart (the pinned dashboard drops it when short of room).
- *  barsLink: the line carries its own Show/Hide daily bars link (off when the bars open from the tab row). */
-export function PacingChart({ onDay, snap, height = 260, summary = true, barsLink = true }: { onDay?: (question: string, context: string) => void; snap?: Snapshot; height?: number; summary?: boolean; barsLink?: boolean }) {
+ *  summary: the "slowed" line under the chart (the pinned dashboard drops it when short of room). */
+export function PacingChart({ onDay, snap, height = 260, summary = true }: { onDay?: (question: string, context: string) => void; snap?: Snapshot; height?: number; summary?: boolean }) {
   const store = useStore();
   const phone = useMedia(PHONE);
-  const { advanced, dailyOpen, setDailyOpen } = store;
+  const { advanced } = store;
   const demo = snap?.demo ?? store.demo;
   const group = snap?.group ?? store.group;
   const ghost = snap ? null : store.ghost;
@@ -104,24 +102,10 @@ export function PacingChart({ onDay, snap, height = 260, summary = true, barsLin
   const blockDays = advanced ? ms.firstBlocks : {};
   const fixedState = (id: string) => (demo.appliedFixes.includes(id) ? "fixed" : (demo.handedOff ?? []).includes(id) ? "with owner" : null);
   const cum = (i: number) => { const p = f.series[i]; return p.actual ?? p.p50 ?? 0; };
-  // Each bar is all of the day's spend (people and agents), so the month adds up to the forecast. Pacing is a plan
-  // from today: past days show what ran, later days the share pacing would slow.
-  const stripDays: StripDay[] = ms.demand.map((_, i) => {
-    const later = i >= TODAY;
-    const step = later
-      ? { rerouted: Math.round(ms.rerouted[i]), paused: Math.round(ms.paused[i]), hard: Math.round(ms.hardThrottled[i]), stopped: Math.round(ms.stopped[i]) }
-      : { rerouted: 0, paused: 0, hard: 0, stopped: 0 };
-    const held = step.rerouted + step.paused + step.hard + step.stopped;
-    const total = cum(i) - (i ? cum(i - 1) : 0);
-    return { day: i + 1, ran: Math.round(Math.max(0, total - held)), ...step };
-  });
   const thrArr = ms.throttled;
   const blkArr = ms.blocked;
   const anyHeld = ms.people > 0;
-  // In All teams, the slowing line is about the one team being slowed (its share of runs), and names it.
-  const slowedTeams = group === "all" ? GROUP_IDS.filter((g) => pacing(demo, g).members.length > 0) : [];
-  const paceGroup = slowedTeams.length === 1 ? slowedTeams[0] : group;
-  const paceTeam = slowedTeams.length === 1 ? GROUPS[slowedTeams[0]].name : null;
+  const { days: stripDays, paceGroup, paceTeam } = dailyData(demo, group);
   // Spend with limits on, from day 1: the no-limits line minus what was held back up to each day.
   let heldSoFar = 0;
   // The payoff of a change: the forecast came down from where it was heading. The space between the old line and the
@@ -267,8 +251,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true, barsLin
         </ResponsiveContainer>
       </div>
       <div className="h-3" />
-      {anyHeld && summary && <DailySummary data={stripDays} pace={pacing(demo, paceGroup)} team={paceTeam} open={!!dailyOpen} onToggle={barsLink ? () => setDailyOpen(!dailyOpen) : undefined} />}
-      {anyHeld && summary && dailyOpen && <DailyStrip data={stripDays} />}
+      {anyHeld && summary && <DailySummary data={stripDays} pace={pacing(demo, paceGroup)} team={paceTeam} />}
     </div>
   );
 }
@@ -464,9 +447,10 @@ function StripTip({ active, payload, label }: { active?: boolean; payload?: { pa
 /**
  * The daily bars in one line: from today, the share of runs pacing slows (the same figure the brief and Claude give),
  * and the step most of it takes. Once nobody is over their own limit, all of it is on people's busiest days, and the
- * line says so (otherwise "On budget" next to "7% slowed" reads as a contradiction). Opens the bars on click.
+ * line says so (otherwise "On budget" next to "7% slowed" reads as a contradiction). In the Daily tab it carries the
+ * bars' legend too.
  */
-function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; team: string | null; open: boolean; onToggle?: () => void }) {
+function DailySummary({ data, pace, team, legend = false }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; team: string | null; legend?: boolean }) {
   const share = pace.teamShare;
   const when = pace.capsBlocked === 0 ? " on people's busiest days" : "";
   const t = (k: StepKey, from = 1) => data.filter((d) => d.day >= from).reduce((a, d) => a + d[k], 0);
@@ -477,28 +461,54 @@ function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; 
   const pct = Math.round(share * 100);
   const share100 = pct ? `about ${pct}%` : "under 1%";
   return (
-    <div id="slowed" className={`border-t border-neutral-100 px-4 py-2.5 text-[13px]${open ? " pb-2" : ""}`}>
-      {/* A link at the end of the sentence opens the day-by-day bars it summarises. */}
+    <div id="slowed" className={cx("px-4 text-[13px]", legend ? "pb-2 pt-3" : "border-t border-neutral-100 py-2.5")}>
       <p className="text-ink">
         On the current plan, Claude would automatically{" "}
         <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slow</Term>{" "}
-        {share100} of {team ? `${team}'s ` : ""}runs{when} (a cheaper model, a short wait or held a few hours).{" "}
-        {onToggle && (
-          <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open}
-            className="inline-flex items-center gap-0.5 whitespace-nowrap rounded font-medium text-accent-ink hover:underline">
-            {open ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
-          </button>
-        )}
+        {share100} of {team ? `${team}'s ` : ""}runs{when} (a cheaper model, a short wait or held a few hours).
       </p>
-      {open && (
+      {legend && (
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
-          {/* Shown to the nearest $100, with Ran taking the rest so the parts add up to the month's spend. */}
-          <span className="font-medium text-ink">This month {usd(r100(total))}</span>
+          {/* Shown to the nearest $100, with Ran taking the rest so the parts add up to the forecast above. */}
           <span><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: C_RAN_PAST }} />Ran {usd(r100(total) - sum(steps.map((st) => r100(t(st.key)))))}</span>
           {steps.length > 0 && <span>Slowed from today:</span>}
           {steps.map((st) => <span key={st.key}><span className="mr-1 inline-block h-2.5 w-2.5 align-middle" style={{ background: st.color }} />{st.label} {usd(r100(t(st.key)))}</span>)}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The daily bars' data. Each bar is all of the day's spend (people and agents), so the month adds up to the forecast.
+ *  Pacing is a plan from today: past days show what ran, later days the share pacing would slow. In All teams, the
+ *  slowing line is about the one team being slowed (its share of runs), and names it. */
+function dailyData(demo: DemoState, group: GroupSelection) {
+  const f = forecast(demo, group);
+  const ms = monthStrip(demo, group);
+  const cum = (i: number) => { const p = f.series[i]; return p.actual ?? p.p50 ?? 0; };
+  const days: StripDay[] = ms.demand.map((_, i) => {
+    const later = i >= TODAY;
+    const step = later
+      ? { rerouted: Math.round(ms.rerouted[i]), paused: Math.round(ms.paused[i]), hard: Math.round(ms.hardThrottled[i]), stopped: Math.round(ms.stopped[i]) }
+      : { rerouted: 0, paused: 0, hard: 0, stopped: 0 };
+    const held = step.rerouted + step.paused + step.hard + step.stopped;
+    const total = cum(i) - (i ? cum(i - 1) : 0);
+    return { day: i + 1, ran: Math.round(Math.max(0, total - held)), ...step };
+  });
+  const slowedTeams = group === "all" ? GROUP_IDS.filter((g) => pacing(demo, g).members.length > 0) : [];
+  const paceGroup = slowedTeams.length === 1 ? slowedTeams[0] : group;
+  const paceTeam = slowedTeams.length === 1 ? GROUPS[slowedTeams[0]].name : null;
+  return { days, paceGroup, paceTeam };
+}
+
+/** The Daily tab: the slowing line with its legend, then one bar a day. */
+export function DailyView() {
+  const { demo, group } = useStore();
+  const { days, paceGroup, paceTeam } = dailyData(demo, group);
+  return (
+    <div>
+      <DailySummary data={days} pace={pacing(demo, paceGroup)} team={paceTeam} legend />
+      <DailyStrip data={days} />
     </div>
   );
 }

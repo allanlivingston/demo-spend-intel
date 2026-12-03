@@ -12,14 +12,13 @@ beforeAll(() => setAdvancedView(false));
 afterAll(() => setAdvancedView(true));
 
 test("on arrival the chart takes what the first card leaves, and never grows once the chat starts", () => {
-  expect(chartHeight(870, false, false, false)).toBe(127);
-  expect(chartHeight(1003, false, false, false)).toBe(260);
-  expect(chartHeight(760, false, false, false)).toBe(120);
+  expect(chartHeight(870, false, false)).toBe(127);
+  expect(chartHeight(1003, false, false)).toBe(260);
+  expect(chartHeight(760, false, false)).toBe(120);
   // Once the chat starts: the smaller of the two, so 870 keeps 127 rather than growing to 148.
-  expect(chartHeight(870, true, false, false)).toBe(127);
-  expect(chartHeight(1003, true, false, false)).toBe(171);
-  expect(chartHeight(1003, false, true, false)).toBe(120);
-  expect(chartHeight(844, false, false, true)).toBe(170);
+  expect(chartHeight(870, true, false)).toBe(127);
+  expect(chartHeight(1003, true, false)).toBe(171);
+  expect(chartHeight(844, false, true)).toBe(170);
 });
 
 test("a step that reads a card adds the card's words, up to 12 seconds; a caption alone stays 3.5 to 9", () => {

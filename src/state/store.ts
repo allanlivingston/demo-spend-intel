@@ -112,8 +112,6 @@ interface Store {
   usage: { calls: number; costUsd: number };
   lastBackend: { backend: Backend; model: string; replayReason?: string } | null;
   drawerOpen: boolean;
-  /** Daily bars under the chart: closed behind a one-line summary until the admin opens them. */
-  dailyOpen: boolean;
   /** The reader's last Show/Hide chart choice; null until they make one (the chart shows). */
   chartHidden: boolean | null;
   setChartHidden: (hidden: boolean) => void;
@@ -124,7 +122,6 @@ interface Store {
   /** How many Activity entries the admin has seen; the sidebar badge counts the rest. */
   auditSeen: number;
   markAuditSeen: () => void;
-  setDailyOpen: (open: boolean) => void;
   /** The drawer received something while closed. */
   unseen: boolean;
   /** Artifact id open in the full-page review, or null. */
@@ -232,7 +229,6 @@ const fresh = (scenario: ScenarioId = "C") => ({
   pinned: [] as PinnedContext[],
   messages: [] as ChatMessage[],
   ghost: null as DayPoint[] | null,
-  dailyOpen: false,
   chartHidden: null as boolean | null,
   begun: false,
   pastChats: [] as PastChat[],
@@ -337,7 +333,6 @@ export const useStore = create<Store>()(
         justDeclined: null,
         setJustDeclined: (justDeclined) => set({ justDeclined }),
 
-        setDailyOpen: (dailyOpen) => set({ dailyOpen }),
         setChartHidden: (chartHidden) => set({ chartHidden }),
         setDrawer: (drawerOpen) => set({ drawerOpen, unseen: drawerOpen ? false : get().unseen }),
         setReview: (review) => set({ review }),

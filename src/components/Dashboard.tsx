@@ -8,7 +8,7 @@ import { breakdown, forecast, GROUPS, kpis, monthStrip, ownerOf } from "@/engine
 import { begunOf, useStore } from "@/state/store";
 import { Activity, Agents, Users, Workstreams } from "./Details";
 import { HealthPanel } from "./HealthPanel";
-import { PacingChart } from "./PacingChart";
+import { DailyView, PacingChart } from "./PacingChart";
 import { cx, PHONE, usd, useMedia } from "./ui";
 import { markUsed } from "./NewDot";
 import { SmoothHeight, useJustNow, useRoll } from "./motion";
@@ -51,11 +51,11 @@ const NO_CHART_BELOW = 700;
 const FIRST_VIEW_OTHER = 743;
 
 /** The chart's height: on arrival what the first card leaves (120 to 260px); once the chat starts the smaller of that
- *  and about a sixth of the window (120 to 220px), so it never grows; 120 with the daily bars open; 170 on a phone. */
-export function chartHeight(winH: number, started: boolean, barsOpen: boolean, phone: boolean): number {
+ *  and about a sixth of the window (120 to 220px), so it never grows; 170 on a phone. */
+export function chartHeight(winH: number, started: boolean, phone: boolean): number {
   const first = Math.max(120, Math.min(260, winH - FIRST_VIEW_OTHER));
   const later = Math.min(first, Math.max(120, Math.min(220, Math.round(winH * 0.17))));
-  return Math.min(phone ? 170 : started ? later : first, barsOpen ? 120 : Infinity);
+  return phone ? 170 : started ? later : first;
 }
 /** From this height up, the line about slowed spend fits under the chart too. */
 const SUMMARY_FROM = 1150;
@@ -78,22 +78,15 @@ export function Dashboard() {
   // On a phone the chart starts folded, so the recommendations are on screen; tapping Chart opens it.
   const phone = useMedia(PHONE);
   const chartHidden = chartPref ?? (phone || winH < NO_CHART_BELOW);
-  // Once the chat starts on a shorter window the slowed line folds away, and the daily bars open and close from the tab
-  // row instead (bringing the line back with them while open).
-  const dailyOpen = useStore((st) => !!st.dailyOpen);
-  const setDailyOpen = useStore((st) => st.setDailyOpen);
-  const roomy = !started || winH >= SUMMARY_FROM;
-  const summary = roomy || dailyOpen;
-  // With the daily bars open the chart drops to its shortest (120, as once the chat starts), so the chart and the bars
-  // together take about the room the chart alone did and the cards below keep theirs.
-  const barsOpen = dailyOpen;
-  const chartH = chartHeight(winH, started, barsOpen, phone);
+  const summary = !started || winH >= SUMMARY_FROM;
+  const chartH = chartHeight(winH, started, phone);
+  // The daily bars are their own tab, there while anyone's runs are slowed.
+  const slowed = monthStrip(demo, group).people > 0;
   const advanced = useStore((st) => st.advanced);
-  const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => advanced || t === "chart" || t === "users" || t === "agents");
+  const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => t === "daily" ? slowed : advanced || t === "chart" || t === "users" || t === "agents");
   const tab = tabs.includes(tab0) ? tab0 : "chart";
   // A tab other than the chart is opened on purpose, so it shows; the chart follows the show/hide choice.
   const open = tab !== "chart" || !chartHidden;
-  const barsLink = tab === "chart" && open && !roomy && monthStrip(demo, group).people > 0;
   // A capped panel that scrolls (a long Users list) fades at its bottom edge while more rows are below, so a row cut
   // by the edge reads as "more below" and stays apart from the conversation under it.
   const panelRef = useRef<HTMLDivElement>(null);
@@ -128,6 +121,7 @@ export function Dashboard() {
     if (t === "chart" && tab === "chart") { setChartHidden(!chartHidden); return; }
     setTab(t);
     if (t === "chart" && chartHidden) setChartHidden(false);
+    if (t === "daily") markUsed("daily-bars");
     if (t === "users") markUsed("tab-users");
     if (t === "agents") markUsed("tab-agents");
   };
@@ -150,16 +144,9 @@ export function Dashboard() {
               {t === "chart" ? "Chart" : TAB_LABEL[t]}{t === "activity" && auditCount > 0 ? ` (${auditCount})` : ""}
             </button>
           ))}
-          {/* With the slowed line folded away, the daily bars open and close from here. */}
-          {barsLink && (
-            <button type="button" onClick={() => { setDailyOpen(!dailyOpen); markUsed("daily-bars"); }} aria-expanded={dailyOpen}
-              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
-              {dailyOpen ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={dailyOpen ? "rotate-180" : undefined} />
-            </button>
-          )}
           {open && (
             <button type="button" onClick={() => (tab === "chart" ? setChartHidden(true) : setTab("chart"))} aria-label="Close"
-              className={cx(!barsLink && "ml-auto", "inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink")}>
+              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
               Hide<ChevronDown size={14} className="rotate-180" />
             </button>
           )}
@@ -177,7 +164,8 @@ export function Dashboard() {
         <div key={epoch} ref={panelRef} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:border-b sm:px-4 2xl:max-w-[1008px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
-          {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} barsLink={!barsLink} />}
+          {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}
+          {tab === "daily" && <DailyView />}
           {tab === "workstreams" && <Workstreams onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "users" && <Users onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "agents" && <Agents onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}

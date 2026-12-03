@@ -149,8 +149,6 @@ export async function startAgentRun(run: StartRun) {
   const { body, ctx } = requestOf(run);
   // Work about one spot on the page stays under it as a thread; everything else goes to the chat drawer.
   if (echo || say) s.addMessage({ role: "user", text: say ?? revision ?? basePrompt, anchor });
-  // A question about how spend is slowed opens the daily bars, which show it day by day.
-  if (/\bhow (is|was) (spend|it) slowed\b|\bslowed (each|per) day\b|\bdaily bars\b/i.test(basePrompt)) s.setDailyOpen(true);
   const runId = s.addMessage({
     role: "assistant", anchor,
     run: { agent, steps: [], status: "running", prompt: basePrompt, driverId, request: revision, anchor, context: ctx, revision },

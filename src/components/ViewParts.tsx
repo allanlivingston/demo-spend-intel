@@ -94,5 +94,5 @@ export function LearnMore({ learn, children }: { learn: Learn; children: React.R
   );
 }
 
-export type ForecastTab = "chart" | "workstreams" | "users" | "agents" | "health" | "activity";
-export const TAB_LABEL: Record<ForecastTab, string> = { chart: "This month", workstreams: "Workstreams", users: "Users", agents: "Agents", health: "Health", activity: "Activity" };
+export type ForecastTab = "chart" | "daily" | "workstreams" | "users" | "agents" | "health" | "activity";
+export const TAB_LABEL: Record<ForecastTab, string> = { chart: "This month", daily: "Daily", workstreams: "Workstreams", users: "Users", agents: "Agents", health: "Health", activity: "Activity" };
