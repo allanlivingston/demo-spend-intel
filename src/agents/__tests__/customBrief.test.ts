@@ -106,3 +106,14 @@ test("before the waste is fixed, the brief tool says how much is still to fix", 
   const after = callTool({ demo: fixed, group: "pe", artifacts: [] }, "draft_cfo_brief", { amount: 7_000 }).output.data as Record<string, unknown>;
   expect(after.waste_still_to_fix).toBeUndefined();
 });
+
+test("when the new work is already funded and only declined waste is left, the brief never says '$0 of new work'", async () => {
+  const { offlinePlan } = await import("../offline");
+  const d = { ...s, budgetRevisions: { pe: 46_100 }, appliedFixes: ["a-subagents"], handedOff: ["a-cache"], declined: ["a-connector"] };
+  const b = draftCfoBrief(d, "pe");
+  expect(b.requested).toBe(4_100);
+  expect(b.covers).toBe("It covers $4,100 of waste you declined to fix.");
+  expect(b.recommendation).toBe("Approve $4,100: all of it is waste you declined to fix.");
+  const text = offlinePlan({ agent: "chat", prompt: "Draft the budget owner brief.", demo: d, group: "pe", pinned: [] }).text;
+  expect(text).not.toContain("$0");
+});

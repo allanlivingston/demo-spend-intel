@@ -149,7 +149,9 @@ function draftAnswer(s: DemoState, p: string, kind: string): string {
   if (b.requested <= 0) return `No increase needed: ${GROUPS[g].name}'s budget covers its forecast.`;
   const growth = driverEffects(s, g).find((e) => e.driver.kind === "growth" && e.driver.cohort === "new");
   const what = growth ? `the ${growth.driver.plain?.match(/^\d+ new engineers/)?.[0] ?? "new engineers"}' work` : "the new work";
-  if (declinedW > 0) return `Here's the brief: ${usd(b.requested)}, ${usd(b.fund - declinedW)} for ${what} and ${usd(declinedW)} of waste you declined to fix.`;
+  if (declinedW > 0) return b.fund > declinedW
+    ? `Here's the brief: ${usd(b.requested)}, ${usd(b.fund - declinedW)} for ${what} and ${usd(declinedW)} of waste you declined to fix.`
+    : `Here's the brief: ${usd(b.requested)}, all of it waste you declined to fix.`;
   return `Here's the brief: ${usd(b.requested)} to fund ${what}.`;
 }
 

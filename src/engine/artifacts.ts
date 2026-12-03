@@ -211,6 +211,8 @@ export function draftCfoBrief(s: DemoState, g: GroupId, amount?: number): CfoBri
         : full > 0 ? `Approve ${usd(requested)}: the ${usd(full)} needed once every fix is in, and ${usd(requested - full)} more.` : "No increase needed: the budget covers where spend lands."
       : requested === 0
       ? "No increase needed: the budget covers where spend lands."
+      : declinedWaste >= fund
+        ? `Approve ${usd(requested)}: all of it is waste you declined to fix.`
       : declinedWaste > 0
         ? `Approve ${usd(requested)}: new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, and ${usd(declinedWaste)} of waste you declined to fix.`
         : `Approve ${usd(requested)}. The extra spend is new work with ${levelOfTier(Math.min(tier, 4)).toLowerCase()} confidence that it is producing results, not waste.`;
@@ -225,7 +227,7 @@ export function draftCfoBrief(s: DemoState, g: GroupId, amount?: number): CfoBri
     custom && requested < full && `With this, the team stays ${usd(full - requested)} over budget once every fix is in.`,
     custom && requested > full && (full > 0 ? `It asks for ${usd(requested - full)} more than the ${usd(full)} needed once every fix is in.` : "Nothing more is needed once every fix is in.")].filter(Boolean).join(" ");
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;
-  const coverParts = [`${usd(fund - declinedWaste)} of new work`, declinedWaste > 0 && `${usd(declinedWaste)} of waste you declined to fix`, waiting > 0 && `${usd(waiting)} until the dev tools team ships their fix`, fix > 0 && `${usd(fix)} of waste not yet fixed`].filter((x): x is string => !!x);
+  const coverParts = [fund > declinedWaste && `${usd(fund - declinedWaste)} of new work`, declinedWaste > 0 && `${usd(declinedWaste)} of waste you declined to fix`, waiting > 0 && `${usd(waiting)} until the dev tools team ships their fix`, fix > 0 && `${usd(fix)} of waste not yet fixed`].filter((x): x is string => !!x);
   const covers = custom
     ? requested < full ? `It covers ${usd(requested)} of the ${usd(full)} needed once every fix is in.` : full > 0 ? `It covers the ${usd(full)} needed once every fix is in, and ${usd(requested - full)} more.` : "Nothing more is needed once every fix is in."
     : requested > 0 ? `It covers ${coverParts.length < 3 ? coverParts.join(" and ") : `${coverParts.slice(0, -1).join(", ")} and ${coverParts.at(-1)}`}.` : "";
