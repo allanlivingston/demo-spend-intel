@@ -317,7 +317,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const who = over.length === 0 ? `Nobody on ${team} goes over their monthly limit this month.`
       : `${over.length} people on ${team} go over their monthly limit this month${newOver === over.length ? `, all of them new engineers` : newOver ? `, ${newOver} of them new engineers` : ""}.`;
     const slowed = pc.members.length === 0 ? (over.length ? " Nobody is slowed." : " Nobody is slowed either.")
-      : ` Claude slows runs for ${pc.members.length} people${overSlowed ? `, ${overSlowed} of them over their limit` : ""}${newOver && !newSlowed ? `; the new engineers aren't slowed, because their work is producing results` : ""}.`;
+      : ` Claude slows runs for ${pc.members.length} people${overSlowed ? `, including ${overSlowed} who go over their limit` : ""}${newOver && !newSlowed ? `; the new engineers aren't slowed, because their work is producing results` : ""}.`;
     return plan(`${who}${slowed} The Users tab lists each person; chat doesn't name or rank people.`, calls);
   }
 

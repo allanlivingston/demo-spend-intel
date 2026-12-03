@@ -96,6 +96,9 @@ export const SHORT_REASON: Record<string, string> = { needed: "Team needs it", p
 export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string }) {
   const messages = useStore((st) => st.messages);
   const track = useRef<HTMLDivElement>(null);
+  // A new copy can glide in under the pointer (after "Budget owner approved" the first card's Fix it lands where that
+  // click was), so its buttons ignore clicks for their first second on screen: a quick second click can't fire one.
+  const born = useRef(Date.now());
   const rank = (r: BreakdownRow) => (r.state === "open" ? 0 : 1);
   const sorted = breakdown(s.demo, s.group).rows.slice()
     .sort((a, b) => rank(a) - rank(b) || (a.side === b.side ? b.recoverable - a.recoverable : a.side === "fix" ? -1 : 1));
@@ -154,7 +157,8 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
     : edge.right ? "[mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]"
     : edge.left ? "[mask-image:linear-gradient(to_right,transparent,black_32px)]" : "";
   return (
-    <div id={id} data-walk="recs" className="border-t border-neutral-100">
+    <div id={id} data-walk="recs" className="border-t border-neutral-100"
+      onClickCapture={(e) => { if (Date.now() - born.current < 1000) { e.stopPropagation(); e.preventDefault(); } }}>
       <div className="flex items-center gap-2 px-4 pt-3">
         <h3 className="text-[15px] font-semibold">Recommendations</h3>
         {/* How many are still open, as a small count beside the title; none open shows nothing. */}

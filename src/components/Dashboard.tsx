@@ -4,14 +4,14 @@
 // the recommendations and drafts live in the conversation, where the admin acts on them.
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { breakdown, forecast, GROUPS, kpis, monthStrip, ownerOf } from "@/engine";
+import { breakdown, forecast, GROUPS, kpis, ownerOf } from "@/engine";
 import { begunOf, useStore } from "@/state/store";
 import { Activity, Agents, Users, Workstreams } from "./Details";
 import { HealthPanel } from "./HealthPanel";
 import { DailyView, PacingChart } from "./PacingChart";
 import { cx, PHONE, usd, useMedia } from "./ui";
 import { markUsed } from "./NewDot";
-import { SmoothHeight, useJustNow, useRoll } from "./motion";
+import { SmoothHeight } from "./motion";
 import { ask, busyOf } from "./chatShared";
 import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ViewParts";
 
@@ -26,12 +26,6 @@ function Figure({ label, short, value, tone, learn }: { label: string; short?: s
   );
 }
 
-/** The forecast, rolling from where it was heading when a change the user made moves it. Keyed by team where it is
- *  used, so switching team shows the new team's figure at once instead of rolling from the last team's. */
-function ForecastFigure({ p50, pool, from }: { p50: number; pool: number; from: number | null }) {
-  const lands = useRoll(p50, from, 600, 250);
-  return <Figure label="Forecast" value={usd(lands === p50 ? p50 : Math.round(lands / 100) * 100)} tone={lands > pool ? "text-bad" : undefined} />;
-}
 
 /** The window's height, for sizing the dashboard once the conversation starts. */
 function useWindowHeight(): number {
@@ -80,10 +74,8 @@ export function Dashboard() {
   const chartHidden = chartPref ?? (phone || winH < NO_CHART_BELOW);
   const summary = !started || winH >= SUMMARY_FROM;
   const chartH = chartHeight(winH, started, phone);
-  // The daily bars are their own tab, there while anyone's runs are slowed.
-  const slowed = monthStrip(demo, group).people > 0;
   const advanced = useStore((st) => st.advanced);
-  const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => t === "daily" ? slowed : advanced || t === "chart" || t === "users" || t === "agents");
+  const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => t === "daily" || advanced || t === "chart" || t === "users" || t === "agents");
   const tab = tabs.includes(tab0) ? tab0 : "chart";
   // A tab other than the chart is opened on purpose, so it shows; the chart follows the show/hide choice.
   const open = tab !== "chart" || !chartHidden;
@@ -105,9 +97,6 @@ export function Dashboard() {
   const auditCount = useStore((st) => st.audit.length);
   const busy = busyOf(useStore((st) => st.messages));
   const f = forecast(demo, group);
-  // A change the user just made: the forecast rolls from where it was heading, in step with the chart's line.
-  const ghost = useStore((st) => st.ghost);
-  const justNow = useJustNow();
   const k = kpis(demo, group);
   const rows = breakdown(demo, group).rows;
   const fixLines = (state: string) => rows.filter((r) => r.side === "fix" && r.state === state).sort((a, b) => b.recoverable - a.recoverable).map((r) => ({ label: r.driver.plain ?? r.driver.label, value: usd(r.recoverable) }));
@@ -131,7 +120,8 @@ export function Dashboard() {
       <div className="mx-auto w-full max-w-[816px] px-4 sm:px-6 2xl:max-w-[1008px]">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3 sm:pt-4">
           <div className="flex min-w-0 gap-x-4 sm:gap-x-10">
-            <ForecastFigure key={group} p50={f.p50} pool={f.pool} from={justNow && ghost ? ghost.at(-1)?.p50 ?? null : null} />
+            {/* Changes at once, with the figures beside it: a count-up showed a forecast that didn't match them. */}
+            <Figure label="Forecast" value={usd(f.p50)} tone={f.p50 > f.pool ? "text-bad" : undefined} />
             <Figure label="Budget" value={usd(f.pool)} />
             <Figure label={third.label} short={third.short} value={third.value} tone={third.tone} learn={third.learn} />
           </div>

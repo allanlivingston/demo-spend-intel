@@ -310,7 +310,8 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length]);
   // After a clicked question, follow its answer as it streams in: scroll only when new text would be cut off at the
-  // bottom, and never so far that the question leaves the top. A typed question is already at the top.
+  // bottom, and never so far that the answer's first line leaves the top (the one-line question above it may, so a
+  // draft's button can clear the message box on a laptop screen). A typed question is already at the top.
   // Once the reader scrolls themselves, stop following, as glide does: re-checking after they scrolled up to the cards
   // pulled the page back down to the question.
   useEffect(() => {
@@ -336,7 +337,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       const box = sc.getBoundingClientRect();
       const cut = last.getBoundingClientRect().bottom + 16 - box.bottom + 120; // 120: clear of the message box
       if (cut <= 0) return;
-      const ceiling = sc.scrollTop + q.getBoundingClientRect().top - box.top - 24;
+      const ceiling = sc.scrollTop + (last !== q ? last : q).getBoundingClientRect().top - box.top - 24;
       // Following only ever moves down. Once the reader is past the question's first line (they scrolled on to a
       // draft's button), leave the page where it is: aiming back at the question pulled it up again (a bounce).
       if (sc.scrollTop >= ceiling - 1) return;

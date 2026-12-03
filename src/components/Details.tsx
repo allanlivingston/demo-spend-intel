@@ -90,13 +90,13 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
       const o = overLimitOf(demo, u);
       if (o === "funded") return { text: "Funded", tone: "text-ok-ink", rank: 2, kind: "ok", title: `Over their monthly limit, and the added budget covers their work, so nothing is slowed.${cut}` };
       if (o === "on-budget") return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: `Over their monthly limit, but the team is within its budget, so nothing is slowed.${cut}` };
-      if (o === "protected") return { text: "Over limit · protected", tone: "text-ok-ink", rank: 0, kind: "over", title: `Over their monthly limit, but their work is producing results, so other spend is slowed first.${cut}` };
+      if (o === "protected") return { text: `${u.spent >= u.limit ? "Over limit" : "Goes over"} · protected`, tone: "text-ok-ink", rank: 0, kind: "over", title: `Over their monthly limit, but their work is producing results, so other spend is slowed first.${cut}` };
       if (u.isNew && Object.keys(demo.budgetRevisions ?? {}).length > 0) return { text: "Funded", tone: "text-ok-ink", rank: 2, kind: "ok", title: "The added budget covers their work." };
       return { text: "Not slowed", tone: "text-muted", rank: 2, kind: "ok", title: undefined };
     }
     if (p.step === "blocked") return { text: `Blocked day ${p.blockDay}`, tone: "text-bad", rank: 0, kind: "over", title: `Hard caps would block them on day ${p.capsBlockDay}.` };
     const title = `From day ${TODAY + 1}: ${Math.round(p.trim * 100)}% of runs slowed, ${Math.round(p.hardShare * 100)}% of them held a few hours.${p.capsBlockDay ? ` A plain monthly limit would cut them off on day ${p.capsBlockDay}.` : ""}`;
-    return { text: p.capsBlockDay ? `Over limit · ${Math.round(p.trim * 100)}% slowed` : `${Math.round(p.trim * 100)}% slowed`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, kind: p.capsBlockDay ? "over" : "slowed", title };
+    return { text: p.capsBlockDay ? `${u.spent >= u.limit ? "Over limit" : "Goes over"} · ${Math.round(p.trim * 100)}% slowed` : `${Math.round(p.trim * 100)}% slowed`, tone: p.capsBlockDay ? "text-bad" : "text-warn-ink", rank: p.capsBlockDay ? 0 : 1, kind: p.capsBlockDay ? "over" : "slowed", title };
   };
   const users = users0.map((u) => ({ ...u, st: statusOf(u), note: userNote(u, pace.get(u.id) ?? null) })).sort((a, b) => a.st.rank - b.st.rank || (a.blockDay ?? 99) - (b.blockDay ?? 99) || b.landing - a.landing);
   // In the default view with one team selected, every row would show the same team, so the column is dropped.
@@ -104,7 +104,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   // On a phone the name, forecast and status fit; spend so far and the team column wait for a wider screen.
   const cols = cx("grid-cols-[1fr_56px_128px_76px]", showTeam ? "sm:grid-cols-[1.2fr_1.3fr_80px_80px_150px_80px]" : "sm:grid-cols-[2fr_80px_80px_150px_80px]");
   const blocked = users.filter((u) => u.st.kind === "over").length;
-  // Everyone slowed, including those over their limit, as chat counts them ("70 slowed, 9 of them over their limit"):
+  // Everyone slowed, including those over their limit, as chat counts them ("70 slowed, including 9 who go over their limit"):
   // "61 more slowed" read as 79.
   const slowedNow = (u: (typeof users)[number]) => { const p = pace.get(u.id); return !!p && p.step !== "blocked"; };
   const slowed = users.filter(slowedNow).length;
@@ -117,7 +117,7 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
   return (
     <div className="pb-2">
       <div className="flex flex-wrap items-center px-4 pb-1 pt-3 text-[13px] text-muted">
-        {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} slowed{overSlowed ? `, ${overSlowed} of them over their limit` : ""}</span> : null}
+        {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} go over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} slowed{overSlowed ? `, including ${overSlowed} who go over their limit` : ""}</span> : null}
         {blocked > 0 && <span className="ml-auto max-sm:hidden">Over limit first</span>}
         {/* The limit each status is measured against, so "over their monthly limit" can be checked against the rows. */}
         <span className="basis-full">{limitsLine(group === "all" ? GROUP_IDS : [group], users.some((u) => u.isNew))}</span>

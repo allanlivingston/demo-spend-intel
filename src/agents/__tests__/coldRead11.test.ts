@@ -17,7 +17,7 @@ test("\"Who is over their limit?\" gives the Users tab's counts, not the private
   for (const p of ["Who is over their limit?", "Which engineers are over their monthly limit?"]) {
     const a = q(p, start);
     expect(a.text).toContain("18 people on Platform Engineering go over their monthly limit this month, 9 of them new engineers.");
-    expect(a.text).toContain("Claude slows runs for 70 people, 9 of them over their limit");
+    expect(a.text).toContain("Claude slows runs for 70 people, including 9 who go over their limit");
     expect(a.text).not.toMatch(/private note|8%/);
     expect(a.calls.map((c) => c.tool)).toEqual(["people_summary"]);
   }

@@ -285,7 +285,15 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         if (!alive()) return;
         unpoint();
         if (!ok) return setPhase("lost");
-        // Let the change play out (the forecast line glides, a draft grows open) before the next caption.
+        // The page has moved on, so the caption does too: the next step's words show while the change plays out, and its
+        // ring follows once its element is found. Not for a step that may not come (the rules question).
+        const nx = WALK[k + 1];
+        if (nx && !nx.optional) {
+          setI(k + 1);
+          setText(walkText(nx.id, useStore.getState().demo));
+          if (bar.current) bar.current.style.width = "0%";
+        }
+        // Let the change play out (the forecast line glides, a draft grows open) before the next ring.
         await sleep(step.id === "changes" ? 1600 : 900);
       }
     })();

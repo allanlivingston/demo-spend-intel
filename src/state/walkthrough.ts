@@ -72,7 +72,7 @@ export function walkText(id: WalkId, demo: DemoState): WalkText {
     case "cards": {
       const saves = open.map((r) => usd(r.recoverable));
       const list = saves.length > 1 ? `${saves.slice(0, -1).join(", ")} and ${saves.at(-1)}` : saves.join("");
-      return { title: "Fix or fund", body: `${count(open.length)} ${open.length === 1 ? "fix saves" : "fixes save"} ${list}. The Fund card asks for ${usd(budgetAsk(demo))} for the new engineers' work.` };
+      return { title: "What to fix", body: `${count(open.length)} ${open.length === 1 ? "fix saves" : "fixes save"} ${list}.` };
     }
     case "fix":
       return { title: "Fix all the waste", body: "Claude drafts a change for each fix. Nothing changes until you apply it." };
