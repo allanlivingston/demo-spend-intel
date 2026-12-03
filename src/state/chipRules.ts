@@ -1,6 +1,6 @@
 // Which suggestion chips show under the message box. Pure: state in, chips out, so every state is testable.
 // Order: the next step first, then questions that fit now, then "show again" chips for views that scrolled away.
-import { breakdown, forecast, GROUP_IDS, GROUPS, isAdvanced, ownerOf, pacing, type BreakdownRow, type DemoState, type GroupId, type GroupSelection } from "@/engine";
+import { breakdown, budgetAsk, forecast, GROUP_IDS, usd, GROUPS, isAdvanced, ownerOf, pacing, type BreakdownRow, type DemoState, type GroupId, type GroupSelection } from "@/engine";
 import type { StartRun } from "./agentClient";
 import { nextAction, wasteSources } from "./nextAction";
 import type { ChatMessage, ViewKind } from "./store";
@@ -83,10 +83,14 @@ function nextChip(i: ChipInput, next: ReturnType<typeof nextAction>): ChipSpec |
   return { text, primary: true, action: { type: "run", run: { ...next.cta.run, say: text } } };
 }
 
-/** The run behind Fix all the waste beside the Fixable waste figure: the first chip's run, while there is waste to fix. */
-export function fixAllRun(demo: DemoState, group: GroupSelection): StartRun | null {
+/** The button beside the third figure: the next step on the way to on budget, with the first chip's run. "Fix all the
+ *  waste" (then what is left of it), then "Ask for $6,100"; none once nothing is left to do. */
+export function stepButton(demo: DemoState, group: GroupSelection): { text: string; run: StartRun } | null {
   const next = nextAction(demo, group);
-  return next.verdict === "fix" && next.cta ? { ...next.cta.run, say: fixText(demo, group) } : null;
+  if (!next.cta || (next.verdict !== "fix" && next.verdict !== "fund")) return null;
+  const text = next.verdict === "fix" ? fixText(demo, group)
+    : next.cta.run.prompt === "Draft the budget owner brief." ? `Ask for ${usd(budgetAsk(demo))}` : next.cta.label;
+  return { text, run: { ...next.cta.run, say: text } };
 }
 
 export function chipsFor(i: ChipInput): ChipSpec[] {

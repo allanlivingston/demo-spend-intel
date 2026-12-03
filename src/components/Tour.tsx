@@ -17,11 +17,11 @@ const STEPS: Step[] = [
     body: "Spending limits per person stop your busiest engineers, while an AI agent stuck in a loop keeps spending. This app finds that waste, helps you fund the work that's paying off, and slows spending a little instead of locking anyone out.",
   },
   {
-    target: "fix-all",
+    target: "next-step",
     fallback: "start-here",
     title: "Start here",
-    body: "The headline says what needs doing. Press Fix all the waste and Claude drafts the changes. Nothing changes until you approve them.",
-    fallbackBody: "The headline says what needs doing. Press the button under it and Claude drafts the change. Nothing changes until you approve it.",
+    body: "The headline says what needs doing, and the button beside the figures does the next step, such as Fix all the waste. Claude drafts the change; nothing changes until you approve it.",
+    fallbackBody: "The headline says how the month is going. When something needs doing, a button beside the figures does it.",
   },
   {
     target: "forecast-chart",

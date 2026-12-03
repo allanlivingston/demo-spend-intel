@@ -1,14 +1,23 @@
-// Fix all the waste sits beside the Fixable waste figure: the first chip's run while waste is open, gone once none is left.
-import { expect, test } from "vitest";
-import { initialState } from "@/engine";
-import { chipsFor, fixAllRun } from "@/state/chipRules";
+// The button beside the third figure is the next step on the way to on budget: the first chip's run, fix then fund,
+// gone once nothing is left to do.
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { initialState, setAdvancedView } from "@/engine";
+import { chipsFor, stepButton } from "@/state/chipRules";
 
-test("the button runs what the first chip runs, names what is left, and leaves with the last of the waste", () => {
+// The default view: funding is the budget owner brief.
+beforeAll(() => setAdvancedView(false));
+afterAll(() => setAdvancedView(true));
+
+test("the button runs what the first chip runs, names what is left, then asks for the rest, then leaves", () => {
   const s = initialState("C");
-  const run = fixAllRun(s, "pe");
-  expect(run?.say).toBe("Fix all the waste");
+  const step = stepButton(s, "pe");
+  expect(step?.text).toBe("Fix all the waste");
   const chip = chipsFor({ demo: s, group: "pe", messages: [], auditCount: 0, forecastVisible: true })[0];
-  expect(chip.action).toEqual({ type: "run", run });
-  expect(fixAllRun({ ...s, appliedFixes: ["a-connector", "a-subagents"] }, "pe")?.say).toBe("Fix the cached setup");
-  expect(fixAllRun({ ...s, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] }, "pe")).toBeNull();
+  expect(chip.action).toEqual({ type: "run", run: step?.run });
+  expect(stepButton({ ...s, appliedFixes: ["a-connector"] }, "pe")?.text).toBe("Fix the rest of the waste");
+  expect(stepButton({ ...s, appliedFixes: ["a-connector", "a-subagents"] }, "pe")?.text).toBe("Fix the cached setup");
+  const fixed = { ...s, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
+  expect(stepButton(fixed, "pe")?.text).toBe("Ask for $6,100");
+  expect(stepButton(fixed, "pe")?.run.prompt).toBe("Draft the budget owner brief.");
+  expect(stepButton({ ...fixed, budgetRevisions: { ...fixed.budgetRevisions, pe: 46_100 } }, "pe")).toBeNull();
 });

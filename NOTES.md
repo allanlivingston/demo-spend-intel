@@ -41,7 +41,7 @@ Detail kept out of the README to keep it short: the write-up in brief, the full 
 
 ## Demo details
 
-**Figures (pinned):** Forecast, Budget and Fixable waste, with **Fix all the waste** beside the waste figure until no waste is left. The team menu at the right of the row picks the team (All teams, Platform Engineering, FP&A, Marketing), each with its dot.
+**Figures (pinned):** Forecast, Budget and Fixable waste, with the next step beside the third figure: **Fix all the waste** (then what is left of it), then **Ask for $6,100** beside Over budget, gone once nothing is left to do. The team menu at the right of the row picks the team (All teams, Platform Engineering, FP&A, Marketing), each with its dot.
 
 **Tabs (default view):** Chart (with the slowing summary), Daily (each day's spend with the slowed share on top), Users (everyone's spend and whether they are slowed; the new engineers show "Protected: fund it" until the budget owner approves, then "Funded"; hover a status to see the private note that person sees about their own spend), Agents (subagents, connectors and scheduled runs).
 

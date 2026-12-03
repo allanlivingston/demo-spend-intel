@@ -64,12 +64,12 @@ npm run build && npm start
 
 ## Demo walkthrough (about 5 minutes)
 
-The app is one Claude conversation that only moves forward, under live figures pinned at the top (forecast, budget, fixable waste) and the chart. It opens with a headline and **Recommendations** (Fix or Fund, the amount, High, Medium or Low confidence). **Fix all the waste** sits beside the Fixable waste figure and stays there until no waste is left.
+The app is one Claude conversation that only moves forward, under live figures pinned at the top (forecast, budget, fixable waste) and the chart. It opens with a headline and **Recommendations** (Fix or Fund, the amount, High, Medium or Low confidence). The button beside the third figure is always the next step: **Fix all the waste** (then what is left of it), then **Ask for $6,100**.
 
 Default scenario, **Waste and new work**, Platform Engineering: heading for $56,900 on a $40,000 budget. It has $10,800 of waste (a Jira connector retrying a failing call, Claude Code subagents on Opus doing Sonnet-level tasks, a shared setup that broke prompt caching) and 14 new engineers who joined mid-month and are shipping. Per-person limits would cut off 9 of them by day 18 while the connector keeps spending.
 
 1. **Fix all the waste** (the button beside the Fixable waste figure). Claude drafts **Proposed changes**: you apply the connector and subagent fixes, and the cache fix goes to the dev tools team, which counts as saved once sent. Apply them: spend drops to $46,100.
-2. **Draft the budget owner brief.** A request for the rest, backed by the new engineers' evidence. Mark it approved (demo).
+2. **Ask for $6,100** (the same button, now beside Over budget). Claude drafts the budget owner brief: a request for the rest, backed by the new engineers' evidence. Mark it approved (demo). You can also type your own amount ("ask for $2,000"); live, Claude drafts the brief for that amount and says what it leaves over.
 3. **A recap closes the month:** landing at $46,100 on a $46,100 budget, $10,800 of waste fixed, and nobody cut off.
 
 **Demo walkthrough** in the sidebar plays these steps on the page: it resets the month if needed, clicks each button and says what changed.

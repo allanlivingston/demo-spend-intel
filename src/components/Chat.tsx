@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { breakdown, headline, headlineNote } from "@/engine";
 import { dropEarlyRun, keepEarlyRun, runKey, startEarlyRun, startAgentRun } from "@/state/agentClient";
-import { chipsFor, fixAllRun, stepOpen, type ChipSpec } from "@/state/chipRules";
+import { chipsFor, stepOpen, type ChipSpec } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
 import { begunOf, useStore, type ChatMessage } from "@/state/store";
 import { useUi } from "@/state/ui";
@@ -391,22 +391,14 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       <SmoothHeight className="shrink-0">
         {!begun && (
           <div className="mx-auto w-full max-w-[816px] px-4 pb-1 pt-6 sm:px-6 sm:pt-8 2xl:max-w-[1008px]">
-            {/* Switching teams changes the headline's length and whether there is a button: the height glides instead
+            {/* Switching teams changes the headline's length: the height glides instead
                 of jumping, and the new headline fades in. */}
             <SmoothHeight>
-              {/* Fixing waste has its button beside the Fixable waste figure; any other next step (funding) keeps its
-                  button under the headline. The tour's "Start here" rings the headline and that button together. */}
+              {/* The next step's button sits beside the figures (Fix all the waste, then Ask for $6,100), so the
+                  headline only says what needs doing. */}
               <div id="start-here">
               <Headline key={group} text={headline(demo, group)} />
               {headlineNote(demo, group) && <p className="mt-1.5 text-balance text-[15px] leading-[22px] text-muted">{headlineNote(demo, group)}</p>}
-              {chips.find((c) => c.primary)?.action.type === "run" && !fixAllRun(demo, group) && (
-                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)} data-walk="start"
-                    className="shrink-0 whitespace-nowrap rounded-lg bg-ink px-4 py-2 text-[15px] font-medium text-white hover:bg-neutral-800">
-                    {chips.find((c) => c.primary)!.text}
-                  </button>
-                </div>
-              )}
               </div>
             </SmoothHeight>
           </div>

@@ -13,7 +13,7 @@ import { cx, PHONE, usd, useMedia } from "./ui";
 import { markUsed } from "./NewDot";
 import { SmoothHeight } from "./motion";
 import { ask, busyOf } from "./chatShared";
-import { fixAllRun, pendingDraft } from "@/state/chipRules";
+import { pendingDraft, stepButton } from "@/state/chipRules";
 import { startAgentRun } from "@/state/agentClient";
 import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ViewParts";
 
@@ -101,8 +101,8 @@ export function Dashboard() {
   const busy = busyOf(messages);
   const f = forecast(demo, group);
   const k = kpis(demo, group);
-  const fixRun = k.fixableWaste > 0 ? fixAllRun(demo, group) : null;
-  const fixWaiting = pendingDraft(messages)?.artifact?.kind === "policy_diff";
+  const step = stepButton(demo, group);
+  const waiting = !!pendingDraft(messages);
   const rows = breakdown(demo, group).rows;
   const fixLines = (state: string) => rows.filter((r) => r.side === "fix" && r.state === state).sort((a, b) => b.recoverable - a.recoverable).map((r) => ({ label: r.driver.plain ?? r.driver.label, value: usd(r.recoverable) }));
   const sentTo = rows.filter((r) => r.state === "sent").map((r) => ownerOf(r.driver.id)).find(Boolean);
@@ -128,15 +128,15 @@ export function Dashboard() {
             {/* Changes at once, with the figures beside it: a count-up showed a forecast that didn't match them. */}
             <Figure label="Forecast" value={usd(f.p50)} tone={f.p50 > f.pool ? "text-bad" : undefined} />
             <Figure label="Budget" value={usd(f.pool)} />
-            {/* Fix all the waste sits beside the figure it fixes and stays until no waste is left; while its draft
-                waits it says so, as the cards do. */}
-            <div id={fixRun ? "fix-all" : undefined} className="flex min-w-0 items-end gap-3">
+            {/* The next step on the way to on budget sits beside the figure it acts on: Fix all the waste (then what is
+                left of it), then Ask for $6,100. While its draft waits it says so, as the cards do. */}
+            <div id={step ? "next-step" : undefined} className="flex min-w-0 items-end gap-3">
               <Figure label={third.label} short={third.short} value={third.value} tone={third.tone} learn={third.learn} />
-              {fixRun && (fixWaiting
+              {step && (waiting
                 ? <span className="mb-0.5 whitespace-nowrap rounded-md border border-accent px-2.5 py-1 text-[13px] font-medium text-accent-ink">Draft waiting</span>
-                : <button type="button" data-walk="start" disabled={busy} onClick={() => startAgentRun(fixRun)}
+                : <button type="button" data-walk="start" disabled={busy} onClick={() => startAgentRun(step.run)}
                     className="mb-0.5 whitespace-nowrap rounded-lg bg-ink px-3 py-1.5 text-[14px] font-medium text-white hover:bg-neutral-800 disabled:opacity-40">
-                    Fix all the waste
+                    {step.text}
                   </button>)}
             </div>
           </div>

@@ -54,7 +54,7 @@ Only in the advanced view, which splits a team's budget by workstream. It means 
 Approving a specific overspend as planned work, like the SOC 2 documentation sprint, with a reason and where the money comes from. It is logged in Activity, and the budget owner can see how often you approve, so approvals aren't automatic.
 
 ## What is a budget owner brief?
-A short note asking the budget owner (usually Finance) for more budget when fixing waste and approving planned work aren't enough. It shows the results so far, how much is needed, and where spend ends with it.
+A short note asking the budget owner (usually Finance) for more budget when fixing waste and approving planned work aren't enough. It shows the results so far, how much is needed, and where spend ends with it. It asks for what is left once every fix is in; with Claude live you can ask for a different amount ("ask for $2,000"), and the brief says how far over budget that leaves the team.
 
 ## What happens next?
 Once nothing is open, nothing else needs you this month. A fix you sent to its owner still counts: the forecast drops when they ship it, and until then the team can stay over budget. If something new comes up, such as another source of waste, it shows up here as a recommendation. Your saved rules carry over to next month.
