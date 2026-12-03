@@ -78,3 +78,31 @@ test("after part of the increase is approved, the headline and the button ask fo
   expect(draftCfoBrief(part, "pe").requested).toBe(4_100);
   expect(headline({ ...fixed, budgetRevisions: { pe: 46_100 } }, "pe")).toMatch(/^Budget is now \$46,100\. Nothing else needs you\./);
 });
+
+test("a what-if about an amount drafts nothing; 'draft that' then drafts the amount asked about", async () => {
+  const { namedAmount, amountFromPrevious, offlinePlan } = await import("../offline");
+  const q = "What would a $3,000 budget increase do instead?";
+  expect(namedAmount(q)).toBeNull();
+  expect(offlinePlan({ agent: "chat", prompt: q, demo: fixed, group: "pe", pinned: [] }).calls.some((c) => c.tool === "draft_cfo_brief")).toBe(false);
+  const previous = { q, a: "A $3,000 increase would leave the forecast at $46,100, still $3,100 over the new $43,000 budget." };
+  expect(amountFromPrevious("Draft that", previous)).toBe(3_000);
+  expect(amountFromPrevious("Draft that", { q: "Why are we over budget?" })).toBeNull();
+  expect(amountFromPrevious("Draft that", undefined)).toBeNull();
+  const plan = offlinePlan({ agent: "chat", prompt: "Draft that", demo: fixed, group: "pe", pinned: [], previous });
+  expect(plan.calls.at(-1)).toEqual({ tool: "draft_cfo_brief", input: { amount: 3_000 } });
+});
+
+test("the previous turn goes to Claude with a typed message, ahead of it", async () => {
+  const { userPrompt } = await import("../prompts");
+  const u = userPrompt("Draft that", [], { q: "What would a $3,000 budget increase do?", a: "It leaves the team $3,100 over." });
+  expect(u).toContain("Admin: What would a $3,000 budget increase do?\nYou: It leaves the team $3,100 over.");
+  expect(u).toMatch(/The admin now says: Draft that$/);
+  expect(userPrompt("Draft that", [])).toBe("Draft that");
+});
+
+test("before the waste is fixed, the brief tool says how much is still to fix", () => {
+  const before = callTool({ demo: s, group: "pe", artifacts: [] }, "draft_cfo_brief", { amount: 7_000 }).output.data as Record<string, unknown>;
+  expect(before.waste_still_to_fix).toBe(10_800);
+  const after = callTool({ demo: fixed, group: "pe", artifacts: [] }, "draft_cfo_brief", { amount: 7_000 }).output.data as Record<string, unknown>;
+  expect(after.waste_still_to_fix).toBeUndefined();
+});

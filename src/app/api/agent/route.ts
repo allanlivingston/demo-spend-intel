@@ -20,6 +20,7 @@ const Body = z.object({
   model: z.enum(["auto", "haiku", "sonnet", "opus"]).optional(),
   offline: z.boolean().optional(),
   advanced: z.boolean().optional(),
+  previous: z.object({ q: z.string().max(500), a: z.string().max(1_200) }).optional(),
 });
 
 export async function POST(request: Request) {

@@ -65,7 +65,7 @@ Detail kept out of the README to keep it short: the write-up in brief, the full 
 - **Make approvals richer to work with.** Today an approval is all or nothing. I'd let the admin approve part of a change, adjust an amount or a model setting before approving, add conditions (an end date, a spend ceiling, a review on a set day), and ask the owner or Finance a question on the draft itself.
 - **Handle rejected recommendations better.** Declining today keeps the item in the forecast, and a lasting reason can become a rule for next month. I'd also show what the decline costs by month end, and bring it back only when the evidence or the spend changes enough.
 - **Explore scheduled and longer-running admin tasks.** Spend management is a monthly rhythm, not a single chat. I'd look at tasks that run on a schedule (a weekly review Claude prepares, a month-end summary for Finance) and longer-running management tasks that watch spend between reviews and act within policies the admin has approved, then report what they did.
-- **Give the chat a memory.** Each question is sent on its own, so follow-ups like "Why?" can't build on the previous answer.
+- **Give the chat a longer memory.** Each message carries only the previous question and answer, so "draft that" after a what-if works, but a longer back-and-forth can't build on earlier turns.
 
 ### Signals and model
 

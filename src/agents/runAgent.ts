@@ -67,7 +67,7 @@ export async function* runAgent(
   const backend: Backend = req.offline ? "replay" : opts.backend ?? defaultBackend();
   const model = pickModel(req.agent, req.prompt, req.escalate, req.model);
   const system = systemPrompt(req.agent, req.demo, req.group);
-  const user = userPrompt(req.prompt, req.pinned);
+  const user = userPrompt(req.prompt, req.pinned, req.previous);
 
   if (backend !== "replay") {
     const live = yield* liveRun(req, backend, model, system, user, started, opts.onDone, opts.signal);

@@ -70,7 +70,7 @@ export function Draft({ x, all }: { x: ChatMessage; all: ChatMessage[] }) {
     return (
       <div>
         <div className="mb-1 text-[13px] text-muted">Declined. Nothing changed.</div>
-        <div className="pointer-events-none opacity-50">{body}</div>
+        <div inert className="pointer-events-none opacity-50">{body}</div>
       </div>
     );
   if (!superseded && x.artifactStatus === "proposed")
@@ -96,7 +96,7 @@ export function Draft({ x, all }: { x: ChatMessage; all: ChatMessage[] }) {
   return (
     <div>
       <div className="mb-1 text-[13px] text-muted">Replaced by a newer draft below.</div>
-      <div className="pointer-events-none opacity-60">{body}</div>
+      <div inert className="pointer-events-none opacity-60">{body}</div>
     </div>
   );
 }

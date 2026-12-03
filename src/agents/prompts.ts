@@ -59,8 +59,12 @@ export function systemPrompt(agent: AgentId, demo: DemoState, group: GroupSelect
   return `${base}\n\n${rules}\n\nSnapshot at start of run (use tools for anything you state):\n${snapshot(demo)}\n\n${viewing(group)}`;
 }
 
-export function userPrompt(prompt: string, pinned: string[]): string {
-  const text = pinned.length ? `${prompt}\n\nPinned context:\n${pinned.map((p) => `- ${p}`).join("\n")}` : prompt;
+export function userPrompt(prompt: string, pinned: string[], previous?: { q: string; a: string }): string {
+  // The last turn, so "draft that" or "make it lower" knows what it refers to. Its figures may be out of date.
+  const now = previous
+    ? `The previous turn, only so you know what "that" or "it" refers to (get every figure again from the tools):\nAdmin: ${previous.q}\nYou: ${previous.a}\n\nThe admin now says: ${prompt}`
+    : prompt;
+  const text = pinned.length ? `${now}\n\nPinned context:\n${pinned.map((p) => `- ${p}`).join("\n")}` : now;
   // Shaped architecture only: a question the app recognizes says which tool answers it.
   const hint = answerArch() === "shaped" ? routeHint(prompt) : "";
   return hint ? `${text}\n\n${hint}` : text;

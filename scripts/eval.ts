@@ -117,7 +117,7 @@ function writeTrace(c: EvalCase, rep: number, a: Attempt) {
   const req = reqFor(c);
   const turns: unknown[] = [
     { role: "system", content: systemPrompt("chat", req.demo, req.group) },
-    { role: "user", content: userPrompt(req.prompt, req.pinned) },
+    { role: "user", content: userPrompt(req.prompt, req.pinned, req.previous) },
   ];
   for (const k of a.calls) {
     turns.push({ role: "tool_call", name: k.tool, content: JSON.stringify(k.input ?? {}, null, 2) });

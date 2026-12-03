@@ -19,6 +19,8 @@ export interface AgentRequest {
   advanced?: boolean;
   /** Model selector: auto routes by task, or one model for everything. */
   model?: "auto" | "haiku" | "sonnet" | "opus";
+  /** Chat only: the last question and answer, so "draft that" knows what "that" is. */
+  previous?: { q: string; a: string };
 }
 
 export type AgentEvent =

@@ -60,11 +60,24 @@ function aboutDriver(s: DemoState, d: Driver, fixed: boolean): string {
 
 /** The amount in "make it $7,000", "ask for $2k instead", "request $6,500": an instruction naming a figure, not a what-if. */
 export function namedAmount(p: string): number | null {
-  if (!/^(please\s+)?(make it|change it to|set it to|raise it to|ask for|request|go with|draft (it|the brief|a brief) for)\b|\binstead\b/.test(p.trim())) return null;
-  const m = p.match(/\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/);
-  if (!m) return null;
-  const n = Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1);
+  const t = p.trim().toLowerCase();
+  // A question is a what-if, not an instruction: "what would a $3,000 increase do instead?"
+  if (t.endsWith("?") || /^(what|how|would|could|should|why|if|is|does|can)\b/.test(t)) return null;
+  if (!/^(please\s+)?(make it|change it to|set it to|raise it to|ask for|request|go with|draft (it|the brief|a brief) for)\b|\binstead\b/.test(t)) return null;
+  return dollars(t);
+}
+
+/** The first dollar figure in the text: "$7,000", "$2k". */
+function dollars(t: string): number | null {
+  const m = t.match(/\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k\b)?/i);
+  const n = m ? Number(m[1].replace(/,/g, "")) * (m[2] ? 1000 : 1) : 0;
   return n > 0 ? n : null;
+}
+
+/** "Draft that" after a question about an amount ("what would a $3,000 increase do?"): the amount asked about. */
+export function amountFromPrevious(p: string, previous?: { q: string }): number | null {
+  if (!previous || !/^(ok[,.]?\s+|yes[,.]?\s+)?(please\s+)?(draft|do|go with|ask for|request)\s+(that|it|this|that one)[.!]?$/.test(p.trim().toLowerCase())) return null;
+  return /budget|increase|raise|ask for|request|brief/i.test(previous.q) ? dollars(previous.q) : null;
 }
 
 const DRAFT_Q = /why these changes|why this amount|risk if i approve|budget owner says no|only approve part/;
@@ -167,8 +180,9 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
   const base: OfflinePlan["calls"] = [{ tool: "get_forecast", input: { group: g } }, { tool: "list_drivers", input: { group: g } }];
   const plan = (text: string, calls = base): OfflinePlan => ({ calls, text });
 
-  // "Make it $7,000", "ask for $2,000 instead": the brief for that amount, once funding is the step.
-  const amount = namedAmount(p);
+  // "Make it $7,000", "ask for $2,000 instead", or "draft that" after asking about an amount: the brief for that
+  // amount, once funding is the step.
+  const amount = namedAmount(p) ?? amountFromPrevious(p, req.previous);
   if (amount && nextAction(s, "pe").verdict === "fund") {
     const b = draftCfoBrief(s, "pe", amount);
     const full = b.full ?? b.requested;

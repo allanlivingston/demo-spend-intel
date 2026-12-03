@@ -1,7 +1,7 @@
 "use client";
 // Starts an agent run on the server and streams its events into the chat.
 import type { AgentEvent, AgentId } from "@/agents/types";
-import { useStore } from "./store";
+import { useStore, type ChatMessage } from "./store";
 
 export interface StartRun {
   agent: AgentId;
@@ -20,6 +20,16 @@ export interface StartRun {
   context?: string[];
 }
 
+const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 3)}...` : t);
+
+/** The last question and answer in the chat, so "draft that" knows what "that" is. */
+export function previousTurn(messages: ChatMessage[]): { q: string; a: string } | undefined {
+  const main = messages.filter((m) => !m.anchor);
+  const i = main.findLastIndex((m) => m.role === "assistant" && m.run?.status === "done" && !!m.text);
+  const q = i < 0 ? undefined : main.slice(0, i).findLast((m) => m.role === "user" && !!m.text)?.text;
+  return q ? { q: clip(q, 500), a: clip(main[i].text!, 1_200) } : undefined;
+}
+
 /** The request the server sees. A run started early and the run the admin clicks send the same body, so the same body
  *  means the same answer. */
 function requestOf({ agent, prompt: basePrompt, driverId, escalate, revision, context }: StartRun) {
@@ -32,6 +42,7 @@ function requestOf({ agent, prompt: basePrompt, driverId, escalate, revision, co
   const body = JSON.stringify({
     agent, prompt, driverId, escalate, offline: s.offline, advanced: s.advanced, model: s.model, demo: s.demo, group: s.group,
     pinned: ctx ?? s.pinned.map((p) => (p.detail ? `${p.label}: ${p.detail}` : p.label)),
+    previous: agent === "chat" && !context ? previousTurn(s.messages) : undefined,
   });
   return { body, ctx };
 }

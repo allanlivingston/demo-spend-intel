@@ -210,14 +210,14 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "draft_cfo_brief",
-    description: "Draft a budget owner brief requesting a budget increase backed by evidence, the planned spend approval rate and work at risk. Omit amount to ask for what is left once every fix is in; pass amount when the admin names their own figure (for example 'ask for $2,000').",
+    description: "Draft a budget owner brief requesting a budget increase backed by evidence, the planned spend approval rate and work at risk. Omit amount to ask for what is left once every fix is in; pass amount when the admin names their own figure (for example 'ask for $2,000'), in this message or, for 'draft that', in the previous turn. waste_still_to_fix is waste not fixed yet: the forecast stays over until it is.",
     shape: { amount: z.number().positive().optional().describe("The increase the admin asked for, in dollars. Omit for the full request.") },
     phase: "Drafted the change",
     run: (ctx, a) => {
       const art = draftCfoBrief(ctx.demo, "pe", typeof a.amount === "number" ? a.amount : undefined);
       ctx.artifacts.push(art);
       const atRiskAfter = throttle({ ...ctx.demo, budgetRevisions: { ...ctx.demo.budgetRevisions, pe: art.newBudget } }, "pe").value;
-      return { data: { drafted: "cfo_brief", card_name: "Budget owner brief", requested: art.requested, new_budget: art.newBudget, p50: r(art.p50), p90: r100(art.p90), status_after: art.statusAfter, override_rate_pct: Math.round(art.overrideRate * 100), work_at_risk_without_it: art.throttledAvoided, work_at_risk_with_it: atRiskAfter, new_work_to_fund: art.fund - (art.declinedWaste ?? 0), declined_waste_in_request: art.declinedWaste ?? 0, waiting_on_owner: art.waiting ?? 0, covers: art.covers, ...(art.full !== undefined ? { admins_own_amount: true, full_request_would_be: art.full } : {}) }, summary: `Drafted a budget owner brief: ask for ${usd(art.requested)} more (budget to ${usd(art.newBudget)})` };
+      return { data: { drafted: "cfo_brief", card_name: "Budget owner brief", requested: art.requested, new_budget: art.newBudget, p50: r(art.p50), p90: r100(art.p90), status_after: art.statusAfter, override_rate_pct: Math.round(art.overrideRate * 100), work_at_risk_without_it: art.throttledAvoided, work_at_risk_with_it: atRiskAfter, new_work_to_fund: art.fund - (art.declinedWaste ?? 0), declined_waste_in_request: art.declinedWaste ?? 0, waiting_on_owner: art.waiting ?? 0, covers: art.covers, ...(art.fix > 0 ? { waste_still_to_fix: art.fix } : {}), ...(art.full !== undefined ? { admins_own_amount: true, full_request_would_be: art.full } : {}) }, summary: `Drafted a budget owner brief: ask for ${usd(art.requested)} more (budget to ${usd(art.newBudget)})` };
     },
   },
   {
