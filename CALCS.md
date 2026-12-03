@@ -178,12 +178,12 @@ The reviewer assumed a $600 limit because the app didn't show the limits. The Us
 | Row | Forecast | Status |
 |---|---|---|
 | Scheduled runs and service accounts (30% of normal work) | **$11,700** | Running |
-| Background helper tasks on the most expensive model, with the note "The extra cost of Opus over Sonnet" ($60 so far + $4,800; what the tasks cost on Sonnet is in normal spend) | **$4,900**, then **$300** once fixed ($60 + the $200 Sonnet redoes, to the nearest $100) | **saves $4,600** |
+| Background helper tasks on the most expensive model ($60 so far + $4,800; what the tasks cost on Sonnet is in normal spend) | **$4,900**, then **$300** once fixed ($60 + the $200 Sonnet redoes, to the nearest $100) | **saves $4,600** |
 | Jira link stuck retrying ($140 so far + $4,100) | **$4,200** | **saves $4,100** |
 | Agent runs started by the 14 new engineers (50% of their $6,500) | **$3,300** | New work, then Funded once the budget is raised |
 | Claude redoing work it used to reuse ($100 so far + $2,300) | **$2,400** | **saves $2,100** |
 
-The two tabs overlap: helper tasks, people's share of the cache, and the new engineers' agent runs are in both. The Agents tab says so: "Helper tasks and agent runs also count in Users, under the people who start them." Users plus Agents is **not** meant to add up to the forecast.
+The two tabs overlap: helper tasks, people's share of the cache, and the new engineers' agent runs are in both. Users plus Agents is **not** meant to add up to the forecast.
 
 ---
 
@@ -249,7 +249,7 @@ The core figures were already right. Items 1 to 7 are wording only. Item 8 is a 
 | # | Problem | Fix (done) |
 |---|---|---|
 | 1 | Each cause's stored "spent so far" doesn't match its own daily rate (the cache would have spent $1,314 since day 12; the data says $100), so "$2,400 this month … $2,300 still to come" implied $100 in 6 days | Answers describe causes from today forward: "adds $2,300 from today to month end, and fixing it saves $2,100". The Agents tab shows every source's whole month ($2,400 for the cache, $100 of it so far), so its column compares like with like. The data is unchanged: correcting it would move the start forecast to about $64,600 |
-| 2 | Users + Agents count $9,790 twice | The Agents tab says the helper tasks and agent runs also count in Users |
+| 2 | Users + Agents count $9,790 twice | The Agents tab said the helper tasks and agent runs also count in Users (footnote removed 2026-12-03 at the user's request) |
 | 3 | "$6,100 of new work" looked like a different figure from the new engineers' $6,500 | It is exact (section 4): $400 of the new work fits in the budget's room. Wording kept |
 | 4 | People's note said pacing works "to keep the team on budget"; "What if the budget owner says no?" said the new engineers stay slowed; "How is spend slowed?" said "across the team" | Note: "so nobody is cut off". Says no: "stays $6,100 over budget. The new engineers' work is protected, so it keeps running; the rest of the team's runs stay slowed instead." Slowed: "across everyone except the new engineers, whose work is protected" |
 | 5 | Monthly limits were never shown | Users: "Monthly limit $600, or $250 for new engineers." |

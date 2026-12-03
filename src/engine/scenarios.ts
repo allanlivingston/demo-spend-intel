@@ -19,9 +19,6 @@ const SUBAGENTS: Driver = {
   sigma: 1_381, agentShare: 0.9, memberShare: 1,
   evidence: ["71% of subagent calls on Opus", "Search and lint tasks", "Sonnet does them as well"],
   plainEvidence: ["71% run on Opus", "searching and checking code", "Sonnet does these as well"],
-  // The row is the waste only: what these tasks cost on Sonnet is in the team's normal spend. Without this the row read
-  // as the tasks' whole cost, and "$300" once fixed as Sonnet costing a fiftieth of Opus.
-  agentNote: "The extra cost of Opus over Sonnet",
   roi: 0.3, confidence: 0.8, marker: "Day 17: helper tasks move to Opus",
 };
 

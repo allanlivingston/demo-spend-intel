@@ -307,7 +307,7 @@ TOOLS.push({
   phase: "Looked into it",
   run: (ctx, a) => {
     const rows = agentsOf(ctx.demo, focus(ctx, a.group));
-    return { data: { agents: rows.map((x) => ({ source: x.label, ...(x.note ? { what_the_figure_is: x.note } : {}), team: x.team, lands_at: x.landing, state: x.state, ...(x.adds !== undefined ? { adds_from_today: x.adds } : {}), ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
+    return { data: { agents: rows.map((x) => ({ source: x.label, team: x.team, lands_at: x.landing, state: x.state, ...(x.adds !== undefined ? { adds_from_today: x.adds } : {}), ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
   },
 }, {
   name: "lookup_faq",

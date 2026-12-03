@@ -41,9 +41,3 @@ test("cold read 19: the brief says the cache fix is sent to its owner, not fixed
   expect(draftCfoBrief({ ...initialState("C"), handedOff: ["a-cache"] }, "pe").done).toContain("Already done: $2,100 of waste sent to its owner.");
 });
 
-test("cold read 19: the helper-task Agents row says it is the extra cost of Opus over Sonnet", async () => {
-  const { agentsOf } = await import("@/engine");
-  const row = agentsOf(initialState("C"), "pe").find((r) => r.id === "a-subagents")!;
-  expect(row.note).toBe("The extra cost of Opus over Sonnet");
-  expect(agentsOf(initialState("C"), "pe").filter((r) => r.note).map((r) => r.id)).toEqual(["a-subagents"]);
-});
