@@ -4,7 +4,7 @@
 // the recommendations and drafts live in the conversation, where the admin acts on them.
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { breakdown, forecast, GROUPS, kpis, ownerOf } from "@/engine";
+import { breakdown, forecast, GROUPS, kpis, monthStrip, ownerOf } from "@/engine";
 import { begunOf, useStore } from "@/state/store";
 import { Activity, Agents, Users, Workstreams } from "./Details";
 import { HealthPanel } from "./HealthPanel";
@@ -78,16 +78,20 @@ export function Dashboard() {
   // On a phone the chart starts folded, so the recommendations are on screen; tapping Chart opens it.
   const phone = useMedia(PHONE);
   const chartHidden = chartPref ?? (phone || winH < NO_CHART_BELOW);
-  const summary = !started || winH >= SUMMARY_FROM;
+  // Once the chat starts on a shorter window the slowed line folds away; opening the daily bars brings it back with them.
+  const dailyOpen = useStore((st) => !!st.dailyOpen);
+  const setDailyOpen = useStore((st) => st.setDailyOpen);
+  const summary = !started || winH >= SUMMARY_FROM || dailyOpen;
   // With the daily bars open the chart drops to its shortest (120, as once the chat starts), so the chart and the bars
   // together take about the room the chart alone did and the cards below keep theirs.
-  const barsOpen = useStore((st) => !!st.dailyOpen) && summary;
+  const barsOpen = dailyOpen;
   const chartH = chartHeight(winH, started, barsOpen, phone);
   const advanced = useStore((st) => st.advanced);
   const tabs = (Object.keys(TAB_LABEL) as ForecastTab[]).filter((t) => advanced || t === "chart" || t === "users" || t === "agents");
   const tab = tabs.includes(tab0) ? tab0 : "chart";
   // A tab other than the chart is opened on purpose, so it shows; the chart follows the show/hide choice.
   const open = tab !== "chart" || !chartHidden;
+  const barsLink = tab === "chart" && open && !summary && monthStrip(demo, group).people > 0;
   // A capped panel that scrolls (a long Users list) fades at its bottom edge while more rows are below, so a row cut
   // by the edge reads as "more below" and stays apart from the conversation under it.
   const panelRef = useRef<HTMLDivElement>(null);
@@ -144,9 +148,16 @@ export function Dashboard() {
               {t === "chart" ? "Chart" : TAB_LABEL[t]}{t === "activity" && auditCount > 0 ? ` (${auditCount})` : ""}
             </button>
           ))}
+          {/* With the slowed line folded away, the daily bars open from here. */}
+          {barsLink && (
+            <button type="button" onClick={() => { setDailyOpen(true); markUsed("daily-bars"); }}
+              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
+              Show daily bars<ChevronDown size={14} />
+            </button>
+          )}
           {open && (
             <button type="button" onClick={() => (tab === "chart" ? setChartHidden(true) : setTab("chart"))} aria-label="Close"
-              className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
+              className={cx(!barsLink && "ml-auto", "inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink")}>
               Hide<ChevronDown size={14} className="rotate-180" />
             </button>
           )}
