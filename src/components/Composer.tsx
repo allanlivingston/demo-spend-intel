@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { type ChipSpec } from "@/state/chipRules";
+import { stepButton, type ChipSpec } from "@/state/chipRules";
+import { startAgentRun } from "@/state/agentClient";
 import { useStore } from "@/state/store";
 import { cx, PHONE, useMedia } from "./ui";
 import { ask, busyOf, declineByText, typed } from "./chatShared";
@@ -108,7 +109,14 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
     typed.at = Date.now();
     // On a phone, close the keyboard so the answer has the screen. Elsewhere the box keeps focus for a follow-up.
     if (phone) (document.activeElement as HTMLElement | null)?.blur();
-    if (!declineByText(q)) ask(q);
+    // Typing a chip's words, or the button's beside the figures ("Fix all the waste"), does what that chip or button does.
+    const said = q.toLowerCase().replace(/[.!\s]+$/, "");
+    const chip = chips.find((c) => c.text.toLowerCase() === said);
+    const { demo, group } = useStore.getState();
+    const step = stepButton(demo, group);
+    if (chip) onChip(chip);
+    else if (step && step.text.toLowerCase() === said) startAgentRun(step.run);
+    else if (!declineByText(q)) ask(q);
   };
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas via-canvas to-transparent pb-4 pt-10">

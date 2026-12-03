@@ -130,10 +130,14 @@ const doesOf = (id: string, label: string) => DOES[id] ?? `fixes ${label}`;
 /** Whether pacing leaves anyone on the team alone because their work is producing results (the new engineers). */
 const protects = (s: DemoState, g: GroupId) => memberProjections(s, g).some((m) => isProtected(s, g, m));
 
-function draftAnswer(s: DemoState, p: string, kind: string): string {
+/** The fixes in the draft the question is about, from its id ("pd-a-connector+a-cache"); none when it isn't known. */
+const draftIds = (ctx: string) => ctx.match(/"id":"pd-([^"]+)"/)?.[1]?.split("+");
+
+function draftAnswer(s: DemoState, p: string, kind: string, ids?: string[]): string {
   const g: GroupId = "pe";
   if (kind === "policy_diff") {
-    const open = driverEffects(s, g).filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id)).map((e) => e.driver);
+    // The draft's own fixes when known (a Jira-only draft isn't about Opus), else every open one.
+    const open = driverEffects(s, g).filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id) && (!ids || ids.includes(e.driver.id))).map((e) => e.driver);
     const mine = open.filter((d) => !ownerOf(d.id));
     const theirs = open.filter((d) => ownerOf(d.id));
     const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...open.map((d) => d.id)] }, g).p50;
@@ -232,11 +236,12 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const kind = ctx.match(/Draft waiting: (\w+)/)?.[1] ?? (s.scenarioId === "B" || (s.scenarioId === "C" && kpis(s, "pe").fixableWaste === 0) ? (isAdvanced() ? "rebalance_plan" : "cfo_brief") : "policy_diff");
     // Figures about "after you approve" come from a real what-if step, not arithmetic in this file.
     // Every open fix, the owner's included: a fix sent to its owner counts as saved.
-    const mine = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id)).map((e) => e.driver.id);
+    const ids = draftIds(ctx);
+    const mine = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id) && (!ids || ids.includes(e.driver.id))).map((e) => e.driver.id);
     const sim = kind === "policy_diff" ? [{ tool: "simulate_policy", input: { group: "pe", apply_fixes: mine } }]
       : kind === "rebalance_plan" ? [{ tool: "simulate_policy", input: { group: "pe", rebalance: true } }]
       : kind === "cfo_brief" ? [{ tool: "simulate_policy", input: { group: "pe", new_budget: draftCfoBrief(s, "pe").newBudget } }, { tool: "get_evidence", input: { group: "pe" } }] : [];
-    return plan(draftAnswer(s, p, kind), [...base, ...sim]);
+    return plan(draftAnswer(s, p, kind, ids), [...base, ...sim]);
   }
 
   const wsQ = req.prompt.match(/follow up on workstream: (.+?)\.?$/i)?.[1];

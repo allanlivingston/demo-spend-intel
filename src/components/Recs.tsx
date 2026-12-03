@@ -9,7 +9,7 @@ import { useStore, type Snapshot } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { doneLine, recapOf } from "@/state/recap";
 import { cx, usd } from "./ui";
-import { ask, busyOf } from "./chatShared";
+import { ask, busyOf, goToDraft } from "./chatShared";
 
 export const askAboutRow = (r: BreakdownRow) => {
   const c = confidenceOf(r.driver);
@@ -22,7 +22,7 @@ export const askAboutRow = (r: BreakdownRow) => {
 export const CONF_TONE = { High: "bg-emerald-50 text-ok-ink", Medium: "bg-amber-50 text-warn-ink", Low: "bg-neutral-100 text-muted" };
 export const CARD = "flex h-[192px] w-[280px] max-w-[88%] shrink-0 snap-start flex-col rounded-xl border border-neutral-200 bg-white p-3.5";
 
-export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, askNote }: { r: BreakdownRow; live: boolean; draftWaiting: boolean; id?: string; onDecline: (driverId: string) => void; ask?: number | null; askNote?: string | null }) {
+export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, askNote }: { r: BreakdownRow; live: boolean; draftWaiting: string | null; id?: string; onDecline: (driverId: string) => void; ask?: number | null; askNote?: string | null }) {
   const busy = busyOf(useStore((s) => s.messages));
   const { restoreRec } = useStore();
   // Not suggested because of a saved rule (rather than declined by hand): changed under Activity, not restored here.
@@ -75,7 +75,7 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
               Ask
             </button>
             {draftWaiting ? (
-              <span className="rounded-md border border-accent px-2.5 py-1.5 text-[13px] font-medium text-accent-ink">Draft waiting</span>
+              <button type="button" onClick={() => goToDraft(draftWaiting)} className="rounded-md border border-accent px-2.5 py-1.5 text-[13px] font-medium text-accent-ink hover:bg-accent/5">Draft waiting</button>
             ) : (
               <button type="button" disabled={busy} onClick={() => startAgentRun(runFor(r))} data-walk={fix ? "fix" : "fund"}
                 className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black disabled:opacity-40">
@@ -108,7 +108,7 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
   const rows = sorted.slice().sort((a, b) => order.current.indexOf(a.driver.id) - order.current.indexOf(b.driver.id));
   // A card's draft is waiting while a draft for it is open: one replaced by a newer draft doesn't count (as the button
   // beside the figures), and a draft of several changes counts for every card it changes.
-  const draftFor = (r: BreakdownRow) => messages.some((m) => m.artifact && m.artifactStatus === "proposed" && m.artifact.kind !== "handoff" && !isSuperseded(m, messages)
+  const draftFor = (r: BreakdownRow) => messages.findLast((m) => m.artifact && m.artifactStatus === "proposed" && m.artifact.kind !== "handoff" && !isSuperseded(m, messages)
     && (messages.find((x) => x.id === m.runOf)?.run?.driverId === r.driver.id || (m.artifact.kind === "policy_diff" && m.artifact.rows.some((x) => x.driverId === r.driver.id))));
   // When every fix and fund is done but the team is still over, the open step is the budget owner brief.
   const next = nextAction(s.demo, s.group);
@@ -213,7 +213,7 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
         ) : rows.length && !shownRows.length && !briefOpen ? (
           <p className="py-1 text-[14px] text-muted">Nothing left open.</p>
         ) : rows.length ? (
-          shownRows.map((r, i) => <RecCard key={r.driver.id} r={r} ask={r.driver.groupId === "pe" && s.demo.scenarioId === "C" ? budgetAsk(s.demo) : null} askNote={budgetAskNote(s.demo)} live={live} draftWaiting={draftFor(r)} onDecline={onDecline} id={id && i === 0 && !briefOpen ? "first-rec" : undefined} />)
+          shownRows.map((r, i) => <RecCard key={r.driver.id} r={r} ask={r.driver.groupId === "pe" && s.demo.scenarioId === "C" ? budgetAsk(s.demo) : null} askNote={budgetAskNote(s.demo)} live={live} draftWaiting={draftFor(r)?.artifact?.id ?? null} onDecline={onDecline} id={id && i === 0 && !briefOpen ? "first-rec" : undefined} />)
         ) : (
           <div className="w-full rounded-xl border border-emerald-100 bg-emerald-50/40 px-3.5 py-2.5 text-[14px]">
             <Check size={14} className="-mt-0.5 mr-1.5 inline-block text-ok-ink" /><span className="font-medium">Nothing to do. {s.group === "all" ? "Every team" : GROUPS[s.group].name} is pacing to plan.</span>{" "}

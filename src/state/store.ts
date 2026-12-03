@@ -237,7 +237,7 @@ const fresh = (scenario: ScenarioId = "C") => ({
 const focusGroup = (id: ScenarioId): GroupSelection => (id === "baseline" ? "all" : "pe");
 
 const DRAFT_NAME: Partial<Record<Artifact["kind"], string>> = {
-  policy_diff: "Proposed changes", rebalance_plan: "rebalance plan", governed_override: "planned spend approval", cfo_brief: "budget owner brief", handoff: "hand-off",
+  policy_diff: "proposed changes", rebalance_plan: "rebalance plan", governed_override: "planned spend approval", cfo_brief: "budget owner brief", handoff: "hand-off",
 };
 
 const interrupted = (messages: ChatMessage[]): ChatMessage[] =>
@@ -513,13 +513,15 @@ export const useStore = create<Store>()(
           return true;
         },
         declineDraft: (artifactId) => {
-          const m = get().messages.find((x) => x.artifact?.id === artifactId);
+          // The newest draft with this id, as setArtifactStatus marks: a redraft can reuse an id.
+          const m = get().messages.findLast((x) => x.artifact?.id === artifactId);
           if (!m?.artifact || m.artifactStatus !== "proposed") return;
           get().setArtifactStatus(artifactId, "declined");
           const name = DRAFT_NAME[m.artifact.kind] ?? "draft";
-          const driverId = (m.runOf ? get().messages.find((x) => x.id === m.runOf)?.run?.driverId : undefined)
-            ?? ("driverIds" in m.artifact ? (m.artifact.driverIds as string[])[0] : "driverId" in m.artifact ? (m.artifact.driverId as string) : undefined);
-          log({ actor: "Admin", action: `Declined ${name}`, detail: driverId ?? name });
+          // Every fix in the draft goes in the log; the "why" question is about the one the run was for.
+          const ids = "driverIds" in m.artifact ? (m.artifact.driverIds as string[]) : "driverId" in m.artifact ? [m.artifact.driverId as string] : [];
+          const driverId = (m.runOf ? get().messages.find((x) => x.id === m.runOf)?.run?.driverId : undefined) ?? ids[0];
+          log({ actor: "Admin", action: `Declined ${name}`, detail: ids.length ? ids.join(", ") : driverId ?? name });
           get().say({ role: "assistant", text: `Declined the ${name}. Nothing changed.` });
           askWhy(driverId);
         },

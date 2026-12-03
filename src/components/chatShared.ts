@@ -2,6 +2,7 @@ import { breakdown } from "@/engine";
 import { startAgentRun } from "@/state/agentClient";
 import { pendingDraft } from "@/state/chipRules";
 import { useStore, type ChatMessage, type Snapshot } from "@/state/store";
+import { glideTo } from "./glide";
 
 export const ask = (q: string, context?: string[]) => startAgentRun({ agent: "chat", prompt: q, echo: true, context });
 /** When the admin last sent a typed question: typed questions move to the top; clicks scroll only as far as needed. */
@@ -30,3 +31,6 @@ export function declineByText(q: string): boolean {
   return true;
 }
 export const same = (a: Snapshot, b: Snapshot) => a.group === b.group && JSON.stringify(a.demo) === JSON.stringify(b.demo);
+
+/** Bring a draft into view: the newest copy, as a redraft can reuse an id ("Draft waiting" takes you to it). */
+export const goToDraft = (artifactId: string) => glideTo([...document.querySelectorAll<HTMLElement>(`[id="draft-${artifactId}"]`)].at(-1) ?? null);

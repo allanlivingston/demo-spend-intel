@@ -12,7 +12,7 @@ import { DailyView, PacingChart } from "./PacingChart";
 import { cx, PHONE, usd, useMedia } from "./ui";
 import { markUsed } from "./NewDot";
 import { SmoothHeight } from "./motion";
-import { ask, busyOf } from "./chatShared";
+import { ask, busyOf, goToDraft } from "./chatShared";
 import { pendingDraft, stepButton } from "@/state/chipRules";
 import { startAgentRun } from "@/state/agentClient";
 import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ViewParts";
@@ -103,7 +103,7 @@ export function Dashboard() {
   const f = forecast(demo, group);
   const k = kpis(demo, group);
   const step = stepButton(demo, group);
-  const waiting = !!pendingDraft(messages);
+  const waiting = pendingDraft(messages)?.artifact?.id ?? null;
   const rows = breakdown(demo, group).rows;
   const fixLines = (state: string) => rows.filter((r) => r.side === "fix" && r.state === state).sort((a, b) => b.recoverable - a.recoverable).map((r) => ({ label: r.driver.plain ?? r.driver.label, value: usd(r.recoverable) }));
   const sentTo = rows.filter((r) => r.state === "sent").map((r) => ownerOf(r.driver.id)).find(Boolean);
@@ -136,7 +136,7 @@ export function Dashboard() {
             <div id={step ? "next-step" : undefined} className="flex min-w-0 items-end gap-3">
               <Figure label={third.label} short={third.short} value={third.value} tone={third.tone} learn={third.learn} />
               {step && (waiting
-                ? <span className="mb-0.5 whitespace-nowrap rounded-md border border-accent px-2.5 py-1 text-[13px] font-medium text-accent-ink">Draft waiting</span>
+                ? <button type="button" onClick={() => goToDraft(waiting)} className="mb-0.5 whitespace-nowrap rounded-md border border-accent px-2.5 py-1 text-[13px] font-medium text-accent-ink hover:bg-accent/5">Draft waiting</button>
                 : <button type="button" data-walk="start" disabled={busy} onClick={() => startAgentRun(step.run)}
                     className="mb-0.5 whitespace-nowrap rounded-lg bg-ink px-3 py-1.5 text-[14px] font-medium text-white hover:bg-neutral-800 disabled:opacity-40">
                     {step.text}
