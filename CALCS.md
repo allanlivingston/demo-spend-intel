@@ -101,7 +101,7 @@ Status rule:
 **Ask = forecast − budget, once all the waste is fixed.** The ask is the exact gap.
 
 - $46,100 − $40,000 = **$6,100**.
-- It is all new work: the headline says "Fix $10,800 of waste, then ask for $6,100.", and the line under it "The rest is to fund the 14 new engineers' work."
+- It is all new work: the headline says "Fix $10,800 of waste, then ask for $6,100.", and the line under it "The $6,100 is the 14 new engineers' work."
 
 ### What the $6,100 is, precisely
 The app calls $6,100 "new work". It is the gap left once every fix is in, and that gap is made of:

@@ -83,7 +83,7 @@ specific correction, the example is in brackets.
 
 ## 6. Guide the user every step
 
-- **The first call to action is obvious on arrival.** The headline says what needs doing and the button under it does it. After the first action both fold away; the pinned figures and the cards carry the same information.
+- **The first call to action is obvious on arrival.** The headline says what needs doing. Fix all the waste sits beside the Fixable waste figure it acts on and stays there until no waste is left (while its draft waits it reads "Draft waiting", as the cards do). Any other first step, such as funding, has its button under the headline. After the first action the headline folds away; the pinned figures and the cards carry the same information.
 - **The next step is always clear.** The first suggestion chip is the next step, and every chip fits the current state.
 - **Declining is one click and gets out of the way.** The card leaves the row (cards keep their order otherwise) and waits behind "N declined". One line under the cards offers Undo and an optional reason; a lasting reason becomes a rule; the line clears after a few seconds or on the next action. Declines left without a reason get one question in the month's recap. Nothing is posted to the chat. [A forced reason and a declined card left in the row got in the way.]
 - **Close the loop.** When nothing is left open, say what the work came to (a recap with a copy to share), say what is still true ("over budget until the owner ships the fix"), and point forward. Never say "done" while something the user should know about is still pending.

@@ -28,26 +28,45 @@ export function Frame({ title, right, children, id }: { title: React.ReactNode; 
 
 export const DOT: Record<Verdict, string> = { fix: "bg-warn", fund: "bg-bad", waiting: "bg-neutral-400", "on-pace": "bg-ok", funded: "bg-ok" };
 
+/** The team is a quiet menu beside the figures: the figures and the fix button are what the eye should land on.
+ *  Each team's dot (fix, fund, on budget) shows in the menu, and on the button for the team in view. */
 export function TeamSwitch({ s }: { s: Snapshot }) {
   const setGroup = useStore((st) => st.setGroup);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("mousedown", close); window.removeEventListener("keydown", esc); };
+  }, [open]);
   const items: { id: GroupSelection; label: string; dot?: string }[] = [
     { id: "all", label: "All teams" },
     ...GROUP_IDS.map((g) => ({ id: g as GroupSelection, label: GROUPS[g].name, dot: DOT[verdictFor(s.demo, g)] })),
   ];
+  const now = items.find((t) => t.id === s.group) ?? items[0];
   return (
-    <div role="group" aria-label="Team" className="flex min-w-0 gap-0.5 overflow-x-auto rounded-lg bg-neutral-100 p-0.5 [scrollbar-width:none]">
-      {items.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          onClick={() => setGroup(t.id)}
-          aria-pressed={s.group === t.id}
-          className={cx("flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-[13px]", s.group === t.id ? "bg-white font-medium shadow-sm" : "text-neutral-600 hover:text-ink")}
-        >
-          {t.dot && <span className={cx("h-1.5 w-1.5 rounded-full", t.dot)} />}
-          {t.label}
-        </button>
-      ))}
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="menu" aria-label={`Team: ${now.label}`}
+        className="-mx-1.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[13px] text-muted hover:bg-black/5 hover:text-ink">
+        {now.dot && <span className={cx("h-1.5 w-1.5 rounded-full", now.dot)} />}
+        {now.label}
+        <ChevronDown size={13} className={cx("transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Team" className="absolute top-full z-40 mt-1 w-56 max-sm:left-0 sm:right-0 rounded-xl border border-neutral-200 bg-white p-1 shadow-lg">
+          {items.map((t) => (
+            <button key={t.id} type="button" role="menuitemradio" aria-checked={s.group === t.id}
+              onClick={() => { setGroup(t.id); setOpen(false); }}
+              className={cx("flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[14px] hover:bg-neutral-50", s.group === t.id && "bg-orange-50 font-medium")}>
+              <span className={cx("h-1.5 w-1.5 shrink-0 rounded-full", t.dot ?? "bg-transparent")} />
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

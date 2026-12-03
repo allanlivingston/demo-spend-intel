@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { breakdown, headline, headlineNote } from "@/engine";
 import { dropEarlyRun, keepEarlyRun, runKey, startEarlyRun, startAgentRun } from "@/state/agentClient";
-import { chipsFor, stepOpen, type ChipSpec } from "@/state/chipRules";
+import { chipsFor, fixAllRun, stepOpen, type ChipSpec } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
 import { begunOf, useStore, type ChatMessage } from "@/state/store";
 import { useUi } from "@/state/ui";
@@ -394,11 +394,12 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
             {/* Switching teams changes the headline's length and whether there is a button: the height glides instead
                 of jumping, and the new headline fades in. */}
             <SmoothHeight>
-              {/* The tour's "Start here" rings the headline and its button together, so its card sits below both. */}
+              {/* Fixing waste has its button beside the Fixable waste figure; any other next step (funding) keeps its
+                  button under the headline. The tour's "Start here" rings the headline and that button together. */}
               <div id="start-here">
               <Headline key={group} text={headline(demo, group)} />
               {headlineNote(demo, group) && <p className="mt-1.5 text-balance text-[15px] leading-[22px] text-muted">{headlineNote(demo, group)}</p>}
-              {chips.find((c) => c.primary)?.action.type === "run" && (
+              {chips.find((c) => c.primary)?.action.type === "run" && !fixAllRun(demo, group) && (
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                   <button type="button" onClick={() => onChip(chips.find((c) => c.primary)!)} data-walk="start"
                     className="shrink-0 whitespace-nowrap rounded-lg bg-ink px-4 py-2 text-[15px] font-medium text-white hover:bg-neutral-800">

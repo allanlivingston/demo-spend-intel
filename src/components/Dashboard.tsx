@@ -13,6 +13,8 @@ import { cx, PHONE, usd, useMedia } from "./ui";
 import { markUsed } from "./NewDot";
 import { SmoothHeight } from "./motion";
 import { ask, busyOf } from "./chatShared";
+import { fixAllRun, pendingDraft } from "@/state/chipRules";
+import { startAgentRun } from "@/state/agentClient";
 import { LearnMore, TAB_LABEL, TeamSwitch, type ForecastTab, type Learn } from "./ViewParts";
 
 function Figure({ label, short, value, tone, learn }: { label: string; short?: string; value: string; tone?: string; learn?: Learn }) {
@@ -95,9 +97,12 @@ export function Dashboard() {
     return () => { el.removeEventListener("scroll", check); ro.disconnect(); };
   }, [open, tab, epoch]);
   const auditCount = useStore((st) => st.audit.length);
-  const busy = busyOf(useStore((st) => st.messages));
+  const messages = useStore((st) => st.messages);
+  const busy = busyOf(messages);
   const f = forecast(demo, group);
   const k = kpis(demo, group);
+  const fixRun = k.fixableWaste > 0 ? fixAllRun(demo, group) : null;
+  const fixWaiting = pendingDraft(messages)?.artifact?.kind === "policy_diff";
   const rows = breakdown(demo, group).rows;
   const fixLines = (state: string) => rows.filter((r) => r.side === "fix" && r.state === state).sort((a, b) => b.recoverable - a.recoverable).map((r) => ({ label: r.driver.plain ?? r.driver.label, value: usd(r.recoverable) }));
   const sentTo = rows.filter((r) => r.state === "sent").map((r) => ownerOf(r.driver.id)).find(Boolean);
@@ -119,13 +124,24 @@ export function Dashboard() {
       className="relative z-10 shrink-0 border-b border-black/[0.08] bg-canvas">
       <div className="mx-auto w-full max-w-[816px] px-4 sm:px-6 2xl:max-w-[1008px]">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-3 sm:pt-4">
-          <div className="flex min-w-0 gap-x-4 sm:gap-x-10">
+          <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-2 sm:gap-x-10">
             {/* Changes at once, with the figures beside it: a count-up showed a forecast that didn't match them. */}
             <Figure label="Forecast" value={usd(f.p50)} tone={f.p50 > f.pool ? "text-bad" : undefined} />
             <Figure label="Budget" value={usd(f.pool)} />
-            <Figure label={third.label} short={third.short} value={third.value} tone={third.tone} learn={third.learn} />
+            {/* Fix all the waste sits beside the figure it fixes and stays until no waste is left; while its draft
+                waits it says so, as the cards do. */}
+            <div id={fixRun ? "fix-all" : undefined} className="flex min-w-0 items-end gap-3">
+              <Figure label={third.label} short={third.short} value={third.value} tone={third.tone} learn={third.learn} />
+              {fixRun && (fixWaiting
+                ? <span className="mb-0.5 whitespace-nowrap rounded-md border border-accent px-2.5 py-1 text-[13px] font-medium text-accent-ink">Draft waiting</span>
+                : <button type="button" data-walk="start" disabled={busy} onClick={() => startAgentRun(fixRun)}
+                    className="mb-0.5 whitespace-nowrap rounded-lg bg-ink px-3 py-1.5 text-[14px] font-medium text-white hover:bg-neutral-800 disabled:opacity-40">
+                    Fix all the waste
+                  </button>)}
+            </div>
           </div>
-          <TeamSwitch s={{ demo, group }} />
+          {/* Level with the figure labels: it names whose figures these are. */}
+          <div className="self-start"><TeamSwitch s={{ demo, group }} /></div>
         </div>
         <div role="tablist" aria-label="Forecast views" className="mt-2 flex gap-4 overflow-x-auto text-[14px] [scrollbar-width:none]">
           {tabs.map((t) => (

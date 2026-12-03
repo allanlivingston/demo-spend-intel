@@ -70,12 +70,23 @@ function askedFix(i: ChipInput): BreakdownRow | undefined {
   return breakdown(i.demo, "all").rows.find((r) => (r.driver.plain ?? r.driver.label) === label && r.side === "fix" && r.state === "open");
 }
 
+/** What the next fix says: "Fix all the waste", "Fix the rest of the waste", or the one source left ("Fix the Jira link"). */
+function fixText(demo: DemoState, group: GroupSelection): string {
+  const sources = wasteSources(demo, group);
+  return sources.length > 1 ? (demo.appliedFixes.length ? "Fix the rest of the waste" : "Fix all the waste") : `Fix the ${SHORT[sources[0].id] ?? sources[0].name.toLowerCase()}`;
+}
+
 /** The next step's chip, naming what it fixes ("Fix the rest of the waste", "Fix the Jira retry loop"), never a bare "Fix it". */
 function nextChip(i: ChipInput, next: ReturnType<typeof nextAction>): ChipSpec | null {
   if (!next.cta) return null;
-  const sources = wasteSources(i.demo, i.group);
-  const text = next.verdict === "fix" ? (sources.length > 1 ? (i.demo.appliedFixes.length ? "Fix the rest of the waste" : "Fix all the waste") : `Fix the ${SHORT[sources[0].id] ?? sources[0].name.toLowerCase()}`) : next.cta.label;
+  const text = next.verdict === "fix" ? fixText(i.demo, i.group) : next.cta.label;
   return { text, primary: true, action: { type: "run", run: { ...next.cta.run, say: text } } };
+}
+
+/** The run behind Fix all the waste beside the Fixable waste figure: the first chip's run, while there is waste to fix. */
+export function fixAllRun(demo: DemoState, group: GroupSelection): StartRun | null {
+  const next = nextAction(demo, group);
+  return next.verdict === "fix" && next.cta ? { ...next.cta.run, say: fixText(demo, group) } : null;
 }
 
 export function chipsFor(i: ChipInput): ChipSpec[] {

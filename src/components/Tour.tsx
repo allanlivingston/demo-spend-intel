@@ -8,7 +8,8 @@ import { useStore } from "@/state/store";
 import { TourMock, type MockKind } from "./TourMocks";
 
 /** fallback: what to highlight when the target isn't on screen (nobody is slowed, so there is no summary line). */
-interface Step { target?: string; fallback?: string; mock?: MockKind; title: string; body: string; advancedBody?: string; narrowBody?: string }
+/** fallbackBody: the text when the fallback is ringed instead of the target. */
+interface Step { target?: string; fallback?: string; mock?: MockKind; title: string; body: string; fallbackBody?: string; advancedBody?: string; narrowBody?: string }
 
 const STEPS: Step[] = [
   {
@@ -16,10 +17,11 @@ const STEPS: Step[] = [
     body: "Spending limits per person stop your busiest engineers, while an AI agent stuck in a loop keeps spending. This app finds that waste, helps you fund the work that's paying off, and slows spending a little instead of locking anyone out.",
   },
   {
-    target: "start-here",
-    fallback: "headline",
+    target: "fix-all",
+    fallback: "start-here",
     title: "Start here",
-    body: "The headline says what needs doing. Press the button under it and Claude drafts the change. Nothing changes until you approve it.",
+    body: "The headline says what needs doing. Press Fix all the waste and Claude drafts the changes. Nothing changes until you approve them.",
+    fallbackBody: "The headline says what needs doing. Press the button under it and Claude drafts the change. Nothing changes until you approve it.",
   },
   {
     target: "forecast-chart",
@@ -202,7 +204,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
           </button>
           <div className="text-[13px] font-medium uppercase tracking-wide text-accent-ink">Welcome tour · {i + 1} of {STEPS.length}</div>
           <h2 className="mt-1 font-serif text-xl">{step.title}</h2>
-          <p className="mt-2 text-[15px] leading-relaxed text-neutral-700">{(typeof window !== "undefined" && window.innerWidth < 1024 && step.narrowBody) || (advanced && step.advancedBody) || step.body}</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-neutral-700">{(typeof document !== "undefined" && step.target && step.fallbackBody && !document.getElementById(step.target) && step.fallbackBody) || (typeof window !== "undefined" && window.innerWidth < 1024 && step.narrowBody) || (advanced && step.advancedBody) || step.body}</p>
           {step.mock && <TourMock key={i} kind={step.mock} />}
           <div className="mt-4 flex items-center gap-2">
             <div className="flex gap-1">
