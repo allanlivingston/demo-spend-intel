@@ -78,10 +78,12 @@ export function Dashboard() {
   // On a phone the chart starts folded, so the recommendations are on screen; tapping Chart opens it.
   const phone = useMedia(PHONE);
   const chartHidden = chartPref ?? (phone || winH < NO_CHART_BELOW);
-  // Once the chat starts on a shorter window the slowed line folds away; opening the daily bars brings it back with them.
+  // Once the chat starts on a shorter window the slowed line folds away, and the daily bars open and close from the tab
+  // row instead (bringing the line back with them while open).
   const dailyOpen = useStore((st) => !!st.dailyOpen);
   const setDailyOpen = useStore((st) => st.setDailyOpen);
-  const summary = !started || winH >= SUMMARY_FROM || dailyOpen;
+  const roomy = !started || winH >= SUMMARY_FROM;
+  const summary = roomy || dailyOpen;
   // With the daily bars open the chart drops to its shortest (120, as once the chat starts), so the chart and the bars
   // together take about the room the chart alone did and the cards below keep theirs.
   const barsOpen = dailyOpen;
@@ -91,7 +93,7 @@ export function Dashboard() {
   const tab = tabs.includes(tab0) ? tab0 : "chart";
   // A tab other than the chart is opened on purpose, so it shows; the chart follows the show/hide choice.
   const open = tab !== "chart" || !chartHidden;
-  const barsLink = tab === "chart" && open && !summary && monthStrip(demo, group).people > 0;
+  const barsLink = tab === "chart" && open && !roomy && monthStrip(demo, group).people > 0;
   // A capped panel that scrolls (a long Users list) fades at its bottom edge while more rows are below, so a row cut
   // by the edge reads as "more below" and stays apart from the conversation under it.
   const panelRef = useRef<HTMLDivElement>(null);
@@ -148,11 +150,11 @@ export function Dashboard() {
               {t === "chart" ? "Chart" : TAB_LABEL[t]}{t === "activity" && auditCount > 0 ? ` (${auditCount})` : ""}
             </button>
           ))}
-          {/* With the slowed line folded away, the daily bars open from here. */}
+          {/* With the slowed line folded away, the daily bars open and close from here. */}
           {barsLink && (
-            <button type="button" onClick={() => { setDailyOpen(true); markUsed("daily-bars"); }}
+            <button type="button" onClick={() => { setDailyOpen(!dailyOpen); markUsed("daily-bars"); }} aria-expanded={dailyOpen}
               className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap py-1.5 text-[13px] text-muted hover:text-ink">
-              Show daily bars<ChevronDown size={14} />
+              {dailyOpen ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={dailyOpen ? "rotate-180" : undefined} />
             </button>
           )}
           {open && (
@@ -175,7 +177,7 @@ export function Dashboard() {
         <div key={epoch} ref={panelRef} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 max-sm:border-b sm:px-4 2xl:max-w-[1008px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
-          {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}
+          {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} barsLink={!barsLink} />}
           {tab === "workstreams" && <Workstreams onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "users" && <Users onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}
           {tab === "agents" && <Agents onFollowUp={(q, c) => ask(q, [c])} busy={busy} />}

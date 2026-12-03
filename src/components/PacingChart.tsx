@@ -33,8 +33,9 @@ function evenTicks(top: number) {
 }
 
 /** height: the plot's height in px (260 by default; the pinned dashboard passes less once the chat starts).
- *  summary: the "slowed" line under the chart (the pinned dashboard drops it when short of room). */
-export function PacingChart({ onDay, snap, height = 260, summary = true }: { onDay?: (question: string, context: string) => void; snap?: Snapshot; height?: number; summary?: boolean }) {
+ *  summary: the "slowed" line under the chart (the pinned dashboard drops it when short of room).
+ *  barsLink: the line carries its own Show/Hide daily bars link (off when the bars open from the tab row). */
+export function PacingChart({ onDay, snap, height = 260, summary = true, barsLink = true }: { onDay?: (question: string, context: string) => void; snap?: Snapshot; height?: number; summary?: boolean; barsLink?: boolean }) {
   const store = useStore();
   const phone = useMedia(PHONE);
   const { advanced, dailyOpen, setDailyOpen } = store;
@@ -266,7 +267,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
         </ResponsiveContainer>
       </div>
       <div className="h-3" />
-      {anyHeld && summary && <DailySummary data={stripDays} pace={pacing(demo, paceGroup)} team={paceTeam} open={!!dailyOpen} onToggle={() => setDailyOpen(!dailyOpen)} />}
+      {anyHeld && summary && <DailySummary data={stripDays} pace={pacing(demo, paceGroup)} team={paceTeam} open={!!dailyOpen} onToggle={barsLink ? () => setDailyOpen(!dailyOpen) : undefined} />}
       {anyHeld && summary && dailyOpen && <DailyStrip data={stripDays} />}
     </div>
   );
@@ -465,7 +466,7 @@ function StripTip({ active, payload, label }: { active?: boolean; payload?: { pa
  * and the step most of it takes. Once nobody is over their own limit, all of it is on people's busiest days, and the
  * line says so (otherwise "On budget" next to "7% slowed" reads as a contradiction). Opens the bars on click.
  */
-function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; team: string | null; open: boolean; onToggle: () => void }) {
+function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; pace: { teamShare: number; capsBlocked: number }; team: string | null; open: boolean; onToggle?: () => void }) {
   const share = pace.teamShare;
   const when = pace.capsBlocked === 0 ? " on people's busiest days" : "";
   const t = (k: StepKey, from = 1) => data.filter((d) => d.day >= from).reduce((a, d) => a + d[k], 0);
@@ -482,10 +483,12 @@ function DailySummary({ data, pace, team, open, onToggle }: { data: StripDay[]; 
         On the current plan, Claude would automatically{" "}
         <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slow</Term>{" "}
         {share100} of {team ? `${team}'s ` : ""}runs{when} (a cheaper model, a short wait or held a few hours).{" "}
-        <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open}
-          className="inline-flex items-center gap-0.5 whitespace-nowrap rounded font-medium text-accent-ink hover:underline">
-          {open ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
-        </button>
+        {onToggle && (
+          <button type="button" onClick={() => { onToggle(); markUsed("daily-bars"); }} aria-expanded={open}
+            className="inline-flex items-center gap-0.5 whitespace-nowrap rounded font-medium text-accent-ink hover:underline">
+            {open ? "Hide daily bars" : "Show daily bars"}<ChevronDown size={14} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
+          </button>
+        )}
       </p>
       {open && (
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
