@@ -15,7 +15,7 @@ const ORDER: RuleLevel[] = ["allow", "ask", "skip"];
 /** Three-way choice of what a rule does. "Apply without asking" is left out where the admin can't act alone. */
 export function LevelPicker({ value, topic, onChange, disabled, levels = ORDER }: { value: RuleLevel; topic: PrefRule["topic"]; onChange: (l: RuleLevel) => void; disabled?: boolean; levels?: RuleLevel[] }) {
   return (
-    <div role="radiogroup" aria-label="What the rule does" className="inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5">
+    <div role="radiogroup" aria-label="What the rule does" className={cx("inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5", disabled && "opacity-50")}>
       {levels.filter((l) => l !== "allow" || canAllow(topic)).map((l) => (
         <button key={l} type="button" role="radio" aria-checked={value === l} disabled={disabled} onClick={() => onChange(l)}
           className={cx("rounded-md px-2.5 py-1 text-[13px]", value === l ? "bg-white font-medium text-ink shadow-sm" : "text-muted hover:text-ink", disabled && "cursor-default")}>
@@ -37,14 +37,17 @@ function Note({ text, children }: { text?: string; children?: React.ReactNode })
   );
 }
 
-/** "Why decline it?" with one-tap reasons. */
-export function WhyAsk({ m }: { m: ChatMessage }) {
+/** "Why decline it?" with one-tap reasons. `closed`: the month's wrap-up came after it unanswered, so its buttons go
+ *  (only the newest message carries live controls, and the wrap-up says nothing else needs the admin). */
+export function WhyAsk({ m, closed }: { m: ChatMessage; closed?: boolean }) {
   const answerWhy = useStore((s) => s.answerWhy);
   const answer = m.why?.answer;
   return (
     <Note text={m.text}>
       {answer ? (
         <div className="mt-2 w-fit rounded-xl bg-black/5 px-3 py-1.5 text-[15px]">{answer}</div>
+      ) : closed ? (
+        <p className="mt-2 border border-transparent py-1.5 text-[14px] text-muted">Not answered.</p>
       ) : (
         <div data-why="" className="mt-2 flex flex-wrap gap-2">
           {DECLINE_REASONS.map((r) => (
@@ -76,8 +79,9 @@ function NextStep({ m }: { m: ChatMessage }) {
   );
 }
 
-/** A suggested rule: shown as a draft, changed or approved in place, then folded to one line. */
-export function RuleSuggestion({ m }: { m: ChatMessage }) {
+/** A suggested rule: shown as a draft, changed or approved in place, then folded to one line. `closed`: the month's
+ *  wrap-up came after it unanswered, so its buttons give way to "Not saved." at the same height. */
+export function RuleSuggestion({ m, closed }: { m: ChatMessage; closed?: boolean }) {
   const { saveRules, dismissRules } = useStore();
   const [levels, setLevels] = useState<RuleLevel[]>(() => (m.rules ?? []).map((r) => r.level));
   const rules = m.rules ?? [];
@@ -116,11 +120,12 @@ export function RuleSuggestion({ m }: { m: ChatMessage }) {
             <div key={r.id} className={cx("mt-1.5", i > 0 && "border-t border-neutral-100 pt-2.5")}>
               <div className="text-[16px] font-medium leading-snug">{ruleQuestion(shown)}</div>
               <div className="mt-0.5 text-[13px] text-muted">{r.basedOn}</div>
-              {rules.length > 1 && <div className="mt-2 flex flex-wrap items-center gap-2"><LevelPicker value={shown.level} topic={r.topic} levels={r.level === "skip" ? ORDER : ORDER.filter((l) => l !== "skip")} onChange={(l) => setLevels(levels.map((x, j) => (j === i ? l : x)))} /></div>}
+              {rules.length > 1 && <div className="mt-2 flex flex-wrap items-center gap-2"><LevelPicker value={shown.level} topic={r.topic} disabled={closed} levels={r.level === "skip" ? ORDER : ORDER.filter((l) => l !== "skip")} onChange={(l) => setLevels(levels.map((x, j) => (j === i ? l : x)))} /></div>}
             </div>
           );
         })}
         <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
+          {closed ? <span className={cx("py-1.5 text-[13px] text-muted", rules.length === 1 && "border border-transparent")}>Not saved.</span> : <>
           <button type="button" onClick={() => dismissRules(m.id)} data-walk="rules-no" className="rounded-md px-2.5 py-1.5 text-[13px] text-muted hover:bg-neutral-100 hover:text-ink">No thanks</button>
           {rules.length > 1 ? (
             <button type="button" onClick={() => saveRules(m.id, levels)} className="rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-white hover:bg-black">Save rules</button>
@@ -133,6 +138,7 @@ export function RuleSuggestion({ m }: { m: ChatMessage }) {
               </button>
             ))
           )}
+          </>}
         </div>
       </div>
     </Note>

@@ -83,8 +83,10 @@ function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; live
     const team = m.recap.team;
     return <RecapCard r={m.recap} earlier={all.slice(all.indexOf(m) + 1).some((x) => x.recap?.team === team)} />;
   }
-  if (m.why) return <WhyAsk m={m} />;
-  if (m.rules) return <RuleSuggestion m={m} />;
+  // A question left unanswered when the wrap-up came loses its buttons: the wrap-up says nothing else needs you.
+  const closed = all.slice(all.indexOf(m) + 1).some((x) => x.recap);
+  if (m.why) return <WhyAsk m={m} closed={closed} />;
+  if (m.rules) return <RuleSuggestion m={m} closed={closed} />;
   if (!m.run) {
     // A plain note from Claude (for example after a decline).
     if (!m.text || m.artifact) return null;
