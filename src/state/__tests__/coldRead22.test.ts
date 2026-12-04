@@ -15,7 +15,8 @@ const answer = (prompt: string, ids: string[]) => offlinePlan({ agent: "chat", p
 test("a Jira-only draft: the risk answer doesn't bring up Opus, and the why answer is about Jira alone", () => {
   expect(answer("What's the risk if I approve it?", ["a-connector"])).toBe("Low. Each change can be undone.");
   const why = answer("Why this change?", ["a-connector"]);
-  expect(why).toMatch(/^It stops the Jira link retrying after 3 failures\. With that, Platform Engineering is forecast at \$[\d,]+\.$/);
+  // Why, not what (cold read 26): the Jira card's facts, then the forecast.
+  expect(why).toMatch(/^Jira link stuck retrying: 9,400 retries since day 14, the Jira login is being refused\. With that, Platform Engineering is forecast at \$[\d,]+\.$/);
   // The full draft still covers every fix.
   expect(answer("What's the risk if I approve it?", ["a-subagents", "a-connector", "a-cache"])).toContain("Opus stays available");
 });

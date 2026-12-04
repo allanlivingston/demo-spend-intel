@@ -143,9 +143,19 @@ function draftAnswer(s: DemoState, p: string, kind: string, ids?: string[]): str
     const after = forecast({ ...s, appliedFixes: [...s.appliedFixes, ...open.map((d) => d.id)] }, g).p50;
     if (/risk/.test(p)) {
       const ids = open.map((d) => d.id);
-      return `Low. Each change can be undone${ids.includes("a-subagents") ? ", and Opus stays available when asked for" : ""}.`;
+      // Undo reverses what the admin applies; a code fix sent to its owner is theirs to ship.
+      return `Low. Each change ${theirs.length ? "you apply " : ""}can be undone${ids.includes("a-subagents") ? ", and Opus stays available when asked for" : ""}.`;
     }
     if (/part/.test(p)) return `Each row stands on its own: ${open.map((d) => `${lc(d.plain ?? d.label)} saves ${usd(recoveryOf(d))}`).join(", ")}. Tell me which to leave out and I will redraft it.`;
+    // "Why these changes?": what shows each one is waste (its card's facts). What they do is the draft's own reply.
+    if (/\bwhy\b/.test(p)) {
+      // Each fix with the first and last facts on its card ("Jira link stuck retrying: 9,400 retries since day 14, the
+      // Jira login is being refused"), in one sentence so the answer stays within three sentences and 70 words.
+      const two = (e: string[]) => (e.length > 1 ? [e[0], e[e.length - 1]] : e).join(", ");
+      const name = (t: string, i: number) => (i === 0 || /^(Jira|Claude)\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+      const facts = open.map((d, i) => `${name(d.plain ?? d.label, i)}: ${two(d.plainEvidence ?? d.evidence)}`);
+      return `${facts.join("; ")}. With ${open.length > 2 ? "all of them" : open.length > 1 ? "both" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
+    }
     return `It ${mine.map((d) => doesOf(d.id, lc(d.plain ?? d.label))).join(" and ")}.${theirs.length ? ` Fixing ${lc(theirs[0].plain ?? theirs[0].label)} is a code change, so it goes to ${ownerOf(theirs[0].id)!.short}, and it counts as saved once sent.` : ""} With ${open.length > 2 ? "all of them" : open.length > 1 ? "both" : "that"}, ${GROUPS[g].name} is forecast at ${usd100(after)}.`;
   }
   if (kind === "rebalance_plan") {
