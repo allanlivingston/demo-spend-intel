@@ -474,6 +474,18 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     }
   }
 
+  // "How did you get $6,100 for the new engineers?": how the ask is worked out, the answer "Why this amount?" gives.
+  // (Left to the FAQ, it shared "new engineers" with the confidence question and got that answer.)
+  const howFigure = /\bhow (did|do|does) (you|it|that|claude) (get|reach|arrive at|come to|come up with|work out|calculate|figure)|\bhow (is|was|are|were) .{0,40}(calculated|worked out|figured|computed|derived)|\bwhere (does|did|do) .{0,40}come from|\bwhat makes up\b/.test(p);
+  const named = dollars(p);
+  if (howFigure && (/new engineers|\bask\b|\bfund|brief|increase|request/.test(p) || (named != null && [budgetAsk(s), newWorkFunding(s)].includes(named)))) {
+    const b = draftCfoBrief(s, "pe");
+    // Once the budget owner has approved, there is no ask left: say what was added instead.
+    const r = recapOf(s, "pe");
+    if (b.requested <= 0 && r.budgetAdded > 0) return plan(`The budget went up by ${usd(r.budgetAdded)} to ${usd(r.after.budget)}, which covers the ${usd100(r.after.lands)} forecast.`, [...base]);
+    return plan(draftAnswer(s, "why this amount", "cfo_brief"), [...base, { tool: "simulate_policy", input: { group: "pe", new_budget: b.newBudget } }, { tool: "get_evidence", input: { group: "pe" } }]);
+  }
+
   // Common wordings of two saved questions that share too few words with their headings to match below ("Why not hard
   // caps?", "How do I explain this to my CFO?").
   const alias = ALIASES.find(([re]) => re.test(p));

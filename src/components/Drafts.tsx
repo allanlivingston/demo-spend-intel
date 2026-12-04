@@ -65,7 +65,7 @@ export function Draft({ x, all }: { x: ChatMessage; all: ChatMessage[] }) {
   const undoPolicy = useStore((s) => s.undoPolicy);
   const busy = busyOf(all);
   // Every draft is reviewed and approved where it is, in the conversation; nothing opens a separate page.
-  const body = <ArtifactCard a={x.artifact!} status={x.artifactStatus} runOf={x.runOf} />;
+  const body = <ArtifactCard a={x.artifact!} status={x.artifactStatus} runOf={x.runOf} live={!superseded && x.artifactStatus !== "declined"} />;
   if (x.artifactStatus === "declined")
     return (
       <div>

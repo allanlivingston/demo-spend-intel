@@ -75,7 +75,7 @@ function TicketLine({ t, children }: { t: Handoff; children: React.ReactNode }) 
   );
 }
 
-function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: ArtifactStatus; runOf?: string }) {
+function PolicyDiffCard({ a, status, runOf, live }: { a: PolicyDiff; status?: ArtifactStatus; runOf?: string; live?: boolean }) {
   const { applyPolicy, undoPolicy, demo, messages } = useStore();
   // Hand-offs drafted in the same run belong to this fix: shown on its rows instead of as separate cards.
   const ticketOf = (driverId: string) =>
@@ -126,7 +126,8 @@ function PolicyDiffCard({ a, status, runOf }: { a: PolicyDiff; status?: Artifact
           </div>
         </div>
       )}
-      <LandingChange before={a.before} after={afterAll} label={theirs.length && mine.length ? "After the changes" : "Forecast"} />
+      {/* A replaced or declined draft keeps the forecast it was drafted with; the rest show today's. */}
+      <LandingChange before={a.before} after={live ? afterAll : a.after} label={theirs.length && mine.length ? "After the changes" : "Forecast"} />
       {!applied && mine.length > 0 && <p className="text-[13px] text-muted">Once applied, each change can be undone here and is logged in Activity.</p>}
       <div className="flex gap-2">
         {!applied ? (
@@ -258,10 +259,10 @@ function HandoffCard({ a }: { a: Handoff }) {
   );
 }
 
-export function ArtifactCard({ a, status, runOf }: { a: Artifact; status?: ArtifactStatus; runOf?: string }) {
+export function ArtifactCard({ a, status, runOf, live }: { a: Artifact; status?: ArtifactStatus; runOf?: string; live?: boolean }) {
   switch (a.kind) {
     case "handoff": return <HandoffCard a={a} />;
-    case "policy_diff": return <PolicyDiffCard a={a} status={status} runOf={runOf} />;
+    case "policy_diff": return <PolicyDiffCard a={a} status={status} runOf={runOf} live={live} />;
     case "rebalance_plan": return <RebalanceCard a={a} status={status} />;
     case "governed_override": return <OverrideCard a={a} status={status} />;
     case "cfo_brief": return <CfoBriefCard a={a} status={status} />;
