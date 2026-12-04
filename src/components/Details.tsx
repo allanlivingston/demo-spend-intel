@@ -120,7 +120,15 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
         {users.length} people{blocked ? <span className="text-bad">&nbsp;· {blocked} go over their monthly limit</span> : null}{slowed ? <span className="text-warn-ink">&nbsp;· {slowed} slowed{overSlowed ? `, including ${overSlowed} who go over their limit` : ""}</span> : null}
         {blocked > 0 && <span className="ml-auto max-sm:hidden">Over limit first</span>}
         {/* The limit each status is measured against, so "over their monthly limit" can be checked against the rows. */}
-        <span className="basis-full">{limitsLine(group === "all" ? GROUP_IDS : [group], users.some((u) => u.isNew))}</span>
+        <span className="flex basis-full flex-wrap items-center gap-x-3">
+          <span className="flex-1">{limitsLine(group === "all" ? GROUP_IDS : [group], users.some((u) => u.isNew))}</span>
+          {/* In the header, not under the rows: once the chat starts the pinned panel is short and the rows' end is out of view. */}
+          {users.length > FIRST && (
+            <button type="button" onClick={() => setAll(!all)} className="font-medium text-accent-ink hover:underline">
+              {all ? "Show fewer" : `Show all ${users.length} people`}
+            </button>
+          )}
+        </span>
       </div>
       <div>
         <div className={cx("grid gap-2", cols, " bg-white px-4 py-1.5 text-[12px] uppercase tracking-wide text-muted")}>
@@ -149,9 +157,10 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
             </div>
           );
         })}
-        {users.length > FIRST && (
-          <button type="button" onClick={() => setAll(!all)} className="w-full border-t border-neutral-100 px-4 py-2 text-left text-[13px] font-medium text-accent-ink hover:bg-neutral-50">
-            {all ? "Show fewer" : `Show all ${users.length} people`}
+        {/* After the whole list, a way back without scrolling up to the header. */}
+        {all && (
+          <button type="button" onClick={() => setAll(false)} className="w-full border-t border-neutral-100 px-4 py-2 text-left text-[13px] font-medium text-accent-ink hover:bg-neutral-50">
+            Show fewer
           </button>
         )}
       </div>
