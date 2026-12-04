@@ -169,7 +169,11 @@ export const TOOLS: ToolDef[] = [
       const tg = single(g);
       return {
         data: { before, after: aft, change_in_p50: aft.p50 - before.p50, ...(a.rebalance && tg ? (() => { const rp = rebalancePlan(d, tg); return { moved: rp.moved, max_target_change_pct: Math.round(MAX_TARGET_CHANGE * 100), largest_target_change: { workstream: rp.largestChange.name, pct: Math.round(rp.largestChange.share * 100) } }; })() : {}), ...(typeof a.new_budget === "number" && g !== "all" ? { budget_increase: a.new_budget - forecast(d, g).pool, current_budget: forecast(d, g).pool } : {}), work_at_risk_before: throttle(d, tg).value, work_at_risk_after: throttle(after, tg).value, applied: false },
-        summary: `With the fix: forecast ${usd(aft.p50)} instead of ${usd(before.p50)} (${aft.status.toLowerCase()})`,
+        // A forecast that doesn't move is said once: "With a $46,100 budget: forecast $46,100 (on budget)", or, with
+        // nothing changed, "Forecast stays $46,100 (over budget)". Never "$46,100 instead of $46,100".
+        summary: aft.p50 !== before.p50 ? `With the fix: forecast ${usd(aft.p50)} instead of ${usd(before.p50)} (${aft.status.toLowerCase()})`
+          : typeof a.new_budget === "number" ? `With a ${usd(a.new_budget)} budget: forecast ${usd(aft.p50)} (${aft.status.toLowerCase()})`
+          : `Forecast stays ${usd(aft.p50)} (${aft.status.toLowerCase()})`,
       };
     },
   },

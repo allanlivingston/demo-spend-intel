@@ -252,7 +252,8 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const mine = driverEffects(s, "pe").filter((e) => e.driver.kind === "waste" && !e.fixed && !waitingOnOwner(s, e.driver.id) && !isDeclined(s, e.driver.id) && (!ids || ids.includes(e.driver.id))).map((e) => e.driver.id);
     const sim = kind === "policy_diff" ? [{ tool: "simulate_policy", input: { group: "pe", apply_fixes: mine } }]
       : kind === "rebalance_plan" ? [{ tool: "simulate_policy", input: { group: "pe", rebalance: true } }]
-      : kind === "cfo_brief" ? [{ tool: "simulate_policy", input: { group: "pe", new_budget: draftCfoBrief(s, "pe").newBudget } }, { tool: "get_evidence", input: { group: "pe" } }] : [];
+      // "If the budget owner says no" checks the forecast with nothing approved, not with the new budget.
+      : kind === "cfo_brief" ? [{ tool: "simulate_policy", input: /says no/.test(p) ? { group: "pe" } : { group: "pe", new_budget: draftCfoBrief(s, "pe").newBudget } }, { tool: "get_evidence", input: { group: "pe" } }] : [];
     return plan(draftAnswer(s, p, kind, ids), [...base, ...sim]);
   }
 
