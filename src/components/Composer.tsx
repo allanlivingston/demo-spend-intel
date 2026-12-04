@@ -97,10 +97,26 @@ function useFirstLine(chips: ChipSpec[]) {
   return { ref, fit };
 }
 
+/** A used chip holds the row still: the chips don't slide under the pointer, so a quick second click can't hit another
+ *  chip. The row stays as it was until the answer finishes (at least HOLD_MS, for actions with no answer to wait for). */
+const HOLD_MS = 600;
+
 export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip: (c: ChipSpec) => void; onJump?: () => void }) {
   const busy = busyOf(useStore((s) => s.messages));
   const phone = useMedia(PHONE);
-  const line = useFirstLine(chips);
+  const [held, setHeld] = useState<{ chips: ChipSpec[]; used: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!held || busy) return;
+    const t = setTimeout(() => setHeld(null), Math.max(0, held.at + HOLD_MS - Date.now()));
+    return () => clearTimeout(t);
+  }, [held, busy]);
+  const shown = held?.chips ?? chips;
+  // The chips are disabled while held or busy, so only a live chip (or its words typed) gets here.
+  const pick = (c: ChipSpec) => {
+    setHeld({ chips, used: c.text, at: Date.now() });
+    onChip(c);
+  };
+  const line = useFirstLine(shown);
   const [text, setText] = useState("");
   const send = () => {
     const q = text.trim();
@@ -114,7 +130,7 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
     const chip = chips.find((c) => c.text.toLowerCase() === said);
     const { demo, group } = useStore.getState();
     const step = stepButton(demo, group);
-    if (chip) onChip(chip);
+    if (chip) pick(chip);
     else if (step && step.text.toLowerCase() === said) startAgentRun(step.run);
     else if (!declineByText(q)) ask(q);
   };
@@ -145,16 +161,18 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
         <div className="mt-2 flex items-start gap-2 max-sm:flex-col max-sm:items-end max-sm:gap-1">
         {/* A phone scrolls the chips sideways; a wider screen shows those that fit on one line (see useFirstLine). */}
         <div ref={line.ref} className="flex min-w-0 flex-1 gap-1.5 max-sm:w-full overflow-x-auto [scrollbar-width:none] sm:h-7 sm:flex-wrap sm:overflow-x-visible sm:overflow-y-clip">
-            {chips.map((c, i) => (
+            {shown.map((c, i) => (
               <button
                 key={c.text}
                 type="button"
-                onClick={() => onChip(c)}
+                onClick={() => pick(c)}
+                disabled={!!held || busy}
                 aria-hidden={i >= line.fit || undefined}
                 className={cx(
-                  "h-7 shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[14px] leading-[19px]",
+                  "h-7 shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-[14px] leading-[19px] disabled:cursor-default",
                   i >= line.fit && "invisible",
-                  c.primary ? "border-accent/40 bg-orange-50 font-[450] text-accent-ink hover:bg-orange-100" : "border-black/10 bg-white text-ink hover:bg-black/[0.03]",
+                  held?.used === c.text && "opacity-40",
+                  c.primary ? "border-accent/40 bg-orange-50 font-[450] text-accent-ink enabled:hover:bg-orange-100" : "border-black/10 bg-white text-ink enabled:hover:bg-black/[0.03]",
                 )}
               >
                 {c.text}
