@@ -22,7 +22,8 @@ test("\"Who is over their limit?\" gives the Users tab's counts, not the private
     expect(a.calls.map((c) => c.tool)).toEqual(["people_summary"]);
   }
   expect(q("Who is over their limit?", fixed).text).toContain("9 people on Platform Engineering go over their monthly limit this month, all of them new engineers.");
-  expect(q("Who is over their limit?", done).text).toMatch(/^Nobody on Platform Engineering goes over their monthly limit this month\. Nobody is slowed either\./);
+  // Funded (cold read 25): the Users tab still lists the 9 as over their limit, marked Funded, so chat counts them too.
+  expect(q("Who is over their limit?", done).text).toMatch(/^9 people on Platform Engineering go over their monthly limit this month, all of them new engineers, and the added budget covers their work\. Nobody is slowed\./);
   expect(q("Who spends the most?", start).text).toMatch(/^Chat doesn't name or rank people\./);
 });
 

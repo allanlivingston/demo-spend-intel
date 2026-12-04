@@ -403,9 +403,13 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const newOver = over.filter((m) => m.cohort === "new").length;
     const overSlowed = over.filter((m) => slowedIds.has(m.id)).length;
     const newSlowed = over.some((m) => m.cohort === "new" && slowedIds.has(m.id));
-    const who = over.length === 0 ? `Nobody on ${team} goes over their monthly limit this month.`
-      : `${over.length} people on ${team} go over their monthly limit this month${newOver === over.length ? `, all of them new engineers` : newOver ? `, ${newOver} of them new engineers` : ""}.`;
-    const slowed = pc.members.length === 0 ? (over.length ? " Nobody is slowed." : " Nobody is slowed either.")
+    // Everyone who goes over, as the Users tab lists them: those the added budget covers ("Funded") count too.
+    const all = memberProjections(s, g).filter((m) => m.blockDay !== null);
+    const funded = all.length - over.length;
+    const newAll = all.filter((m) => m.cohort === "new").length;
+    const who = all.length === 0 ? `Nobody on ${team} goes over their monthly limit this month.`
+      : `${all.length} people on ${team} go over their monthly limit this month${newAll === all.length ? `, all of them new engineers` : newAll ? `, ${newAll} of them new engineers` : ""}${funded === all.length ? ", and the added budget covers their work" : funded ? `; the added budget covers ${funded} of them` : ""}.`;
+    const slowed = pc.members.length === 0 ? (all.length ? " Nobody is slowed." : " Nobody is slowed either.")
       : ` Claude slows runs for ${pc.members.length} people${overSlowed ? `, including ${overSlowed} who go over their limit` : ""}${newOver && !newSlowed ? `; the new engineers aren't slowed, because their work is producing results` : ""}.`;
     return plan(`${who}${slowed} The Users tab lists each person; chat doesn't name or rank people.`, calls);
   }

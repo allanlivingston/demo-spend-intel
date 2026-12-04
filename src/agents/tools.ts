@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ownerOf, newWorkFunding,
   breakdown, draftCfoBrief, draftHandoff, draftOverride, draftPolicyDiff, draftRebalance, evidenceTier, forecast,
   GROUPS, kpis, MAX_TARGET_CHANGE, overrideRate, rebalancePlan, throttle, windowsCounterfactual, confidenceOf,
-  type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver, overLimitOf } from "@/engine";
+  type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver, overLimitOf, memberProjections } from "@/engine";
 import type { AgentId, StepPhase } from "./types";
 import { answerArch } from "./arch";
 import { inView } from "./viewScope";
@@ -362,6 +362,8 @@ function overlapOf(demo: DemoState, g: GroupId) {
   const growth = breakdown(demo, g).rows.find((x) => x.driver.kind === "growth");
   return {
     of_them_new_engineers: n.newOver,
+    // The Users tab lists these as "Funded": over their limit, and the approved budget covers their work.
+    also_over_their_limit_but_funded: memberProjections(demo, g).filter((m) => m.blockDay !== null).length - n.over,
     of_them_new_engineers_already_over_today: over.filter((m) => m.cohort === "new" && m.blockDay! <= TODAY).length,
     // One sentence, so the results stay with the whole group they belong to, not the ones over their limit.
     // Results, caveats and the confidence rating as separate sentences, so a caveat isn't read as the confidence.
