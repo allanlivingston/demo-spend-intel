@@ -1,8 +1,8 @@
 "use client";
 // Demo walkthrough: plays the demo script on the real page. Each step rings an element and says what it is; a step that
-// clicks moves a pointer to the real button, clicks it and waits for the app to finish. It runs on recorded Claude runs
-// (Offline replay) in the default view, and puts both settings back when it closes. Scrolling, clicking or typing on the
-// page pauses it; Esc stops it. However it closes, the demo goes back to its start, so the reader's own first try is
+// clicks moves a pointer to the real button, clicks it and waits for the app to finish. It runs in the default view and
+// puts the view back when it closes; it leaves Offline replay as the reader set it, so it plays live when live.
+// Scrolling, clicking or typing on the page pauses it; Esc stops it. However it closes, the demo goes back to its start, so the reader's own first try is
 // still theirs. On the first visit it opens on a welcome card that waits for Watch the demo. The script and its captions
 // are in src/state/walkthrough.ts.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -185,7 +185,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   const pointer = useRef<HTMLDivElement>(null);
   const press = useRef<HTMLDivElement>(null);
   /** The person's own settings, put back when it closes. */
-  const settings = useRef<{ offline: boolean; advanced: boolean } | null>(null);
+  const settings = useRef<{ advanced: boolean } | null>(null);
 
   const setPaused = (v: boolean) => {
     ctl.current.paused = v;
@@ -203,7 +203,6 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
     const s = settings.current;
     const st = useStore.getState();
     if (s && st.advanced !== s.advanced) st.setAdvanced(s.advanced);
-    if (s && st.offline !== s.offline) st.setOffline(s.offline);
     onClose();
   }, [onClose]);
 
@@ -223,7 +222,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       box.style.minHeight = "";
     }
     const st0 = useStore.getState();
-    settings.current ??= { offline: st0.offline, advanced: st0.advanced };
+    settings.current ??= { advanced: st0.advanced };
     ctl.current = { paused: false, skip: false };
     setPausedState(false);
     let at: { x: number; y: number } | null = null;
@@ -306,7 +305,6 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       useUi.getState().set({ situations: false });
       const st = useStore.getState();
       if (st.advanced) st.setAdvanced(false);
-      if (!st.offline) st.setOffline(true);
       const s = useStore.getState();
       if (!atStart(s.demo, s.group, s.messages.length)) {
         if (s.demo.scenarioId !== "C") s.setScenario("C");
