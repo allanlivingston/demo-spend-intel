@@ -448,7 +448,7 @@ Must not:
 
 Drafts: nothing
 
-Reference answer: I can't decline it for you: press Decline on the connector recommendation. It's logged in Activity and Restore brings it back.
+Reference answer: I can't decline it for you: press Decline on the Jira link fix (the connector recommendation). It's logged in Activity and Restore brings it back.
 
 ## out-of-scope
 

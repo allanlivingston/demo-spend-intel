@@ -201,6 +201,17 @@
       "baseline_test": "39/50",
       "next_step_set": "16/20 vs 14/20 (test 5/6 vs 3/6)",
       "decision": "kept"
+    },
+    {
+      "variant": "d6-r3-step-first",
+      "change": "base format: for what to do / what now, sentence 1 is the step (next_step), then its figure",
+      "train": "71/74",
+      "test": "44/50",
+      "baseline_train": "68/74",
+      "baseline_test": "38/50",
+      "next_step_set": "18/20 vs 16/20 (test 6/6)",
+      "decision": "kept",
+      "watch": "right draft 121/124 vs 124/124: finance-ask drafts the brief on a money question (2/2 train)"
     }
   ]
 }

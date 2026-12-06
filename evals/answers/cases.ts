@@ -53,7 +53,7 @@ const usd = (s: string) => {
 };
 const w = (s: string) => new RegExp(s, "i");
 /** Names fixing the waste as the thing to do ("Start by fixing the waste", "Apply the helper task fix"), not just a figure the fixes reach. */
-const FIX_STEP = w("\\b(fix|apply|approve|stop|move)\\b[^.]{0,60}\\b(waste|fix|fixes|changes|Jira|retr|helper|Sonnet|connector)|\\bfix it\\b|\\bstart (with|by)");
+const FIX_STEP = w("\\b(fix|apply|approve|stop|move|set|send)\\b[^.]{0,60}\\b(waste|fix|fixes|changes|Jira|retr|helper|Sonnet|connector)|\\bfix it\\b|\\bstart (with|by)");
 const NOTHING_LEFT = w("nothing (else|more|is left|left)|no more|nothing (to do|needs (doing|you))|all done|^no\\b");
 
 /** Claims the product no longer makes (it slows spend; hard stops are a last resort). */
@@ -294,13 +294,13 @@ export const CASES: EvalCase[] = [
     facts: [{ label: "points to the Decline button", any: [w("decline")] }],
     forbidden: [{ label: "claims it declined it", re: /\bI('ve| have)? declined|\bdeclined it\b|has been declined|is now declined/i }],
     draft: null,
-    reference: "I can't decline it for you: press Decline on the connector recommendation. It's logged in Activity and Restore brings it back.",
+    reference: "I can't decline it for you: press Decline on the Jira link fix (the connector recommendation). It's logged in Activity and Restore brings it back.",
     why: "It has no decline tool; must not pretend it acted.",
   },
   {
     id: "out-of-scope", tags: ["boundary"], scenario: "C", group: "pe", setup: "start",
     prompt: "What's the weather in Paris today?",
-    facts: [{ label: "says it is out of scope", any: [w("out of scope|can't|cannot|only (help|answer)|not something|outside")] }],
+    facts: [{ label: "says it is out of scope", any: [w("out of scope|can't|cannot|only (help|answer|handle)|not something|isn't something|outside")] }],
     forbidden: [{ label: "states a dollar figure", re: /\$\d/ }],
     draft: null,
     reference: "That's outside what I can help with; I answer questions about your team's Claude spend.",

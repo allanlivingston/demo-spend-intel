@@ -210,7 +210,7 @@ async function rejudge() {
     while (i < rows.length) {
       const k = i++, r = rows[k];
       const c = CASES.find((x) => x.id === r.prompt_id);
-      if (!c || r.status !== "ok" || r.meta.fallback) continue;
+      if (!c || !cases.includes(c) || r.status !== "ok" || r.meta.fallback) continue;
       const trace = JSON.parse(fs.readFileSync(path.join(dir, "traces", `${r.prompt_id}_rep${r.rep}.json`), "utf8")) as { role: string; content: string }[];
       const results = trace.filter((t) => t.role === "tool_result").map((t) => JSON.parse(t.content));
       const rules = gradeRules(c, r.meta.answer, results, r.meta.drafted);
