@@ -1,12 +1,13 @@
 // The end of the work: a recap once everything open is handled, and chips that point forward instead of trailing off.
-import { beforeAll, describe, expect, test } from "vitest";
-import { forecast, initialState, setAdvancedView, type DemoState } from "@/engine";
+import { describe, expect, test } from "vitest";
+import { inDefaultView } from "@/__tests__/helpers";
+import { forecast, initialState, type DemoState } from "@/engine";
 import { anythingDone, questionOpen, recapOf, recapText, shouldRecap, stillTrue, whatNext } from "@/state/recap";
 import { offlinePlan } from "@/agents/offline";
 import { chipsFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
 
-beforeAll(() => setAdvancedView(false));
+inDefaultView();
 
 /** "Waste and new work" after Fix all (the cache fix goes to its owner), Apply, and the approved brief. */
 function finished(): DemoState {

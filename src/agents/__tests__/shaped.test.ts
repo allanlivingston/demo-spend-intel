@@ -1,12 +1,13 @@
 // The shaped answer architecture (the default; ANSWER_ARCH=base gives the earlier setup): tools that return what each
 // question needs, so the figures and the rules come from the tool rather than the prompt.
-import { afterEach, beforeAll, describe, expect, test } from "vitest";
-import { initialState, setAdvancedView, type DemoState } from "@/engine";
+import { afterEach, describe, expect, test } from "vitest";
+import { inDefaultView } from "@/__tests__/helpers";
+import { initialState, type DemoState } from "@/engine";
 import { callTool, toolsFor } from "@/agents/tools";
 import { systemPrompt, userPrompt } from "@/agents/prompts";
 import { routeHint } from "@/agents/arch";
 
-beforeAll(() => setAdvancedView(false));
+inDefaultView();
 afterEach(() => { delete process.env.ANSWER_ARCH; });
 const shaped = () => { process.env.ANSWER_ARCH = "shaped"; };
 const base = () => { process.env.ANSWER_ARCH = "base"; };

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
+import { inView } from "@/agents/viewScope";
 import {
-  breakdown, distanceOffPace, forecast, headline, initialState, kpis, levelWithHysteresis, nudge,
+  agentsOf, driverEffects, breakdown, distanceOffPace, forecast, headline, initialState, kpis, levelWithHysteresis, nudge,
   memberProjections, rebalancePlan, recoveryOf, SCENARIOS, throttle, TODAY, workstreamPaces, gate, rng, type DemoState, type NudgeLevel,
 } from "@/engine";
 
@@ -149,4 +150,25 @@ test("a fix never changes what anyone has already spent: it moves only the days 
   const before = memberProjections(s, "pe");
   const after = memberProjections(fixed, "pe");
   before.forEach((m, i) => expect(after[i].cumulative[TODAY - 1]).toBeCloseTo(m.cumulative[TODAY - 1], 6));
+});
+
+describe("Agents tab", () => {
+  test("a waste row is named as its card is, with the card's saving; every row is the month's forecast", () => inView(false, () => {
+    const s = initialState("C");
+    for (const e of driverEffects(s, "pe").filter((x) => x.driver.kind === "waste")) {
+      const row = agentsOf(s, "pe").find((a) => a.id === e.driver.id)!;
+      expect(row.label).toBe(e.driver.plain);
+      expect(row.saves).toBe(recoveryOf(e.driver));
+      // The whole month, like every other row; what it adds from today stays with the row for Claude's answers.
+      expect(row.landing).toBe(Math.round((e.sunk + e.forward) / 100) * 100);
+      expect(row.adds).toBe(e.forward);
+    }
+    expect(agentsOf(s, "pe").find((r) => r.id === "a-subagents")?.adds).toBe(4_800);
+  }));
+
+  test("the new engineers' row is running, and Funded once the budget is raised", () => inView(false, () => {
+    const s = initialState("C");
+    expect(agentsOf(s, "pe").find((r) => r.id === "b-newhires")?.state).toBe("running");
+    expect(agentsOf({ ...s, budgetRevisions: { pe: 46_100 } }, "pe").find((r) => r.id === "b-newhires")?.state).toBe("funded");
+  }));
 });

@@ -1,11 +1,10 @@
 // The admin can name their own amount for the budget owner brief ("ask for $2,000"); without one it asks for the rest.
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { expect, test } from "vitest";
+import { inDefaultView } from "@/__tests__/helpers";
 import { draftCfoBrief, initialState, newWorkFunding, setAdvancedView } from "@/engine";
 import { callTool } from "../tools";
 
-// The default view: the advanced view adds the planned SOC 2 sprint to the forecast.
-beforeAll(() => setAdvancedView(false));
-afterAll(() => setAdvancedView(true));
+inDefaultView();
 
 const s = initialState("C");
 const fixed = { ...s, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };

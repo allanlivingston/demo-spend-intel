@@ -118,3 +118,34 @@ test("declining the last open card keeps the month open while its Undo is up, th
   st().setJustDeclined(null);
   expect(open()).toBe(false);
 });
+
+test("funded first, then the fixes: No thanks on the rules doesn't post \"Budget is now $46,100\" again", () => {
+  st().approveRevision("pe", 46_100);
+  st().applyPolicy(["a-connector", "a-subagents", "a-cache"]);
+  const proposal = last();
+  expect(proposal.rulesStatus).toBe("proposed");
+  const count = st().messages.length;
+  st().dismissRules(proposal.id);
+  expect(st().messages).toHaveLength(count);
+  expect(st().messages.some((m) => m.held)).toBe(false);
+  expect(last().text ?? "").not.toMatch(/Budget is now/);
+});
+
+test("undo after a fix that offered a rule posts one reply, not the held view first", () => {
+  st().approveRevision("pe", 46_100);
+  st().applyPolicy(["a-connector"]);
+  const before = st().messages.length;
+  st().undoPolicy(["a-connector"]);
+  const added = st().messages.slice(before);
+  expect(added).toHaveLength(1);
+  expect(added[0].text).toMatch(/^Undone: Jira link stuck retrying\./);
+  expect(st().messages.some((m) => m.held)).toBe(false);
+});
+
+test("undo closes the rule question about the fix it undid", () => {
+  st().applyPolicy(["a-connector"]);
+  expect(st().messages.some((m) => m.rulesStatus === "proposed")).toBe(true);
+  st().undoPolicy(["a-connector"]);
+  expect(st().messages.some((m) => m.rulesStatus === "proposed" || m.rules?.length)).toBe(false);
+  expect(st().messages.some((m) => /Want a rule/.test(m.text ?? ""))).toBe(false);
+});

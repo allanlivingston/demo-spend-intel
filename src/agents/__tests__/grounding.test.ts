@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { figuresIn, ground, stripDashes } from "@/agents/grounding";
 import { callTool, TOOLS, type ToolContext } from "@/agents/tools";
 import { initialState } from "@/engine";
+import { inView } from "@/agents/viewScope";
 
 describe("grounding", () => {
   const results = [{ p50: 50_400, recoverable: 4_100, pct: 0.286, evidence: ["9,400 retries since day 14"] }];
@@ -34,6 +35,17 @@ describe("tools", () => {
     const before = JSON.stringify(c.demo);
     callTool(c, "simulate_policy", { apply_fixes: ["a-connector"] });
     expect(JSON.stringify(c.demo)).toBe(before);
+  });
+  test("a what-if that doesn't move the forecast says it once; one that does gives before and after", () => inView(false, () => {
+    const fixed = { ...initialState("C"), appliedFixes: ["a-connector", "a-subagents", "a-cache"], handedOff: ["a-cache"] };
+    const simulate = (demo: typeof fixed, input: object) => callTool({ demo, group: "pe", artifacts: [] }, "simulate_policy", input).output.summary;
+    expect(simulate(fixed, { group: "pe", new_budget: 46_100 })).toBe("With a $46,100 budget: forecast $46,100 (on budget)");
+    expect(simulate(fixed, { group: "pe" })).toBe("Forecast stays $46,100 (over budget)");
+    expect(simulate(initialState("C"), { group: "pe", apply_fixes: ["a-subagents"] })).toMatch(/^With the fix: forecast \$[\d,]+ instead of \$56,900 \(over budget\)$/);
+  }));
+  test("the evidence step names confidence and the share slowed, no cut-off day or at-risk figure", () => {
+    const ev = TOOLS.find((t) => t.name === "get_evidence")!;
+    expect(ev.run({ demo: initialState("C"), group: "pe", artifacts: [] }, { group: "pe" }).summary).toMatch(/^(High|Medium|Low) confidence; about \d+% of runs slowed each day$/);
   });
   test("tool outputs never include member IDs", () => {
     const c: ToolContext = { demo: initialState("B"), group: "pe", artifacts: [] };

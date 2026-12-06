@@ -1,10 +1,10 @@
 // The walkthrough's captions say what the app shows at that point, with the engine's figures.
-import { afterAll, beforeAll, expect, test } from "vitest";
-import { initialState, setAdvancedView, type DemoState } from "@/engine";
-import { atStart, WALK, walkText } from "../walkthrough";
+import { expect, test } from "vitest";
+import { inDefaultView } from "@/__tests__/helpers";
+import { initialState, type DemoState } from "@/engine";
+import { atStart, dwell, WALK, walkText } from "../walkthrough";
 
-beforeAll(() => setAdvancedView(false));
-afterAll(() => setAdvancedView(true));
+inDefaultView();
 
 const start = initialState("C");
 const applied: DemoState = { ...start, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
@@ -39,4 +39,12 @@ test("it starts over unless the month is at its opening", () => {
   expect(atStart(start, "all", 0)).toBe(false);
   expect(atStart(applied, "pe", 0)).toBe(false);
   expect(atStart(initialState("A"), "pe", 0)).toBe(false);
+});
+
+test("a step that reads a card adds the card's words, up to 12 seconds; a caption alone stays 5 to 9", () => {
+  const t = { title: "The budget owner brief", body: "Request +$6,100 for Platform Engineering, $40,000 to $46,100. Here the demo marks the budget owner's answer." };
+  expect(dwell(t)).toBe(1000 + 20 * 250);
+  expect(dwell(t, 40)).toBe(1000 + 20 * 250 + 40 * 125);
+  expect(dwell(t, 400)).toBe(12_000);
+  expect(dwell({ title: "a", body: "b" })).toBe(5000);
 });

@@ -1,10 +1,10 @@
 // Past days show the waste and the new engineers from the day each started, instead of a flat past and a jump at
 // today. The totals are booked figures and never move.
-import { afterAll, beforeAll, expect, test } from "vitest";
-import { forecast, initialState, setAdvancedView, TODAY } from "@/engine";
+import { expect, test } from "vitest";
+import { inDefaultView } from "@/__tests__/helpers";
+import { forecast, initialState, TODAY } from "@/engine";
 
-beforeAll(() => setAdvancedView(false));
-afterAll(() => setAdvancedView(true));
+inDefaultView();
 
 const daily = () => {
   const f = forecast(initialState("C"), "pe");

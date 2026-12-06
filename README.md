@@ -53,7 +53,7 @@ npm run dev -- -p 3123     # http://localhost:3123
 A live run that fails or writes a number the engine didn't produce falls back to replay. Other commands:
 
 ```bash
-npm test                 # engine, pacing, grounding and click-flow tests
+npm test                 # engine, answers, chips, drafts and click-flow tests, one file per feature
 npm run typecheck
 npm run lint
 npm run walk -- C pe     # print the guided flow: chips, answers and drafts at each step

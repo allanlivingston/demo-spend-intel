@@ -1,9 +1,9 @@
 // Two runs at once on one server, one per view, must never read each other's view.
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, test } from "vitest";
 import { initialState, isAdvanced, setAdvancedView } from "@/engine";
 import { inView } from "../viewScope";
 import { callTool, toolsFor } from "../tools";
-import { runAgent } from "../runAgent";
+import { runAgent, scoped } from "../runAgent";
 import type { AgentRequest } from "../types";
 
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -50,4 +50,10 @@ describe("view per request", () => {
     expect(def).toBe(alone.def);
     expect(adv).not.toBe(def);
   });
+});
+
+test("in the all-teams view, the one team over budget is named as such", () => {
+  const demo = initialState("C");
+  expect(scoped({ demo, group: "all" }, "Platform Engineering is now forecast at $48,200.")).toBe("Platform Engineering, the team over budget, is now forecast at $48,200.");
+  expect(scoped({ demo, group: "pe" }, "Platform Engineering is forecast at $48,200.")).toBe("Platform Engineering is forecast at $48,200.");
 });
