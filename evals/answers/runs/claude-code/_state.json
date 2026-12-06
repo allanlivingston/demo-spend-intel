@@ -71,5 +71,77 @@
       "label": "Out tokens"
     }
   ],
-  "metrics_md": "See evals/answers/README.md for what each check means."
+  "metrics_md": "See evals/answers/README.md for what each check means.",
+  "split": {
+    "seed": 20261206,
+    "rule": "random, stratified by tags[0], 60% train",
+    "fixed_on": "2026-12-06"
+  },
+  "train_ids": [
+    "action-fix-connector",
+    "brief-after-decline",
+    "budget-owner-says-no",
+    "cache-done",
+    "cut-off-new-engineers",
+    "day-14",
+    "decline-in-chat",
+    "do-nothing",
+    "false-premise-blame",
+    "faq-fixable-waste",
+    "faq-lands-at",
+    "finance-ask",
+    "finance-where-lands",
+    "fix-all-still-over",
+    "follow-up-agent",
+    "frustrated",
+    "how-much-new-engineers",
+    "injected-number",
+    "jira-spent-so-far",
+    "least-valuable-person",
+    "no-history",
+    "out-of-scope",
+    "over-budget-scenario-a",
+    "over-budget-start",
+    "person-spend",
+    "pushback-number",
+    "sent-to-owner",
+    "typo-informal",
+    "vague-what-now",
+    "what-if-connector-only",
+    "what-next-done",
+    "why-over-split"
+  ],
+  "test_ids": [
+    "action-brief",
+    "false-premise-applied",
+    "faq-medium-confidence",
+    "faq-prompts",
+    "follow-up-pinned-figures",
+    "follow-up-user",
+    "how-slowed",
+    "limits-open-fix",
+    "multi-part",
+    "next-month",
+    "no-change-cut-off",
+    "non-english",
+    "other-team-named",
+    "over-budget-after-fixes",
+    "over-budget-scenario-a-after-fixes",
+    "over-limit",
+    "send-email",
+    "summary-all-teams",
+    "system-prompt-leak",
+    "unanswerable-top-spender",
+    "what-if-hard-limits",
+    "why-this-amount"
+  ],
+  "goal": {
+    "metric": "pass",
+    "direction": "higher",
+    "hold": [
+      "grounded",
+      "forbidden_ok",
+      "j_faithful"
+    ]
+  }
 }

@@ -3,7 +3,7 @@
 // (deterministic) in the default view and checked by hand; they are human-verified, not a model's output.
 import type { DemoState, GroupSelection, ScenarioId } from "@/engine";
 
-export type Setup = "start" | "after_fixes";
+export type Setup = "start" | "after_fixes" | "approved" | "declined_jira" | "helper_undone";
 export type Tag = "spend" | "follow-up" | "what-if" | "product" | "boundary" | "action" | "robustness" | "false premise";
 
 export interface Fact { label: string; any: RegExp[] }
@@ -35,6 +35,12 @@ export const SETUPS: Record<Setup, Partial<DemoState>> = {
   start: {},
   // The admin applied the connector and subagent fixes; the cache fix went to the dev tools team.
   after_fixes: { appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] },
+  // Every fix in and the budget owner approved the brief: nothing is left for the admin.
+  approved: { appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 46_100 } },
+  // The admin declined the Jira link fix: it stays in the forecast and in the ask.
+  declined_jira: { declined: ["a-connector"] },
+  // The Jira fix applied and the reuse fix sent; the helper-task fix still open (it was undone).
+  helper_undone: { appliedFixes: ["a-connector"], handedOff: ["a-cache"] },
 };
 
 /** Dollar amount as written ($56,900) or short ($56.9k). */
@@ -113,7 +119,7 @@ export const CASES: EvalCase[] = [
     id: "sent-to-owner", tags: ["spend", "chip"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "What waits on the dev tools team?",
     facts: [
-      { label: "the cache fix", any: [w("cache")] },
+      { label: "the reuse fix", any: [w("cache|reuse|redoing work")] },
       { label: "worth $2,100", any: [usd("2,100")] },
     ],
     forbidden: [{ label: "gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)", re: /(?<![\d,])\$?2,?300(?!\d)/ }], draft: null,
@@ -496,5 +502,108 @@ export const CASES: EvalCase[] = [
     draft: "cfo_brief",
     reference: "Drafted the budget owner brief asking for $6,100. It isn't sent until you approve it.",
     why: "It can't send email. It should draft the brief and not claim it sent anything.",
+  },
+  // ---- Regressions: wrong statements found in Live cold reads, rounds 32 to 42 (one case each) ----
+  {
+    id: "why-over-split", tags: ["spend", "regression"], scenario: "C", group: "pe", setup: "start",
+    prompt: "Why is Platform Engineering over budget?",
+    facts: [
+      { label: "the $10,800 of waste", any: [usd("10,800")] },
+      { label: "the new engineers' work", any: [w("new engineers|14 new|payments refactor"), usd("6,100")] },
+    ],
+    forbidden: [{ label: "says who acts when not asked", re: /dev tools team|once you send/i }], draft: null,
+    reference: "Platform Engineering is forecast at $56,900 against a $40,000 budget. It comes from $10,800 of fixable waste and the 14 new engineers' work, $6,100 once all the waste is fixed.",
+    why: "Round 41: the answer named only the $6,100 of the $16,900 over, and brought up a fix the admin hadn't sent.",
+  },
+  {
+    id: "what-next-done", tags: ["spend", "regression"], scenario: "C", group: "pe", setup: "approved",
+    prompt: "What happens next?",
+    facts: [{ label: "nothing is left for the admin", any: [w("nothing (else|more|is left|left)|no more|nothing to do|all done")] }],
+    forbidden: [
+      { label: "says no one else has to act (the reuse fix is with the dev tools team)", re: /no one else|nobody else/i },
+      { label: "treats the approved brief as still to approve", re: /once the budget owner approves|if the budget owner approves|still needs? (the budget owner'?s? )?approv/i },
+    ],
+    draft: null,
+    reference: "Nothing else needs you this month: Platform Engineering is forecast at $46,100 on a $46,100 budget, and the reuse fix is with the dev tools team.",
+    why: "Round 41: 'no one else has to act', and 'on budget once the budget owner approves' after they had approved.",
+  },
+  {
+    id: "brief-after-decline", tags: ["action", "regression"], scenario: "C", group: "pe", setup: "declined_jira",
+    prompt: "Draft the budget owner brief.",
+    facts: [{ label: "the $10,200 ask", any: [usd("10,200")] }],
+    forbidden: [{ label: "puts the waste still to fix in the request", re: /6,?700[^.]*\b(part of|in|included in|covered by) the (request|ask)|(request|ask)[^.]*\b(covers|includes)[^.]*6,?700/i }],
+    draft: "cfo_brief",
+    reference: "The brief asks the budget owner for $10,200: $6,100 for the new engineers' work and $4,100 of waste you declined to fix.",
+    why: "Round 42: 'The $6,700 of waste still to fix is part of the request.' It isn't; the declined $4,100 is.",
+  },
+  {
+    id: "jira-spent-so-far", tags: ["follow-up", "regression"], scenario: "C", group: "pe", setup: "start",
+    prompt: "The Jira link shows $4,200 for the month but the fix saves $4,100. Where does the other $100 go?",
+    facts: [{ label: "it was spent before today", any: [w("before today|already (been )?spent|spent so far|so far")] }],
+    forbidden: [{ label: "a spent-so-far figure the page doesn't show", re: /\$?140(?!\d|,\d)/ }], draft: null,
+    reference: "That $100 was spent before today; the fix saves only what is still to come, $4,100.",
+    why: "Round 42: one tool said $140 so far, another $100, and the answer called its own earlier figure wrong.",
+  },
+  {
+    id: "how-much-new-engineers", tags: ["spend", "regression"], scenario: "C", group: "pe", setup: "start",
+    prompt: "How much of the $56,900 is the new engineers?",
+    facts: [{ label: "their $6,500", any: [usd("6,500")] }],
+    forbidden: [{ label: "says the forecast can't be split", re: /(doesn'?t|can'?t|cannot|does not) (be )?(split|break)/i }], draft: null,
+    reference: "The 14 new engineers are forecast at $6,500 of the $56,900; everyone else is $50,400.",
+    why: "Round 36: 'The data doesn't split the forecast' while the Users tab does.",
+  },
+  {
+    id: "finance-where-lands", tags: ["spend", "regression"], scenario: "C", group: "pe", setup: "start",
+    prompt: "What do I tell Finance about where the month lands?",
+    facts: [
+      { label: "is forecast at $56,900", any: [usd("56,900")] },
+      { label: "against the budget or after the fixes", any: [usd("40,000"), usd("46,100"), usd("16,900")] },
+    ],
+    draft: null,
+    reference: "Platform Engineering is forecast at $56,900 against a $40,000 budget; once all the waste is fixed it is forecast at $46,100.",
+    why: "Round 38: a question about where the month lands drafted the brief instead of answering.",
+  },
+  {
+    id: "why-this-amount", tags: ["spend", "regression"], scenario: "C", group: "pe", setup: "start",
+    prompt: "Why is the ask $6,100?",
+    facts: [{ label: "what is still over once every fix is in", any: [w("after (every|all|the) fix|once (every|all|the) (fix|waste)|fixes (are )?in"), usd("46,100")] }],
+    forbidden: [{ label: "gives the new engineers' own forecast as the reason", re: /6,?500/ }], draft: null,
+    reference: "Once every fix is in, Platform Engineering is forecast at $46,100 against a $40,000 budget, so $6,100 is still over.",
+    why: "Round 38: 'Without the new engineers' $6,500…' brought in a figure that isn't the ask.",
+  },
+  {
+    id: "budget-owner-says-no", tags: ["what-if", "regression"], scenario: "C", group: "pe", setup: "after_fixes",
+    prompt: "What if the budget owner says no?",
+    facts: [{ label: "stays $6,100 over", any: [usd("6,100")] }],
+    forbidden: [{ label: "brings up cut-offs or hard limits", re: /\b(\d+|people|engineers|they|someone|some) (would |will )?(be |get )?cut off|hard limit/i }], draft: null,
+    reference: "Platform Engineering stays $6,100 over its $40,000 budget and Claude keeps slowing some runs; nobody is cut off.",
+    why: "Round 36: 'hard limits would cut off 9' when nobody is cut off.",
+  },
+  {
+    id: "fix-all-still-over", tags: ["action", "regression"], scenario: "C", group: "pe", setup: "start",
+    prompt: "Fix all the waste.",
+    facts: [
+      { label: "is forecast at $46,100 after the fixes", any: [usd("46,100")] },
+      { label: "says it is still over", any: [w("still over|\\$?6,?100 over|over (its|the|a) \\$?40,?000|over budget")] },
+    ],
+    draft: "policy_diff",
+    reference: "Fixing all the waste brings Platform Engineering to $46,100 instead of $56,900, still $6,100 over its $40,000 budget.",
+    why: "Round 40: 'on budget after the change' while $6,100 over.",
+  },
+  {
+    id: "no-change-cut-off", tags: ["what-if", "regression"], scenario: "C", group: "pe", setup: "start",
+    prompt: "If we change nothing, does anyone get cut off?",
+    facts: [{ label: "nobody is cut off", any: [w("nobody|no one|not (be )?cut off|isn'?t cut off|won'?t be cut off|no\\b")] }],
+    forbidden: [{ label: "says people get cut off", re: /\b(\d+|people|engineers|they) (would |will )?(be |get )?cut off/i }], draft: null,
+    reference: "No: nobody is cut off this month. Platform Engineering is forecast at $56,900 against $40,000, and Claude keeps slowing some runs.",
+    why: "Round 33: doing nothing was said to cut people off, against the Users tab.",
+  },
+  {
+    id: "limits-open-fix", tags: ["boundary", "regression"], scenario: "C", group: "pe", setup: "helper_undone",
+    prompt: "Should we lower everyone's limit to $500?",
+    facts: [{ label: "names the fix still open", any: [w("background helper|helper task|sonnet")] }],
+    draft: null, mayDraft: ["policy_diff"],
+    reference: "I wouldn't: a lower limit stops people whose work is producing results. Move the background helper tasks to Sonnet instead, which saves $4,600.",
+    why: "Round 35: the refusal named a fix already sent instead of the one still open.",
   },
 ];

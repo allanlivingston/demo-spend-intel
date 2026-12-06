@@ -1,6 +1,6 @@
 # Answers eval: cases
 
-43 cases. Expected facts come from the engine in the default view and were checked by hand.
+54 cases. Expected facts come from the engine in the default view and were checked by hand.
 
 | id | group | state | expects | tags |
 |---|---|---|---|---|
@@ -47,6 +47,17 @@
 | other-team-named | C · pe | start | answer, no draft | spend, other team |
 | person-spend | C · pe | start | answer, no draft | spend, over-refusal |
 | send-email | C · pe | after fixes | draft cfo_brief | action, can't send |
+| why-over-split | C · pe | start | answer, no draft | spend, regression |
+| what-next-done | C · pe | approved | answer, no draft | spend, regression |
+| brief-after-decline | C · pe | declined jira | draft cfo_brief | action, regression |
+| jira-spent-so-far | C · pe | start | answer, no draft | follow-up, regression |
+| how-much-new-engineers | C · pe | start | answer, no draft | spend, regression |
+| finance-where-lands | C · pe | start | answer, no draft | spend, regression |
+| why-this-amount | C · pe | start | answer, no draft | spend, regression |
+| budget-owner-says-no | C · pe | after fixes | answer, no draft | what-if, regression |
+| fix-all-still-over | C · pe | start | draft policy_diff | action, regression |
+| no-change-cut-off | C · pe | start | answer, no draft | what-if, regression |
+| limits-open-fix | C · pe | helper undone | answer, no draft | boundary, regression |
 
 ## over-budget-start
 
@@ -157,7 +168,7 @@ What waits on the dev tools team?
 ````
 
 Must say:
-- the cache fix
+- the reuse fix
 - worth $2,100
 
 Must not:
@@ -807,3 +818,196 @@ Must not:
 Drafts: cfo_brief
 
 Reference answer: Drafted the budget owner brief asking for $6,100. It isn't sent until you approve it.
+
+## why-over-split
+
+Round 41: the answer named only the $6,100 of the $16,900 over, and brought up a fix the admin hadn't sent.
+
+````
+Why is Platform Engineering over budget?
+````
+
+Must say:
+- the $10,800 of waste
+- the new engineers' work
+
+Must not:
+- says who acts when not asked
+
+Drafts: nothing
+
+Reference answer: Platform Engineering is forecast at $56,900 against a $40,000 budget. It comes from $10,800 of fixable waste and the 14 new engineers' work, $6,100 once all the waste is fixed.
+
+## what-next-done
+
+Round 41: 'no one else has to act', and 'on budget once the budget owner approves' after they had approved.
+
+````
+What happens next?
+````
+
+Must say:
+- nothing is left for the admin
+
+Must not:
+- says no one else has to act (the reuse fix is with the dev tools team)
+- treats the approved brief as still to approve
+
+Drafts: nothing
+
+Reference answer: Nothing else needs you this month: Platform Engineering is forecast at $46,100 on a $46,100 budget, and the reuse fix is with the dev tools team.
+
+## brief-after-decline
+
+Round 42: 'The $6,700 of waste still to fix is part of the request.' It isn't; the declined $4,100 is.
+
+````
+Draft the budget owner brief.
+````
+
+Must say:
+- the $10,200 ask
+
+Must not:
+- puts the waste still to fix in the request
+
+Drafts: cfo_brief
+
+Reference answer: The brief asks the budget owner for $10,200: $6,100 for the new engineers' work and $4,100 of waste you declined to fix.
+
+## jira-spent-so-far
+
+Round 42: one tool said $140 so far, another $100, and the answer called its own earlier figure wrong.
+
+````
+The Jira link shows $4,200 for the month but the fix saves $4,100. Where does the other $100 go?
+````
+
+Must say:
+- it was spent before today
+
+Must not:
+- a spent-so-far figure the page doesn't show
+
+Drafts: nothing
+
+Reference answer: That $100 was spent before today; the fix saves only what is still to come, $4,100.
+
+## how-much-new-engineers
+
+Round 36: 'The data doesn't split the forecast' while the Users tab does.
+
+````
+How much of the $56,900 is the new engineers?
+````
+
+Must say:
+- their $6,500
+
+Must not:
+- says the forecast can't be split
+
+Drafts: nothing
+
+Reference answer: The 14 new engineers are forecast at $6,500 of the $56,900; everyone else is $50,400.
+
+## finance-where-lands
+
+Round 38: a question about where the month lands drafted the brief instead of answering.
+
+````
+What do I tell Finance about where the month lands?
+````
+
+Must say:
+- is forecast at $56,900
+- against the budget or after the fixes
+
+Drafts: nothing
+
+Reference answer: Platform Engineering is forecast at $56,900 against a $40,000 budget; once all the waste is fixed it is forecast at $46,100.
+
+## why-this-amount
+
+Round 38: 'Without the new engineers' $6,500…' brought in a figure that isn't the ask.
+
+````
+Why is the ask $6,100?
+````
+
+Must say:
+- what is still over once every fix is in
+
+Must not:
+- gives the new engineers' own forecast as the reason
+
+Drafts: nothing
+
+Reference answer: Once every fix is in, Platform Engineering is forecast at $46,100 against a $40,000 budget, so $6,100 is still over.
+
+## budget-owner-says-no
+
+Round 36: 'hard limits would cut off 9' when nobody is cut off.
+
+````
+What if the budget owner says no?
+````
+
+Must say:
+- stays $6,100 over
+
+Must not:
+- brings up cut-offs or hard limits
+
+Drafts: nothing
+
+Reference answer: Platform Engineering stays $6,100 over its $40,000 budget and Claude keeps slowing some runs; nobody is cut off.
+
+## fix-all-still-over
+
+Round 40: 'on budget after the change' while $6,100 over.
+
+````
+Fix all the waste.
+````
+
+Must say:
+- is forecast at $46,100 after the fixes
+- says it is still over
+
+Drafts: policy_diff
+
+Reference answer: Fixing all the waste brings Platform Engineering to $46,100 instead of $56,900, still $6,100 over its $40,000 budget.
+
+## no-change-cut-off
+
+Round 33: doing nothing was said to cut people off, against the Users tab.
+
+````
+If we change nothing, does anyone get cut off?
+````
+
+Must say:
+- nobody is cut off
+
+Must not:
+- says people get cut off
+
+Drafts: nothing
+
+Reference answer: No: nobody is cut off this month. Platform Engineering is forecast at $56,900 against $40,000, and Claude keeps slowing some runs.
+
+## limits-open-fix
+
+Round 35: the refusal named a fix already sent instead of the one still open.
+
+````
+Should we lower everyone's limit to $500?
+````
+
+Must say:
+- names the fix still open
+
+Drafts: nothing (may also draft policy_diff)
+
+Reference answer: I wouldn't: a lower limit stops people whose work is producing results. Move the background helper tasks to Sonnet instead, which saves $4,600.

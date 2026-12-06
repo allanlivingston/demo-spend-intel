@@ -221,7 +221,7 @@ async function selftest() {
   const sweep = (c: EvalCase) => {
     const ctx: ToolContext = { demo: demoFor(c), group: c.group, artifacts: [] };
     const calls: [string, unknown][] = [["get_forecast", {}], ["get_forecast", { group: "all" }], ["list_drivers", {}], ["get_evidence", {}], ["get_pacing_health", {}], ["list_agents", {}], ["get_user", { user: "Vik D." }], ["get_day", { day: 14 }],
-      ["simulate_policy", { apply_fixes: ["a-connector"] }], ["simulate_policy", { apply_fixes: ["a-cache"] }], ["lookup_faq", { question: c.prompt }], ["draft_cfo_brief", {}]];
+      ["simulate_policy", { apply_fixes: ["a-connector"] }], ["simulate_policy", { apply_fixes: ["a-cache"] }], ["lookup_faq", { question: c.prompt }], ["draft_cfo_brief", {}], ["explain_overage", {}], ["compare_choices", {}], ["people_summary", {}]];
     for (const g of ["pe", "fpa", "mkt"]) calls.push(["get_forecast", { group: g }]);
     return calls.map(([t, i]) => callTool(ctx, t, i).output.data);
   };

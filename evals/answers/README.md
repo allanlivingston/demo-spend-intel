@@ -14,7 +14,7 @@ Results land in `evals/answers/runs/<backend>/baseline/`: `results.jsonl` (one r
 
 ## Cases
 
-44 cases in `cases.ts` (readable copy: `CASES.md`), in eight groups:
+54 cases in `cases.ts` (readable copy: `CASES.md`), in eight groups. Eleven are tagged `regression`: one per wrong statement found in Live cold reads (rounds 32 to 42). The train/test split is fixed in `runs/claude-code/_state.json`: tune by reading train answers only, and report the test score.
 
 - **spend**: the questions the chips offer, before and after the fixes, in both scenarios and for all teams.
 - **follow-up**: the Users and Agents tab Follow up rows, with the figures the UI pins, and a chart day.
