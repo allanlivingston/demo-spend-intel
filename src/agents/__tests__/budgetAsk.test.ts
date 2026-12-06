@@ -34,7 +34,7 @@ describe.each(paths)("%s", (_name, demo) => {
 
 test("the headline asks for the same $6,100 before and after the fixes, and all teams name the team", () => {
   expect(headline(start, "pe")).toBe("Fix $10,800 of waste, then ask for $6,100.");
-  expect(headlineNote(start, "pe")).toBe("The budget owner approves the $6,100, which funds the 14 new engineers' work.");
+  expect(headlineNote(start, "pe")).toBe("The $6,100 funds the 14 new engineers' work, once the budget owner approves it.");
   const fixed = paths[3][1];
   const pe = headline(fixed, "pe");
   expect(pe).toBe("$6,100 over budget from the 14 new engineers. Ask the budget owner for $6,100.");

@@ -230,7 +230,7 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
       {live && justRow && (
         <div role="status" className="settle-in -mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-3 text-[13px] text-muted">
           {just!.reason ? (
-            <span>{just!.rule ? `Won't suggest this for ${GROUPS[justRow.driver.groupId as GroupId]?.name ?? "this team"} again.` : "Thanks, noted."}</span>
+            <span>{just!.rule ? `Saved as a rule for ${GROUPS[justRow.driver.groupId as GroupId]?.name ?? "this team"}: not suggested again. Undo removes it.` : "Thanks, noted."}</span>
           ) : (
             <>
               <span className="min-w-0 max-w-[45%] truncate">Declined <span className="text-ink">{justRow.driver.plain ?? justRow.driver.label}</span></span>

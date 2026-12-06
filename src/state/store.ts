@@ -502,9 +502,10 @@ export const useStore = create<Store>()(
           set({
             demo: { ...d, declined: [...(d.declined ?? []), driverId] },
             messages: get().messages.map((m) => (m.artifactStatus === "proposed" && m.runOf && runs.has(m.runOf) ? { ...m, artifactStatus: "declined" as const } : m)),
-            // Its Undo line is up: the month stays open until the card clears it.
+            // Its Undo line is up: the month stays open until the card clears it. The first view stays: it posts nothing,
+            // so the headline is where the new plan shows ("Fix $6,700 of waste, then ask for $10,200"); folding it made
+            // the page snap up with nothing restating the plan (rounds 37 and 39).
             justDeclined: driverId,
-            begun: true,
           });
           log({ actor: "Admin", action: "Declined recommendation", detail: driverId });
         },

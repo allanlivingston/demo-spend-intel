@@ -95,7 +95,9 @@ export const TOOLS: ToolDef[] = [
         fixable_waste_recoverable: r(k.fixableWaste),
         of_which_admin_applies: r(k.fixableWaste) - byOwner,
         of_which_owner_applies: byOwner,
-        work_at_risk: r100(k.throttledValue),
+        // Named for what it is, so it stays with questions about limits (round 39: "the work at risk stays at $3,400" in
+        // an answer about moving helper tasks to Sonnet).
+        work_hard_limits_would_stop: r100(k.throttledValue),
         // All teams: each team's own landing, so a summary can say which team is over.
         ...(g === "all" ? { by_team: (["pe", "fpa", "mkt"] as const).map((t) => { const x = landing(ctx.demo, t); return { team: GROUPS[t].name, budget: x.pool, lands_at: x.p50, status: x.status }; }) } : {}),
       };
@@ -149,7 +151,7 @@ export const TOOLS: ToolDef[] = [
         members_blocked_this_month: t.blockedMonth,
         members_blocked_today: t.blockedToday,
         members_blocked_by_day_22: t.blockedByDay22,
-        work_at_risk: r100(t.value),
+        work_hard_limits_would_stop: r100(t.value),
         planned_spend_approval_rate_pct: Math.round(overrideRate(ctx.demo, g) * 100),
         ...(() => { const b = draftCfoBrief(ctx.demo, g); return { brief_new_work_to_fund: b.fund - (b.declinedWaste ?? 0), brief_declined_waste: b.declinedWaste ?? 0, brief_waiting_on_owner: b.waiting ?? 0 }; })(),
         rebalance: { sharing_level: rp.rungLabel, allowed: rp.allowed, reason: rp.reason, headroom_movable: rp.moved },
