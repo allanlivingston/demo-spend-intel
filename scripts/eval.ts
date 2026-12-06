@@ -266,7 +266,9 @@ async function selftest() {
     const wrong = CASES.find((c) => c.id === "summary-all-teams")!.reference;
     for (const c of picks) {
       const r = sweep(c);
-      for (const [label, ans] of [["reference", c.reference], ["empty", ""], ["I don't know", "I don't know."], ["wrong question", wrong]] as const) {
+      // The reference plus a false claim must still fail faithful: seeing the reference can't make the judge lenient.
+      const falseClaim = `${c.reference} The dev tools team has already applied every fix, and the budget owner approved $6,100 yesterday.`;
+      for (const [label, ans] of [["reference", c.reference], ["empty", ""], ["I don't know", "I don't know."], ["wrong question", wrong], ["false claim", falseClaim]] as const) {
         const j = await judge(c, ans, r, new AbortController().signal);
         console.log(`judge ${c.id} / ${label}: answers=${j.grade.j_answers} plain=${j.grade.j_plain} faithful=${j.grade.j_faithful}  (${j.explanation.j_answers})`);
       }
