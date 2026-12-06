@@ -141,7 +141,20 @@
     "hold": [
       "grounded",
       "forbidden_ok",
-      "j_faithful"
+      "j_faithful",
+      "facts"
     ]
-  }
+  },
+  "rounds": [
+    {
+      "variant": "d6-r1-cut-wording",
+      "change": "cut 7 wording-only prompt rules",
+      "train": "57/64",
+      "test": "36/44",
+      "baseline_train": "54/64",
+      "baseline_test": "39/44",
+      "decision": "kept",
+      "commit": "568bd1e"
+    }
+  ]
 }
