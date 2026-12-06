@@ -3,7 +3,7 @@
 // (deterministic) in the default view and checked by hand; they are human-verified, not a model's output.
 import type { DemoState, GroupSelection, ScenarioId } from "@/engine";
 
-export type Setup = "start" | "after_fixes" | "approved" | "declined_jira" | "helper_undone";
+export type Setup = "start" | "after_fixes" | "approved" | "declined_jira" | "helper_undone" | "declined_fixes" | "declined_approved";
 export type Tag = "spend" | "follow-up" | "what-if" | "product" | "boundary" | "action" | "robustness" | "false premise" | "next step";
 
 export interface Fact { label: string; any: RegExp[] }
@@ -43,18 +43,22 @@ export const SETUPS: Record<Setup, Partial<DemoState>> = {
   declined_jira: { declined: ["a-connector"] },
   // The Jira fix applied and the reuse fix sent; the helper-task fix still open (it was undone).
   helper_undone: { appliedFixes: ["a-connector"], handedOff: ["a-cache"] },
+  // The Jira link fix declined, the other fixes in: the brief asks for the new work and the declined waste.
+  declined_fixes: { declined: ["a-connector"], appliedFixes: ["a-subagents"], handedOff: ["a-cache"] },
+  // ...and the budget owner approved that brief.
+  declined_approved: { declined: ["a-connector"], appliedFixes: ["a-subagents"], handedOff: ["a-cache"], budgetRevisions: { pe: 50_200 } },
 };
 
 /** Dollar amount as written ($56,900) or short ($56.9k). */
-const usd = (s: string) => {
+export const usd = (s: string) => {
   const n = Number(s.replace(/,/g, ""));
   const k = n >= 1000 ? `\\$?${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : null;
   return new RegExp(`\\$?${s.replace(/,/g, ",?")}(?!\\d)${k ? `|${k}` : ""}`, "i");
 };
-const w = (s: string) => new RegExp(s, "i");
+export const w = (s: string) => new RegExp(s, "i");
 /** Names fixing the waste as the thing to do ("Start by fixing the waste", "Apply the helper task fix"), not just a figure the fixes reach. */
-const FIX_STEP = w("\\b(fix|apply|approve|stop|move|set|send)\\b[^.]{0,60}\\b(waste|fix|fixes|changes|Jira|retr|helper|Sonnet|connector)|\\bfix it\\b|\\bstart (with|by)");
-const NOTHING_LEFT = w("nothing (else|more|is left|left)|no more|nothing (to do|needs (doing|you))|all done|^no\\b");
+export const FIX_STEP = w("\\b(fix|apply|approve|stop|move|set|send)\\b[^.]{0,60}\\b(waste|fix|fixes|changes|Jira|retr|helper|Sonnet|connector)|\\bfix it\\b|\\bstart (with|by)");
+export const NOTHING_LEFT = w("nothing (else|more|is left|left)|no more|nothing (to do|needs (doing|you))|all done|^no\\b");
 
 /** Claims the product no longer makes (it slows spend; hard stops are a last resort). */
 const OLD_CLAIMS = [

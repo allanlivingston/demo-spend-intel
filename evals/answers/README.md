@@ -10,6 +10,7 @@ npm run eval -- --selftest [--judge]          # harness check (see below)
 npm run eval -- --list                        # rewrite CASES.md from cases.ts
 npm run eval -- --backend claude-code --variant v1 --regrade   # rule checks again on saved answers (free)
 npm run eval -- --backend claude-code --variant v1 --rejudge   # the judge again on saved answers (judge calls only)
+npm run eval -- --backend claude-code --variant v1 --walks --reps 2   # the walks (below)
 ```
 
 Results land in `evals/answers/runs/<backend>/baseline/`: `results.jsonl` (one row per case and rep), `traces/` (the full exchange: system prompt, question, every tool call and result, the answer) and `errors.jsonl` (attempts that failed for infrastructure reasons, kept out of the scores). A rerun skips cases already done. To compare a change, run it as `--variant v1`.
@@ -51,6 +52,15 @@ The common ways chat assistants and agents fail real users, from published studi
 Not covered, on purpose: drift and sycophancy over many turns (the chat sends each question on its own, with no earlier turns), instructions hidden in tool data (all tool data comes from the app's own engine), and repetition loops (single-turn).
 
 Expected facts come from the engine in the default view and were checked by hand. They are not a model's output.
+
+## Walks (`walks.ts`)
+
+A walk is one conversation that follows the page's next step from the start of the month to on budget, because the chat leads the admin to that goal. Each turn is asked in the state the page is in by then (the eval approves each card the way the admin and the budget owner would), and gets the previous answer the way the app passes it, with what the page said since ("Since then, on this page: Budget raised to $46,100."). Each turn gets every check below, plus: a card it drafts must carry the right figure (the Proposed changes' savings, the brief's ask). A walk passes when every turn passes.
+
+- `fix-then-fund`: why over, fix all the waste, what now (ask the budget owner for $6,100), draft the brief, what happens next (nothing left).
+- `decline-jira`: the admin declines the Jira link fix; it is never offered again, the rest of the waste is fixed, and the ask is $10,200 ($6,100 of new work and $4,100 of waste declined).
+
+Results go to `walks.jsonl` in the variant's folder. The self-test checks every turn's reference answer and card figure against the engine.
 
 ## Checks
 

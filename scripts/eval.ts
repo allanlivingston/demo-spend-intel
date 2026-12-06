@@ -7,6 +7,7 @@
 //   npm run eval -- --backend claude-code --arch base --variant base   the earlier setup (ANSWER_ARCH=base)
 //   npm run eval -- --backend claude-code --variant v1 --regrade   re-apply the rule checks to saved answers (no model calls; judge grades kept)
 //   npm run eval -- --backend claude-code --variant v1 --rejudge  re-run the judge on saved answers after a judge change (judge calls only)
+//   npm run eval -- --backend claude-code --variant v1 --walks [--reps 2]   the walks: one conversation from the start to on budget
 //
 // Output (per backend): evals/answers/runs/<backend>/<variant>/results.jsonl, traces/, errors.jsonl.
 // Rows are written as each case finishes; a rerun skips (case, rep) pairs already written.
@@ -19,6 +20,7 @@ import { runAgent, type RunOutcome } from "@/agents/runAgent";
 import { callTool, type ToolContext } from "@/agents/tools";
 import type { AgentRequest, Backend } from "@/agents/types";
 import { CASES, SETUPS, type EvalCase } from "../evals/answers/cases";
+import { WALKS, type Walk } from "../evals/answers/walks";
 import { gradeRules, judge, JUDGE_METRICS, RULE_METRICS, stepFor, type Graded } from "../evals/answers/grade";
 
 // ---------- args ----------
@@ -45,7 +47,7 @@ setAdvancedView(false);
 
 const cases = CASES.filter((c) => !only || only.includes(c.id));
 const demoFor = (c: EvalCase): DemoState => ({ ...initialState(c.scenario), ...SETUPS[c.setup] });
-const reqFor = (c: EvalCase): AgentRequest => ({ agent: "chat", prompt: c.prompt, demo: demoFor(c), group: c.group, pinned: c.pinned ?? [], advanced: false, offline: backend === "offline" });
+const reqFor = (c: EvalCase, previous?: { q: string; a: string }): AgentRequest => ({ agent: "chat", prompt: c.prompt, demo: demoFor(c), group: c.group, pinned: c.pinned ?? [], advanced: false, offline: backend === "offline", ...(previous ? { previous } : {}) });
 
 // ---------- one attempt ----------
 interface Attempt {
@@ -55,8 +57,8 @@ interface Attempt {
 }
 class InfraError extends Error { constructor(m: string, public failureClass: "timeout" | "harness_error") { super(m); } }
 
-async function runOnce(c: EvalCase, signal: AbortSignal): Promise<Attempt> {
-  const req = reqFor(c);
+async function runOnce(c: EvalCase, signal: AbortSignal, previous?: { q: string; a: string }): Promise<Attempt> {
+  const req = reqFor(c, previous);
   let start: { backend: Backend; model: string; replayReason?: string } | null = null;
   let shown = "";
   const drafted: string[] = [];
@@ -114,8 +116,8 @@ const errorsPath = path.join(dir, "errors.jsonl");
 const done = new Set(fs.existsSync(resultsPath) ? fs.readFileSync(resultsPath, "utf8").trim().split("\n").filter(Boolean).map((l) => { const r = JSON.parse(l); return `${r.prompt_id}#${r.rep}`; }) : []);
 const append = (p: string, row: unknown) => fs.appendFileSync(p, JSON.stringify(row) + "\n");
 
-function writeTrace(c: EvalCase, rep: number, a: Attempt) {
-  const req = reqFor(c);
+function writeTrace(c: EvalCase, rep: number, a: Attempt, previous?: { q: string; a: string }) {
+  const req = reqFor(c, previous);
   const turns: unknown[] = [
     { role: "system", content: systemPrompt("chat", req.demo, req.group) },
     { role: "user", content: userPrompt(req.prompt, req.pinned, req.previous) },
@@ -227,6 +229,90 @@ async function rejudge() {
   summarize();
 }
 
+// ---------- walks: one conversation from the start of the month to on budget ----------
+const walksPath = path.join(dir, "walks.jsonl");
+
+/** The previous turn as the app passes it: the question, the answer, and what the page said since (agentClient). */
+function previousOf(q: string, a: string, since: string[] = []) {
+  const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+  const after = since.length ? clip(` Since then, on this page: ${since.join(" ")}`, 400) : "";
+  return { q: clip(q, 500), a: clip(a, 1_200 - after.length) + after };
+}
+
+/** The figure on the drafted card: the Proposed changes' savings, or what the brief asks for. */
+function draftFigureOf(a: Attempt): number | null {
+  for (const k of [...a.calls].reverse()) {
+    const r = k.result as { drafted?: string; total_savings?: number; requested?: number } | null;
+    if (r?.drafted === "policy_diff" && typeof r.total_savings === "number") return r.total_savings;
+    if (r?.drafted === "cfo_brief" && typeof r.requested === "number") return r.requested;
+  }
+  return null;
+}
+
+async function runWalk(walk: Walk, rep: number) {
+  let last: { q: string; a: string } | undefined;
+  const turns: { pass: number }[] = [];
+  for (const [i, t] of walk.turns.entries()) {
+    const c: EvalCase = { id: `${walk.id}-t${i + 1}`, tags: ["next step", "walk"], scenario: walk.scenario, group: walk.group, setup: t.setup, prompt: t.prompt, facts: t.facts, forbidden: t.forbidden, draft: t.draft, mayDraft: t.mayDraft, reference: t.reference, why: walk.why };
+    // The last answer, plus what the page said after it, as the app sends it.
+    const prev = last ? previousOf(last.q, last.a, t.since) : undefined;
+    let row: Record<string, unknown> | null = null;
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS && !row; attempt++) {
+      const controller = new AbortController();
+      const ceiling = setTimeout(() => controller.abort(), timeoutS * 1000);
+      try {
+        const a = await Promise.race([
+          runOnce(c, controller.signal, prev),
+          new Promise<never>((_, rej) => controller.signal.addEventListener("abort", () => rej(new InfraError(`no result in ${timeoutS}s`, "timeout")))),
+        ]);
+        const g: Graded = gradeRules(c, a.shown, a.results, a.drafted);
+        if (t.draftFigure !== undefined) {
+          const got = draftFigureOf(a);
+          g.grade.draft_figure = got === t.draftFigure ? 1 : 0;
+          g.explanation.draft_figure = got === t.draftFigure ? `The card carries ${t.draftFigure}.` : `The card carries ${got ?? "no figure"}, expected ${t.draftFigure}.`;
+          if (!g.grade.draft_figure) g.grade.pass = 0;
+        }
+        if (useJudge && !a.fallback) {
+          const j = await judge(c, a.shown, a.results, controller.signal);
+          Object.assign(g.grade, j.grade); Object.assign(g.explanation, j.explanation);
+          if (JUDGE_METRICS.some((m) => g.grade[m.id] !== 1)) g.grade.pass = 0;
+        }
+        if (a.fallback) { g.grade.pass = 0; g.explanation.pass = `No live answer: ${a.fallback}`; }
+        writeTrace(c, rep, a, prev);
+        row = { walk_id: walk.id, turn: i + 1, rep, prompt: t.prompt, setup: t.setup, grade: g.grade, explanation: g.explanation, latency_s: Math.round(a.latencyS * 10) / 10, meta: { backend, drafted: a.drafted, answer: a.shown, fallback: a.fallback ?? null, sdk_cost_usd: a.sdkCostUsd } };
+        append(walksPath, row);
+        turns.push({ pass: g.grade.pass });
+        process.stdout.write(`${g.grade.pass ? "PASS" : "fail"}  ${walk.id} turn ${i + 1}#${rep}  ${t.prompt}\n`);
+        // The next turn sees this answer, as the app would show it.
+        last = { q: t.prompt, a: a.shown };
+      } catch (e) {
+        const infra = e instanceof InfraError ? e : new InfraError(String((e as Error)?.message ?? e), "harness_error");
+        append(errorsPath, { prompt_id: c.id, rep, attempt, failure_class: infra.failureClass, message: infra.message, at: new Date().toISOString() });
+        process.stdout.write(`ERR   ${c.id}#${rep} attempt ${attempt}: ${infra.message}\n`);
+        if (attempt < MAX_ATTEMPTS) await sleep(2000 * 2 ** (attempt - 1) * (0.5 + Math.random()));
+      } finally {
+        clearTimeout(ceiling);
+      }
+    }
+    if (!row) { turns.push({ pass: 0 }); last = { q: t.prompt, a: "" }; }
+  }
+  const all = turns.every((x) => x.pass === 1);
+  process.stdout.write(`${all ? "WALK PASS" : "WALK fail"}  ${walk.id}#${rep}: ${turns.filter((x) => x.pass === 1).length}/${turns.length} turns\n`);
+  return all;
+}
+
+async function runWalks() {
+  const walks = WALKS.filter((x) => !only || only.includes(x.id));
+  const todo = walks.flatMap((x) => Array.from({ length: reps }, (_, rep) => ({ x, rep })));
+  console.log(`${todo.length} walks to run (${walks.length} walks × ${reps} reps, ${walks.reduce((n, x) => n + x.turns.length, 0) * reps} turns) on ${backend}${useJudge ? ", judged" : ""}`);
+  const started = Date.now();
+  let i = 0, passed = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, todo.length) }, async () => { while (i < todo.length) { const t = todo[i++]; if (await runWalk(t.x, t.rep)) passed++; } }));
+  const rows = fs.readFileSync(walksPath, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  console.log(`Wall clock ${((Date.now() - started) / 1000).toFixed(0)}s`);
+  console.log(`\nWalks reaching the goal with every turn right: ${passed}/${todo.length}. Turns passing (all runs in ${walksPath}): ${rows.filter((r) => r.grade.pass === 1).length}/${rows.length}.`);
+}
+
 // ---------- summary ----------
 function summarize() {
   const rows = fs.readFileSync(resultsPath, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.status === "ok");
@@ -264,6 +350,20 @@ async function selftest() {
   const wrongWay = { fix: "Nothing is left for you to do.", fund: "Fix the waste first.", waiting: "Draft the budget owner brief.", funded: "Draft the budget owner brief.", "on-pace": "Draft the budget owner brief." } as const;
   const caught = CASES.filter((c) => gradeRules(c, wrongWay[stepFor(c)], sweep(c), []).grade.on_path === 0).length;
   console.log(`Wrong-way answers caught by the next-step check: ${caught}/${CASES.length} (should be all).`);
+  // Walks: each turn's reference passes, and each card figure is what the engine drafts in that state.
+  let wOk = 0, wN = 0;
+  for (const walk of WALKS) for (const [i, t] of walk.turns.entries()) {
+    wN++;
+    const c: EvalCase = { id: `${walk.id}-t${i + 1}`, tags: ["next step", "walk"], scenario: walk.scenario, group: walk.group, setup: t.setup, prompt: t.prompt, facts: t.facts, forbidden: t.forbidden, draft: t.draft, mayDraft: t.mayDraft, reference: t.reference, why: walk.why };
+    const ok = gradeRules(c, t.reference, sweep(c), t.draft ? [t.draft] : []);
+    const ctx: ToolContext = { demo: demoFor(c), group: c.group, artifacts: [] };
+    const card = t.draft === "policy_diff" ? (callTool(ctx, "draft_policy_diff", {}).output.data as { total_savings: number }).total_savings
+      : t.draft === "cfo_brief" ? (callTool(ctx, "draft_cfo_brief", {}).output.data as { requested: number }).requested : undefined;
+    const figOk = t.draftFigure === undefined || card === t.draftFigure;
+    if (ok.grade.pass && figOk) wOk++;
+    else console.log(`walk FAIL ${c.id}: ${figOk ? "" : `card ${card} vs expected ${t.draftFigure}; `}${Object.entries(ok.explanation).filter(([k]) => ok.grade[k] !== 1).map(([k, v]) => `${k}: ${v}`).join(" | ")}`);
+  }
+  console.log(`Walk turns (reference answers and card figures): ${wOk}/${wN} pass.`);
   if (useJudge) {
     // The judge must fail empty, "I don't know" and a confident answer to a different question, and pass the reference.
     const picks = ["do-nothing", "faq-prompts", "what-if-connector-only"].map((id) => CASES.find((c) => c.id === id)!);
@@ -302,6 +402,7 @@ async function main() {
   if (flag("selftest")) return selftest();
   if (flag("regrade")) return regrade();
   if (flag("rejudge")) return rejudge();
+  if (flag("walks")) return runWalks();
   const todo = cases.flatMap((c) => Array.from({ length: reps }, (_, rep) => ({ c, rep }))).filter(({ c, rep }) => !done.has(`${c.id}#${rep}`));
   console.log(`${todo.length} to run (${cases.length} cases × ${reps} reps, ${done.size} already done) on ${backend}${useJudge ? ", judged" : ""}`);
   const started = Date.now();
