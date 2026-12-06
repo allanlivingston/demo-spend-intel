@@ -118,8 +118,13 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   let heldSoFar = 0;
   // The payoff of a change: the forecast came down from where it was heading. The space between the old line and the
   // new one is what the change saves; it fills as the line glides down.
-  const wasEnd = ghost?.at(-1)?.p50 ?? null;
-  const saved = !advanced && wasEnd !== null ? Math.round((wasEnd - f.p50) / 100) * 100 : 0;
+  // What is saved counts from where the month was heading before any of the admin's fixes, not from the last step
+  // (round 36: one fix at a time read "was $52,800 · saved $2,100", then "was $50,700 · saved $4,600"). The line still
+  // glides from where it was.
+  const lastEnd = ghost?.at(-1)?.p50 ?? null;
+  const start = !advanced && lastEnd !== null && lastEnd - f.p50 >= 100 ? forecast({ ...demo, appliedFixes: [], handedOff: [] }, group).series : null;
+  const wasEnd = start?.at(-1)?.p50 ?? null;
+  const saved = wasEnd !== null ? Math.round((wasEnd - f.p50) / 100) * 100 : 0;
   const showSaved = saved >= 100;
   const pool = tb(teamFrom?.pool, f.pool);
   const data = f.series.map((p, i) => {
@@ -135,8 +140,9 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
     // The stretch of the forecast above the budget, drawn red; it starts one day early so it joins the line.
     const future = i + 1 >= TODAY;
     const over = !advanced && future && (line > pool || (i + 1 < f.series.length && lineAt(i + 1) > pool)) ? Math.round(line) : undefined;
-    const savedBand = showSaved && future && was - line > 1 ? [Math.round(line), Math.round(was)] as [number, number] : undefined;
-    return { ...p, band, over, savedBand, actual: p.actual !== undefined ? Math.round(line) : undefined, forecastLine: i + 1 >= TODAY ? Math.round(line) : undefined, noLimits: Math.round(line), limited: anyHeld ? Math.round(cum(i) - heldSoFar) : undefined, ghost: ghost && ghost[i]?.p50 !== undefined ? ghost[i].p50 : undefined };
+    const top = start?.[i]?.p50 ?? was;
+    const savedBand = showSaved && future && top - line > 1 ? [Math.round(line), Math.round(top)] as [number, number] : undefined;
+    return { ...p, band, over, savedBand, actual: p.actual !== undefined ? Math.round(line) : undefined, forecastLine: i + 1 >= TODAY ? Math.round(line) : undefined, noLimits: Math.round(line), limited: anyHeld ? Math.round(cum(i) - heldSoFar) : undefined, ghost: (start ?? ghost)?.[i]?.p50 ?? undefined };
   });
   // Event labels: one per dot (throttle days within 4 days share one). EventLabels places them in pixels so none overlap.
   const throttleLabels = Object.entries(blockDays)
@@ -159,7 +165,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   const dotTap = useRef(false);
   const shownLabels = new Set([...flash, ...(pinned ? [pinned] : []), ...(hovered ? [`h-${hovered.id}`] : [])]);
   const dots = [...markers.map((d) => ({ day: d.startDay, value: yAt(d.startDay) })), ...(hovered ? [{ day: hovered.startDay, value: yAt(hovered.startDay) }] : []), ...Object.keys(blockDays).map((d) => ({ day: +d, value: yAt(+d) }))];
-  const yMax = Math.max(f.pool, ...f.series.map((p) => p.p90 ?? 0), ...(ghost ?? []).map((p) => p.p90 ?? 0)) * 1.05;
+  const yMax = Math.max(f.pool, ...f.series.map((p) => p.p90 ?? 0), ...(start ?? ghost ?? []).map((p) => p.p90 ?? 0)) * 1.05;
   // The top rounds up to half a tick step, so the budget line never floats above the last labelled tick (a $70,000
   // budget gets an $80k tick) and keeps clear of the Today label at the top.
   const half = tickStep(yMax) / 2;
@@ -211,7 +217,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
             <Tooltip content={() => null} />
             <Area dataKey="band" name="Likely range" fill={f.p50 > f.pool ? "#D97757" : "#A3A3A3"} fillOpacity={f.p50 > f.pool ? 0.12 : 0.16} stroke="none" isAnimationActive />
             {advanced && <Line dataKey="plan" name="Pacing plan" stroke="#D97757" strokeWidth={1} dot={false} isAnimationActive={false} />}
-            {ghost && <Line dataKey="ghost" name="Previous forecast" stroke="#94a3b8" strokeOpacity={0.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />}
+            {ghost && <Line dataKey="ghost" name="Forecast before your changes" stroke="#94a3b8" strokeOpacity={0.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />}
             {showSaved && <Area dataKey="savedBand" name="Saved by your changes" fill="#3F8F5A" fillOpacity={0.16 * mix} stroke="none" isAnimationActive={false} />}
             <Line dataKey="actual" name="Actual" stroke="#191919" strokeWidth={2} dot={false} isAnimationActive={false} />
             {advanced && anyHeld && <Line dataKey="limited" name="Spend with pacing and caps" stroke="#D97757" strokeWidth={2} strokeDasharray="2 3" dot={false} isAnimationActive={false} />}

@@ -232,7 +232,7 @@ export function windowsCounterfactual(s: DemoState) {
 
 export interface PeopleSummary { people: number; newPeople: number; landing: number; blocked: number; workstreams: { name: string; people: number; blocked: number }[] }
 /** kind: what the spend is (base: scheduled runs and service accounts; waste or growth: from a driver). */
-export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "sent" | "waiting" | "funded"; kind: "base" | "waste" | "growth"; saves?: number; adds?: number }
+export interface AgentRow { id: string; label: string; landing: number; state: "running" | "fixed" | "sent" | "waiting" | "funded"; kind: "base" | "waste" | "growth"; saves?: number; adds?: number; note?: string }
 
 /** Spend run by people (aggregates only, never per person) and by autonomous agents, for one team. */
 const lcFirst = (x: string) => /^\d/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1);
@@ -260,6 +260,7 @@ export function usersAndAgents(s: DemoState, g: GroupId): { people: PeopleSummar
       landing: Math.round((e.driver.kind === "waste" ? e.sunk + e.forward : e.driver.agentShare * (e.sunk + e.forward)) / 100) * 100,
       adds: e.driver.kind === "waste" ? e.forward : undefined,
       saves: e.driver.kind === "waste" ? recoveryOf(e.driver) : undefined,
+      ...(e.driver.agentNote ? { note: e.driver.agentNote } : {}),
       state: (e.fixed ? ((s.handedOff ?? []).includes(e.driver.id) ? "sent" : "fixed") : waitingOnOwner(s, e.driver.id) ? "waiting"
         : e.driver.kind === "growth" && s.budgetRevisions?.[g] !== undefined ? "funded" : "running") as AgentRow["state"],
       kind: (e.driver.kind === "waste" ? "waste" : "growth") as AgentRow["kind"],

@@ -27,6 +27,10 @@ describe("the next step", () => {
     expect(stepButton({ ...fixed, budgetRevisions: { ...fixed.budgetRevisions, pe: 46_100 } }, "pe")).toBeNull();
   });
 
+  test("a draft only its owner can apply: the chip says what its button says (round 36: \"Send to the owner\")", () => {
+    expect(withDraft(["a-cache"], { ...start, appliedFixes: ["a-connector", "a-subagents"] })[0].text).toBe("Send to dev tools team");
+  });
+
   test("funded first, while the rules question is open: the chip names the rest of the waste, or still offers a step", () => {
     const rulesOpen = (fixes: string[]) => {
       fresh();

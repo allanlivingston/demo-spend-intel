@@ -58,6 +58,8 @@ describe("CALCS.md", () => {
       ["Claude redoing work it used to reuse", 2_400, 2_100],
       ["Agent runs started by the 14 new engineers", 3_300, null],
     ]);
+    // The helper tasks' row is only what Opus costs over Sonnet, and says so (round 36 read $4,900 -> $300 as the prices).
+    expect(agentsOf(start, "pe").find((a) => a.id === "a-subagents")?.note).toBe("extra cost of Opus over Sonnet");
   }));
 
   test("section 7: pacing", () => v(() => {

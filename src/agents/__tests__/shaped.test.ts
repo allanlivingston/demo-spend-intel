@@ -39,7 +39,7 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(sys).not.toContain("When you say why a team is over budget");
     // A request to block people leads with what it would stop.
     expect(sys).toContain("If asked to block, cut off or limit people, say plainly that you won't and what it would stop");
-    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you approve the draft". A budget owner brief is different: the budget owner approves it, never the admin, so never write "once you approve" about the brief or the budget; say what their approval does in its own clause ("if the budget owner approves it, the budget rises to" the new budget).');
+    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you apply it" (its button says Apply), or "once you send it" when its button sends it to a team. A budget owner brief is different: the budget owner approves it, never the admin, so never write "once you approve" about the brief or the budget; say what their approval does in its own clause ("if the budget owner approves it, the budget rises to" the new budget).');
     // Fixing only some of the waste: the admin names a change to leave out and Claude redrafts without it.
     expect(sys).toContain("then say the admin can name a change to leave out and you will redraft without it");
     expect(sys).toContain('"slows" not "pacing"');
@@ -93,7 +93,17 @@ describe("ANSWER_ARCH=shaped", () => {
     // "Why is the ask $6,100?": the gap once every fix is in, and who approves it (round 35).
     expect(d.budget_owner_request).toEqual({ short_by: 6_100, the_brief_asks_for: 6_100, new_budget: 46_100, what_it_covers: "It covers $6,100 of new work.",
       why_this_amount: "What is still over budget once every fix is in: the forecast after every fix ($46,100) minus the budget ($40,000).", approved_by: "the budget owner, not the admin",
-      is_not: "what the new engineers cost in total: their own spend is in the Users tab and their agent runs in the Agents tab. Never say they cost this amount." });
+      how_it_reaches_them: "The admin sends it: the brief has a Copy text button. This page doesn't name the budget owner.",
+      // Round 36: the ask and the new engineers' own forecast (the Users tab's New rows) told apart, and how one makes the other.
+      how_it_is_their_work: "Without the new engineers' $6,500, the forecast after every fix would be $39,600, within the $40,000 budget, so what is still over is part of their work.",
+      is_not: "what the new engineers cost: that is new_engineers.their_forecast_this_month. Never say they cost this amount." });
+    // "How much of the $56,900 is the new engineers?": the split the Users tab shows.
+    expect(run(initialState("C"), "explain_overage").new_engineers).toEqual({ count: 14, their_forecast_this_month: 6_500, everyone_else: 50_400,
+      where_it_shows: "the Users tab's New rows; their agent runs ($3,300, in the Agents tab) are part of it" });
+    expect(run(initialState("A"), "explain_overage").new_engineers).toBeUndefined();
+    // After declining the reuse fix, the Fund card asks $8,200: the answer gives that figure and its split, as the card's note does.
+    const declined = run({ ...initialState("C"), declined: ["a-cache"] }, "explain_overage").open_causes.find((c: { kind: string }) => c.kind === "new work");
+    expect(declined).toMatchObject({ budget_needed_to_fund_them: 6_100, the_ask_on_its_card: 8_200, of_the_ask_waste_you_declined_to_fix: 2_100 });
     expect(run(initialState("C"), "explain_overage").budget_owner_request.what_it_covers).toBe("It covers $6,100 of new work and $10,800 of waste not yet fixed.");
     expect(run(initialState("C"), "explain_overage").open_waste_total).toBe(10_800);
     expect(run(initialState("A"), "explain_overage").who_does_what).toEqual({

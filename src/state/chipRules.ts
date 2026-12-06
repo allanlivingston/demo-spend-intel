@@ -122,7 +122,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     else if (REVIEW_KINDS.includes(art.kind)) main.push({ text: "Go to the approval", primary: true, action: { type: "review", artifactId: art.id } });
     else if (art.kind === "policy_diff") {
       const n = art.rows.filter((r) => !ownerOf(r.driverId)).length;
-      main.push({ text: n ? (art.rows.length === 1 ? "Apply the change" : "Apply the changes") : "Send to the owner", primary: true, action: { type: "approve", artifactId: art.id } });
+      main.push({ text: n ? (art.rows.length === 1 ? "Apply the change" : "Apply the changes") : `Send to ${ownerOf(art.rows[0]?.driverId ?? "")?.short.replace(/^the /, "") ?? "owner"}`, primary: true, action: { type: "approve", artifactId: art.id } });
       // A draft that leaves some waste out ("Leave out the background helper tasks") keeps a way back to the full fix.
       const inDraft = new Set(art.rows.map((r) => r.driverId));
       const c = next.verdict === "fix" && wasteSources(i.demo, i.group).some((w) => !inDraft.has(w.id)) ? nextChip(i, next) : null;

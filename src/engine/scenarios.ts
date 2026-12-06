@@ -20,6 +20,8 @@ const SUBAGENTS: Driver = {
   evidence: ["71% of subagent calls on Opus", "Search and lint tasks", "Sonnet does them as well"],
   plainEvidence: ["71% run on Opus", "searching and checking code", "Sonnet does these as well"],
   roi: 0.3, confidence: 0.8, marker: "Day 17: helper tasks move to Opus",
+  // Round 36: "$4,900 · saves $4,600", then $300, read as Sonnet costing 1/16 of Opus. The row is only the extra.
+  agentNote: "extra cost of Opus over Sonnet",
 };
 
 const CACHE: Driver = {

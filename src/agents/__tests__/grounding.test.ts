@@ -41,7 +41,9 @@ describe("tools", () => {
     const simulate = (demo: typeof fixed, input: object) => callTool({ demo, group: "pe", artifacts: [] }, "simulate_policy", input).output.summary;
     expect(simulate(fixed, { group: "pe", new_budget: 46_100 })).toBe("With a $46,100 budget: forecast $46,100 (on budget)");
     expect(simulate(fixed, { group: "pe" })).toBe("Forecast stays $46,100 (over budget)");
-    expect(simulate(initialState("C"), { group: "pe", apply_fixes: ["a-subagents"] })).toMatch(/^With the fix: forecast \$[\d,]+ instead of \$56,900 \(over budget\)$/);
+    expect(simulate(initialState("C"), { group: "pe", apply_fixes: ["a-subagents"] })).toMatch(/^If the fix goes in: forecast \$[\d,]+ instead of \$56,900 \(over budget\)$/);
+    // Fund first: the what-if says what it tried, so it never reads as done.
+    expect(simulate(initialState("C"), { group: "pe", apply_fixes: ["a-connector", "a-subagents", "a-cache"], new_budget: 46_100 })).toBe("If the fixes go in and the budget is $46,100: forecast $46,100 instead of $56,900 (on budget)");
   }));
   test("the evidence step names confidence and the share slowed, no cut-off day or at-risk figure", () => {
     const ev = TOOLS.find((t) => t.name === "get_evidence")!;

@@ -13,10 +13,10 @@ import { ask, busyOf, goToDraft } from "./chatShared";
 
 /** Ask on a card: the card's own name, evidence and figure go with the question, so the answer starts from what the
  *  reader is looking at and brings in no figure the card doesn't show. */
-export const askAboutRow = (r: BreakdownRow, askFor?: number | null) => {
+export const askAboutRow = (r: BreakdownRow, askFor?: number | null, askNote?: string | null) => {
   const c = confidenceOf(r.driver);
   const name = r.driver.plain ?? r.driver.label;
-  const figure = r.side === "fix" ? `Fixing it saves ${usd(r.recoverable)} by month end` : askFor != null && askFor >= 100 ? `The card asks the budget owner for ${usd(askFor)}` : `It adds ${usd(r.projected)} by month end`;
+  const figure = r.side === "fix" ? `Fixing it saves ${usd(r.recoverable)} by month end` : askFor != null && askFor >= 100 ? `The card asks the budget owner for ${usd(askFor)}${askNote ? ` (${askNote.replace(/\.$/, "")})` : ""}` : `It adds ${usd(r.projected)} by month end`;
   return {
     q: `Tell me about this: ${name}.`,
     context: [`${name}: ${(r.driver.plainEvidence ?? r.driver.evidence).join(", ")}. ${figure}. Confidence ${c.level}: ${c.reason}`],
@@ -76,7 +76,7 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
               className="mr-auto rounded-md px-1.5 py-1.5 text-[13px] text-muted hover:bg-neutral-100 hover:text-ink disabled:opacity-40">
               Decline
             </button>
-            <button type="button" disabled={busy} onClick={() => { const a = askAboutRow(r, askFor); ask(a.q, a.context); }}
+            <button type="button" disabled={busy} onClick={() => { const a = askAboutRow(r, askFor, askNote); ask(a.q, a.context); }}
               className="rounded-md px-2.5 py-1.5 text-[13px] text-neutral-600 hover:bg-neutral-100 hover:text-ink disabled:opacity-40">
               Ask
             </button>

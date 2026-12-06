@@ -62,6 +62,9 @@ export interface Driver {
   label: string;
   /** A plain name for cards and chart markers; `label` (the technical name) is what Claude and the docs use. */
   plain?: string;
+  /** What its Agents tab figure is, when the name alone reads as something else (the helper tasks' row is only the
+   *  extra Opus costs over Sonnet, not what the tasks cost). */
+  agentNote?: string;
   /** The evidence in plain words for the card; Claude and the evals keep `evidence`. */
   plainEvidence?: string[];
   /** Short label for the action that resolves it. */

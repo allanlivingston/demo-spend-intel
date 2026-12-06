@@ -2,7 +2,7 @@
 import { isAdvanced } from "@/engine";
 // Claude decides what to look at and which artifact to draft; the engine computes every number.
 import { z } from "zod";
-import { ownerOf, newWorkFunding,
+import { ownerOf, newWorkFunding, budgetAsk, declinedWaste, usersOf,
   breakdown, draftCfoBrief, draftHandoff, draftOverride, draftPolicyDiff, draftRebalance, evidenceTier, forecast,
   GROUPS, kpis, MAX_TARGET_CHANGE, overrideRate, rebalancePlan, throttle, windowsCounterfactual, confidenceOf,
   type Artifact, type DemoState, type GroupId, type GroupSelection, dayInfo, pacing, userNote, evidenceAge, pacingHealth, TODAY, findUser, agentsOf, levelOfTier, WORKSTREAMS, driverEffects, workstreamPaces, unfundedOver, overLimitOf, memberProjections } from "@/engine";
@@ -38,6 +38,12 @@ const r = (n: number) => Math.round(n);
 /** Platform Engineering's 14 new engineers: described to Claude by what it takes to fund them. */
 const isNewEngineers = (d: { cohort?: string; groupId: string }) => d.cohort === "new" && d.groupId === "pe";
 const r100 = (n: number) => Math.round(n / 100) * 100;
+/** What a what-if tried, as its condition: "If the fixes go in and the budget is $46,100". */
+const ifThe = (a: Record<string, unknown>) => {
+  const n = ((a.apply_fixes as string[] | undefined) ?? []).length;
+  const ifs = [n && (n === 1 ? "the fix goes in" : "the fixes go in"), a.rebalance && "unused budget moves", ((a.overrides as string[] | undefined) ?? []).length && "the planned work is approved", typeof a.new_budget === "number" && `the budget is ${usd(a.new_budget)}`].filter((x): x is string => typeof x === "string");
+  return ifs.length ? `If ${ifs.join(" and ")}` : "With the change";
+};
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const GroupArg = z.enum(["pe", "fpa", "mkt", "all"]).describe("SCIM group: pe = Platform Engineering, fpa = FP&A, mkt = Marketing, all = all teams. Leave out to use the team the admin is viewing.");
 const focus = (ctx: ToolContext, g?: unknown): GroupSelection => (typeof g === "string" ? (g as GroupSelection) : ctx.group);
@@ -113,6 +119,7 @@ export const TOOLS: ToolDef[] = [
         ...(x.driver.kind === "waste" ? { applied_by: ownerName(x.driver.id) ?? "admin, on approval" } : {}),
         ...((ctx.demo.handedOff ?? []).includes(x.driver.id) ? { sent_to: ownerName(x.driver.id) ?? "its owner" } : {}),
         ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : {}),
+        ...(isNewEngineers(x.driver) && declinedWaste(ctx.demo) > 0 ? { the_ask_on_its_card: budgetAsk(ctx.demo), of_the_ask_waste_you_declined_to_fix: declinedWaste(ctx.demo) } : {}),
         confidence_weighted_roi: Math.round(x.roiWeighted * 100) / 100, evidence: evidenceOf(x.driver), start_day: x.driver.startDay,
       }));
       return {
@@ -188,7 +195,9 @@ export const TOOLS: ToolDef[] = [
         data: { before, after: aft, change_in_p50: aft.p50 - before.p50, ...(a.rebalance && tg ? (() => { const rp = rebalancePlan(d, tg); return { moved: rp.moved, max_target_change_pct: Math.round(MAX_TARGET_CHANGE * 100), largest_target_change: { workstream: rp.largestChange.name, pct: Math.round(rp.largestChange.share * 100) } }; })() : {}), ...(typeof a.new_budget === "number" && g !== "all" ? { budget_increase: a.new_budget - forecast(d, g).pool, current_budget: forecast(d, g).pool } : {}), work_at_risk_before: throttle(d, tg).value, work_at_risk_after: throttle(after, tg).value, applied: false },
         // A forecast that doesn't move is said once: "With a $46,100 budget: forecast $46,100 (on budget)", or, with
         // nothing changed, "Forecast stays $46,100 (over budget)". Never "$46,100 instead of $46,100".
-        summary: aft.p50 !== before.p50 ? `With the fix: forecast ${usd(aft.p50)} instead of ${usd(before.p50)} (${aft.status.toLowerCase()})`
+        // A what-if, said as one: round 36's fund-first run showed "With the fix: forecast $46,100 instead of $56,900
+        // (on budget)" while nothing was fixed yet.
+        summary: aft.p50 !== before.p50 ? `${ifThe(a)}: forecast ${usd(aft.p50)} instead of ${usd(before.p50)} (${aft.status.toLowerCase()})`
           : typeof a.new_budget === "number" ? `With a ${usd(a.new_budget)} budget: forecast ${usd(aft.p50)} (${aft.status.toLowerCase()})`
           : `Forecast stays ${usd(aft.p50)} (${aft.status.toLowerCase()})`,
       };
@@ -327,7 +336,7 @@ TOOLS.push({
   phase: "Looked into it",
   run: (ctx, a) => {
     const rows = agentsOf(ctx.demo, focus(ctx, a.group));
-    return { data: { agents: rows.map((x) => ({ source: x.label, team: x.team, lands_at: x.landing, state: x.state, ...(x.adds !== undefined ? { adds_from_today: x.adds } : {}), ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
+    return { data: { agents: rows.map((x) => ({ source: x.label, ...(x.note ? { what_the_figure_is: x.note } : {}), team: x.team, lands_at: x.landing, state: x.state, ...(x.adds !== undefined ? { adds_from_today: x.adds } : {}), ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
   },
 }, {
   name: "lookup_faq",
@@ -362,7 +371,10 @@ function causeOf(x: Row, demo: DemoState, g: GroupSelection) {
     };
   }
   return {
-    what: nameOf(x.driver), kind: "new work", ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(demo) } : { costs_to_month_end: r(x.projected) }), not_waste: "This is new work, not waste: none of it is recoverable.",
+    what: nameOf(x.driver), kind: "new work", ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(demo) } : { costs_to_month_end: r(x.projected) }),
+    // Round 36: the card said "ask $8,200" and the answer "Funding them takes $6,100". Give the card's figure and its split.
+    ...(isNewEngineers(x.driver) && declinedWaste(demo) > 0 ? { the_ask_on_its_card: budgetAsk(demo), of_the_ask_waste_you_declined_to_fix: declinedWaste(demo) } : {}),
+    not_waste: "This is new work, not waste: none of it is recoverable.",
     who_acts: isAdvanced() ? "you: move unused budget to it, or ask the budget owner for more" : "you: ask the budget owner to fund it (the budget owner brief)",
     confidence: confidenceOf(x.driver).level, evidence: evidenceOf(x.driver),
   };
@@ -407,6 +419,13 @@ const SHAPED_TOOLS: ToolDef[] = [
       const f = forecast(ctx.demo, g);
       const rows = breakdown(ctx.demo, g).rows;
       const open = rows.filter((x) => x.state === "open" || x.state === "sent" || x.state === "declined");
+      // The new engineers' own forecast, as the Users tab adds it up (their agent runs are part of it).
+      const nw = (() => {
+        const xs = usersOf(ctx.demo, g).filter((u) => u.isNew);
+        if (!xs.length) return null;
+        const runs = agentsOf(ctx.demo, g).find((a) => a.kind === "growth" && /new engineers/.test(a.label))?.landing;
+        return { count: xs.length, theirs: r100(xs.reduce((t, u) => t + u.landing, 0)), runs };
+      })();
       const data = {
         team: g === "all" ? "All teams" : GROUPS[g].name,
         lands_at: r(f.p50), budget: r(f.pool), ...raise(ctx.demo, g), high_case: r100(f.p90), status: f.status,
@@ -419,9 +438,14 @@ const SHAPED_TOOLS: ToolDef[] = [
           return { short_by: r(f.p50 - f.pool), the_brief_asks_for: r(b.requested), new_budget: r(b.newBudget), what_it_covers: b.covers,
             why_this_amount: `What is still over budget once every fix is in: the forecast after every fix (${usd(r(after))}) minus the budget (${usd(r(f.pool))}).`,
             approved_by: "the budget owner, not the admin",
-            // Round 35: "The 14 new engineers cost $6,100" (their own spend and agent runs are more): the ask is the gap.
-            is_not: "what the new engineers cost in total: their own spend is in the Users tab and their agent runs in the Agents tab. Never say they cost this amount." };
+            // Round 36: "The app doesn't name a person or say how the brief is delivered".
+            how_it_reaches_them: "The admin sends it: the brief has a Copy text button. This page doesn't name the budget owner.",
+            ...(nw && after - nw.theirs <= f.pool ? { how_it_is_their_work: `Without the new engineers' ${usd(nw.theirs)}, the forecast after every fix would be ${usd(r(after - nw.theirs))}, within the ${usd(r(f.pool))} budget, so what is still over is part of their work.` } : {}),
+            // Round 35: "The 14 new engineers cost $6,100": the ask is the gap, their own forecast is new_engineers.
+            is_not: "what the new engineers cost: that is new_engineers.their_forecast_this_month. Never say they cost this amount." };
         })() } : {}),
+        // Round 36: "How much of the $56,900 is the new engineers?" got "The data doesn't split the forecast": it does.
+        ...(nw ? { new_engineers: { count: nw.count, their_forecast_this_month: nw.theirs, everyone_else: r(f.p50 - nw.theirs), where_it_shows: `the Users tab's New rows${nw.runs ? `; their agent runs (${usd(nw.runs)}, in the Agents tab) are part of it` : ""}` } } : {}),
         who_does_what: (() => {
           const part = (xs: Row[], name = (x: Row) => nameOf(x.driver)) => ({ items: xs.map(name), total: r(xs.reduce((t, x) => t + (x.driver.kind === "waste" ? x.recoverable : isNewEngineers(x.driver) ? newWorkFunding(ctx.demo) : x.projected), 0)) });
           return {
@@ -435,7 +459,7 @@ const SHAPED_TOOLS: ToolDef[] = [
         already_fixed: rows.filter((x) => x.state === "applied").map((x) => (ctx.demo.handedOff ?? []).includes(x.driver.id) ? `${nameOf(x.driver)} (sent to the ${ownerName(x.driver.id) ?? "owner"})` : nameOf(x.driver)),
         funded_or_approved: rows.filter((x) => x.state === "funded" || x.state === "overridden").map((x) => nameOf(x.driver)),
         ...(g === "all" ? { by_team: TEAMS.map((t) => { const ft = forecast(ctx.demo, t); return { team: GROUPS[t].name, lands_at: r(ft.p50), budget: r(ft.pool), status: ft.status }; }) } : {}),
-        how_to_answer: "Lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). Then name every open cause by what is going wrong (its what, for example background helper tasks on the most expensive model), keeping who it is about (for example the 14 new engineers), with its figure. Say who acts only when the question asks what to do, who does what or what waits on someone; a fix with an owner is one that team makes, never money 'going to' them. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed. When approved_increase is there, the budget owner raised the budget by it from budget_before_increase to budget. For what happens next, when what_happens_next is there, say it in your own words: nothing is left to do.",
+        how_to_answer: "Lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). Then name every open cause by what is going wrong (its what, for example background helper tasks on the most expensive model), keeping who it is about (for example the 14 new engineers), with its figure. Say who acts only when the question asks what to do, who does what or what waits on someone; a fix with an owner is one that team makes, never money 'going to' them. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed. When approved_increase is there, the budget owner raised the budget by it from budget_before_increase to budget. For what happens next, when what_happens_next is there, say it in your own words: nothing is left to do. When asked how much of the forecast is the new engineers or what they cost, give new_engineers.their_forecast_this_month and everyone_else, and where_it_shows; if the ask comes up, it is what is still over once every fix is in (how_it_is_their_work), not their cost. When a new-work cause has the_ask_on_its_card, give that figure as the ask, split into what funds them and of_the_ask_waste_you_declined_to_fix.",
       };
       return { data, summary: `${data.team} is forecast at ${usd(data.lands_at)} of ${usd(data.budget)}; ${open.length} open ${open.length === 1 ? "cause" : "causes"}` };
     },
