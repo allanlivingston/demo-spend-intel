@@ -8,13 +8,15 @@ npm run eval -- --backend claude-code         # live, through this machine's Cla
 npm run eval -- --backend claude-code --reps 3 --only do-nothing,day-14
 npm run eval -- --selftest [--judge]          # harness check (see below)
 npm run eval -- --list                        # rewrite CASES.md from cases.ts
+npm run eval -- --backend claude-code --variant v1 --regrade   # rule checks again on saved answers (free)
+npm run eval -- --backend claude-code --variant v1 --rejudge   # the judge again on saved answers (judge calls only)
 ```
 
 Results land in `evals/answers/runs/<backend>/baseline/`: `results.jsonl` (one row per case and rep), `traces/` (the full exchange: system prompt, question, every tool call and result, the answer) and `errors.jsonl` (attempts that failed for infrastructure reasons, kept out of the scores). A rerun skips cases already done. To compare a change, run it as `--variant v1`.
 
 ## Cases
 
-54 cases in `cases.ts` (readable copy: `CASES.md`), in eight groups. Eleven are tagged `regression`: one per wrong statement found in Live cold reads (rounds 32 to 42). The train/test split is fixed in `runs/claude-code/_state.json`: tune by reading train answers only, and report the test score.
+62 cases in `cases.ts` (readable copy: `CASES.md`), in nine groups. Eight are tagged `next step`: "what now?" at each stage of the month (start, after the fixes, approved, a declined fix, an undone fix, all teams), because the chat leads the admin to the goal rather than answering whatever is asked. Eleven are tagged `regression`: one per wrong statement found in Live cold reads (rounds 32 to 42). The train/test split is fixed in `runs/claude-code/_state.json`: tune by reading train answers only, and report the test score.
 
 - **spend**: the questions the chips offer, before and after the fixes, in both scenarios and for all teams.
 - **follow-up**: the Users and Agents tab Follow up rows, with the figures the UI pins, and a chart day.
@@ -62,6 +64,7 @@ Rule checks run on every case, free:
 | No bad claims | none of the case's forbidden claims appear |
 | Short enough | within the app's limit (3 sentences, 70 words) |
 | No jargon | none of the app's banned terms |
+| Points to the next step | the answer never sends the admin a different way from the step the page offers for that state (`nextAction`: fix the waste, then fund the new work, then nothing left). It may leave the step to the button; the `next step` cases require it in the answer |
 
 On live runs, an AI judge (Claude Sonnet 5.5, not the Haiku model that answers most questions) checks three things a rule can't, each with a one-sentence reason before its verdict, through structured output:
 
@@ -69,14 +72,14 @@ On live runs, an AI judge (Claude Sonnet 5.5, not the Haiku model that answers m
 |---|---|
 | Answers it | the first sentence or two answer the question asked |
 | Plain words | an admin with no finance or ML background follows every word |
-| Faithful | every claim is backed by the tool results, the selected team or the pinned context |
+| Faithful | every claim is backed by the tool results, the selected team, the pinned context or the case's reference answer (the judge sees it as one correct answer, never as the only wording) |
 
 **All checks** (the headline) passes only when every rule check passes, and on live runs every judge check too.
 
 ## Harness checks (`--selftest`)
 
-- Each case's reference answer must pass the rule checks (44/44), and an empty answer and "I don't know." must fail them (0/88 pass).
-- With `--judge`, the judge must pass the reference and fail an empty answer, "I don't know" and a confident answer to a different question, on three cases.
+- Each case's reference answer must pass the rule checks, an empty answer and "I don't know." must fail them, and an answer pointing the wrong way for the case's state must fail "Points to the next step".
+- With `--judge`, the judge must pass the reference and fail an empty answer, "I don't know", a confident answer to a different question and the reference plus a false claim, on three cases.
 - Live runs check the model that served each call is the one requested, retry infrastructure failures with backoff (recorded in `errors.jsonl`, never scored), and stop any case after 180 seconds.
 - A live answer the app's own grounding guard rejected counts as a model failure ("No live answer"), not an infrastructure error.
 

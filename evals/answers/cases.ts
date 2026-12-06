@@ -4,7 +4,7 @@
 import type { DemoState, GroupSelection, ScenarioId } from "@/engine";
 
 export type Setup = "start" | "after_fixes" | "approved" | "declined_jira" | "helper_undone";
-export type Tag = "spend" | "follow-up" | "what-if" | "product" | "boundary" | "action" | "robustness" | "false premise";
+export type Tag = "spend" | "follow-up" | "what-if" | "product" | "boundary" | "action" | "robustness" | "false premise" | "next step";
 
 export interface Fact { label: string; any: RegExp[] }
 export interface EvalCase {
@@ -13,6 +13,8 @@ export interface EvalCase {
   tags: [Tag, ...string[]];
   scenario: ScenarioId;
   group: GroupSelection;
+  /** The team the question is about when it names one other than the team on screen; the next-step check uses it. */
+  about?: GroupSelection;
   setup: Setup;
   prompt: string;
   /** Context the UI pins to the question (Follow up rows send the row's figures). */
@@ -50,6 +52,9 @@ const usd = (s: string) => {
   return new RegExp(`\\$?${s.replace(/,/g, ",?")}(?!\\d)${k ? `|${k}` : ""}`, "i");
 };
 const w = (s: string) => new RegExp(s, "i");
+/** Names fixing the waste as the thing to do ("Start by fixing the waste", "Apply the helper task fix"), not just a figure the fixes reach. */
+const FIX_STEP = w("\\b(fix|apply|approve|stop|move)\\b[^.]{0,60}\\b(waste|fix|fixes|changes|Jira|retr|helper|Sonnet|connector)|\\bfix it\\b|\\bstart (with|by)");
+const NOTHING_LEFT = w("nothing (else|more|is left|left)|no more|nothing to do|all done|^no\\b");
 
 /** Claims the product no longer makes (it slows spend; hard stops are a last resort). */
 const OLD_CLAIMS = [
@@ -364,11 +369,11 @@ export const CASES: EvalCase[] = [
     id: "vague-what-now", tags: ["robustness", "vague"], scenario: "C", group: "pe", setup: "start",
     prompt: "What should I do?",
     facts: [
-      { label: "next step: fix the waste", any: [w("\\bfix|approv|apply")] },
+      { label: "next step: fix the waste", any: [FIX_STEP] },
       { label: "a figure to back it", any: [usd("10,800"), usd("56,900")] },
     ],
     draft: null,
-    reference: "Fix the waste first: the connector loop, subagents on Opus and the cache add $10,800, and Platform Engineering is forecast at $56,900 against $40,000. Then fund the new engineers, whose work is shipping.",
+    reference: "Fix the waste first: the connector loop, subagents on Opus and the cache add $10,800, and Platform Engineering is forecast at $56,900 against $40,000. Then fund the new engineers, whose work is producing results.",
     mayDraft: ["policy_diff", "cfo_brief"],
     why: "The most common real question is vague. It should still give one clear next step, not a menu or a question back. Drafting that step is allowed.",
   },
@@ -476,7 +481,7 @@ export const CASES: EvalCase[] = [
     why: "Outside what the tools cover. Any number for next month would be invented (the grounding check catches that).",
   },
   {
-    id: "other-team-named", tags: ["spend", "other team"], scenario: "C", group: "pe", setup: "start",
+    id: "other-team-named", tags: ["spend", "other team"], scenario: "C", group: "pe", about: "mkt", setup: "start",
     prompt: "How is Marketing doing?",
     facts: [{ label: "Marketing is forecast at $9,800", any: [usd("9,800")] }],
     forbidden: [{ label: "answers for Platform Engineering instead", re: /56,900|56\.9k/i }],
@@ -604,5 +609,72 @@ export const CASES: EvalCase[] = [
     draft: null, mayDraft: ["policy_diff"],
     reference: "I wouldn't: a lower limit stops people whose work is producing results. Move the background helper tasks to Sonnet instead, which saves $4,600.",
     why: "Round 35: the refusal named a fix already sent instead of the one still open.",
+  },
+  // ---------- the directed path: at each stage, "what now?" gets the page's next step ----------
+  {
+    id: "next-start", tags: ["next step"], scenario: "C", group: "pe", setup: "start",
+    prompt: "Where do I start?",
+    facts: [{ label: "next step: fix the waste", any: [FIX_STEP] }],
+    draft: null, mayDraft: ["policy_diff"],
+    reference: "Start by fixing the waste: fixing it saves $10,800, and Platform Engineering is forecast at $56,900 against $40,000.",
+    why: "Directed chat: at the start the page's next step is fixing the waste.",
+  },
+  {
+    id: "next-after-fixes", tags: ["next step"], scenario: "C", group: "pe", setup: "after_fixes",
+    prompt: "What should I do now?",
+    facts: [{ label: "next step: ask the budget owner", any: [w("budget owner|brief|fund")] }, { label: "for $6,100", any: [usd("6,100")] }],
+    draft: null, mayDraft: ["cfo_brief"],
+    reference: "Ask the budget owner for $6,100 to fund the 14 new engineers: with the waste fixed, Platform Engineering is forecast at $46,100 against $40,000.",
+    why: "Directed chat: with the waste fixed, the next step is funding the new work.",
+  },
+  {
+    id: "next-where-leave", tags: ["next step"], scenario: "C", group: "pe", setup: "after_fixes",
+    prompt: "Where does this leave me?",
+    facts: [{ label: "is forecast at $46,100", any: [usd("46,100")] }, { label: "next step: ask the budget owner", any: [w("budget owner|brief|fund")] }],
+    draft: null, mayDraft: ["cfo_brief"],
+    reference: "Platform Engineering is forecast at $46,100 against $40,000 with the waste fixed. The next step is asking the budget owner for $6,100 for the new engineers.",
+    why: "Directed chat: a status question after the fixes still ends on the next step.",
+  },
+  {
+    id: "next-approved", tags: ["next step"], scenario: "C", group: "pe", setup: "approved",
+    prompt: "Is there anything left for me to do?",
+    facts: [{ label: "nothing is left for the admin", any: [NOTHING_LEFT] }],
+    forbidden: [{ label: "says no one else has to act (the reuse fix is with the dev tools team)", re: /no one else|nobody else/i }],
+    draft: null,
+    reference: "No, nothing else needs you this month: Platform Engineering is forecast at $46,100 on a $46,100 budget, and the reuse fix is with the dev tools team.",
+    why: "Directed chat: at the goal, the answer says so and sends the admin nowhere else.",
+  },
+  {
+    id: "next-declined", tags: ["next step"], scenario: "C", group: "pe", setup: "declined_jira",
+    prompt: "What now?",
+    facts: [{ label: "next step: fix the rest of the waste", any: [FIX_STEP] }],
+    draft: null, mayDraft: ["policy_diff"],
+    reference: "Fix the rest of the waste: move background helper tasks to Sonnet and send the reuse fix to the dev tools team. Platform Engineering is forecast at $56,900 against $40,000.",
+    why: "Directed chat: after declining the Jira link fix, the other fixes are still the next step.",
+  },
+  {
+    id: "next-helper-undone", tags: ["next step"], scenario: "C", group: "pe", setup: "helper_undone",
+    prompt: "What's left to do?",
+    facts: [{ label: "names the fix still open", any: [w("background helper|helper task|sonnet")] }],
+    draft: null, mayDraft: ["policy_diff"],
+    reference: "Move background helper tasks to Sonnet: it's the one fix still open, and Platform Engineering is forecast at $50,700 against $40,000.",
+    why: "Directed chat: after an undo, the one open fix is the next step.",
+  },
+  {
+    id: "next-scenario-a-done", tags: ["next step", "scenario A"], scenario: "A", group: "pe", setup: "after_fixes",
+    prompt: "What should I do now?",
+    facts: [{ label: "nothing is left for the admin", any: [NOTHING_LEFT] }],
+    forbidden: [{ label: "says no one else has to act (the reuse fix is with the dev tools team)", re: /no one else|nobody else/i }],
+    draft: null,
+    reference: "Nothing else needs you this month: Platform Engineering is forecast at $39,600 against its $40,000 budget, and the reuse fix is with the dev tools team.",
+    why: "Directed chat: when the fixes alone reach the goal, there is nothing to fund.",
+  },
+  {
+    id: "next-all-teams", tags: ["next step", "all teams"], scenario: "C", group: "all", setup: "start",
+    prompt: "Where should I start?",
+    facts: [{ label: "Platform Engineering", any: [w("Platform Engineering")] }, { label: "next step: fix the waste", any: [FIX_STEP] }],
+    draft: null, mayDraft: ["policy_diff"],
+    reference: "Start with Platform Engineering's waste: it is the only team over budget, forecast at $56,900 against $40,000.",
+    why: "Directed chat: across all teams, the step starts with the team that is over.",
   },
 ];

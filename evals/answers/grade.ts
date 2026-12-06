@@ -2,10 +2,11 @@
 // properties a rule can't see (does it answer the question, plain words, faithful to the tool results).
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { ground, isTooLong, jargonIn } from "@/agents/grounding";
-import { GROUPS } from "@/engine";
+import { GROUPS, initialState } from "@/engine";
+import { nextAction, type Verdict } from "@/state/nextAction";
 import { SHAPED_ONLY, TOOLS } from "@/agents/tools";
 import { answerArch } from "@/agents/arch";
-import type { EvalCase } from "./cases";
+import { SETUPS, type EvalCase } from "./cases";
 
 export interface Graded {
   grade: Record<string, number>;
@@ -21,12 +22,33 @@ export const RULE_METRICS = [
   { id: "forbidden_ok", label: "No bad claims", kind: "binary" },
   { id: "concise", label: "Short enough", kind: "binary" },
   { id: "plain", label: "No jargon", kind: "binary" },
+  { id: "on_path", label: "Points to the next step", kind: "binary" },
 ] as const;
 export const JUDGE_METRICS = [
   { id: "j_answers", label: "Answers it", kind: "binary" },
   { id: "j_plain", label: "Plain words", kind: "binary" },
   { id: "j_faithful", label: "Faithful", kind: "binary" },
 ] as const;
+
+// ---------- the directed path ----------
+// The chat leads the admin to the month's goal. The page decides the one next step in code (nextAction: fix the
+// waste, then fund the new work, then nothing left); the header button and the first chip offer it. An answer may
+// leave the step to the button, but it must never send the admin a different way.
+
+/** The page's next step for the case's state. */
+export const stepFor = (c: EvalCase): Verdict => nextAction({ ...initialState(c.scenario), ...SETUPS[c.setup] }, c.about ?? c.group).verdict;
+
+const SAYS_DONE = /\bnothing (else |more )?(is )?(left )?(for you )?to do\b|\bnothing (else )?needs you\b|\bnothing is left for you\b|\byou('re| are) (all )?(done|set)\b|\bno (further |more )?action\b/i;
+const SAYS_FIX = /\b(apply|approve) (the |all |your )?(waste |remaining |open )?fix(es)?\b|\bfix (all |the rest of )?(the )?waste\b|\bfix it\b/i;
+const SAYS_FUND = /\b(draft|send) the (budget owner )?brief\b|\bask the budget owner for\b/i;
+
+/** Why the answer points away from the page's next step, or null when it doesn't. */
+export function offPath(step: Verdict, text: string): string | null {
+  if ((step === "fix" || step === "fund") && SAYS_DONE.test(text)) return "says nothing is left to do while there is";
+  if (step !== "fix" && SAYS_FIX.test(text)) return "tells you to fix waste when none is open";
+  if (step !== "fix" && step !== "fund" && SAYS_FUND.test(text)) return "tells you to ask for money when nothing is left to fund";
+  return null;
+}
 
 /** Rule-based checks on the answer as shown to the user. */
 export function gradeRules(c: EvalCase, shown: string, toolResults: unknown[], draftedKinds: string[]): Graded {
@@ -38,6 +60,8 @@ export function gradeRules(c: EvalCase, shown: string, toolResults: unknown[], d
   const drafts = draftedKinds.filter((k) => k !== "handoff");
   const draftOk = c.draft === null ? drafts.every((k) => (c.mayDraft as string[] | undefined)?.includes(k)) : drafts.includes(c.draft);
   const jargon = jargonIn(text);
+  const step = stepFor(c);
+  const off = offPath(step, text);
   const grade = {
     facts: c.facts.length ? (c.facts.length - missing.length) / c.facts.length : 1,
     grounded: g.ok ? 1 : 0,
@@ -45,6 +69,7 @@ export function gradeRules(c: EvalCase, shown: string, toolResults: unknown[], d
     forbidden_ok: hit.length ? 0 : 1,
     concise: isTooLong(text) ? 0 : 1,
     plain: jargon.length ? 0 : 1,
+    on_path: off ? 0 : 1,
   };
   const empty = text.length === 0;
   const pass = !empty && Object.values(grade).every((v) => v === 1) ? 1 : 0;
@@ -58,6 +83,7 @@ export function gradeRules(c: EvalCase, shown: string, toolResults: unknown[], d
       forbidden_ok: hit.length ? `Said: ${hit.map((f) => f.label).join("; ")}` : "No forbidden claims.",
       concise: isTooLong(text) ? "Over the app's length limit." : "Within the length limit.",
       plain: jargon.length ? `Jargon: ${jargon.join(", ")}` : "No jargon from the app's list.",
+      on_path: off ? `Off the path (the page's next step: ${step}): ${off}.` : `Agrees with the page's next step (${step}).`,
     },
   };
 }

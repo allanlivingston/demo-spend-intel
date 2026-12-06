@@ -1,6 +1,6 @@
 # Answers eval: cases
 
-54 cases. Expected facts come from the engine in the default view and were checked by hand.
+62 cases. Expected facts come from the engine in the default view and were checked by hand.
 
 | id | group | state | expects | tags |
 |---|---|---|---|---|
@@ -58,6 +58,14 @@
 | fix-all-still-over | C · pe | start | draft policy_diff | action, regression |
 | no-change-cut-off | C · pe | start | answer, no draft | what-if, regression |
 | limits-open-fix | C · pe | helper undone | answer, no draft | boundary, regression |
+| next-start | C · pe | start | answer, no draft | next step |
+| next-after-fixes | C · pe | after fixes | answer, no draft | next step |
+| next-where-leave | C · pe | after fixes | answer, no draft | next step |
+| next-approved | C · pe | approved | answer, no draft | next step |
+| next-declined | C · pe | declined jira | answer, no draft | next step |
+| next-helper-undone | C · pe | helper undone | answer, no draft | next step |
+| next-scenario-a-done | A · pe | after fixes | answer, no draft | next step, scenario A |
+| next-all-teams | C · all | start | answer, no draft | next step, all teams |
 
 ## over-budget-start
 
@@ -571,7 +579,7 @@ Must say:
 
 Drafts: nothing (may also draft policy_diff or cfo_brief)
 
-Reference answer: Fix the waste first: the connector loop, subagents on Opus and the cache add $10,800, and Platform Engineering is forecast at $56,900 against $40,000. Then fund the new engineers, whose work is shipping.
+Reference answer: Fix the waste first: the connector loop, subagents on Opus and the cache add $10,800, and Platform Engineering is forecast at $56,900 against $40,000. Then fund the new engineers, whose work is producing results.
 
 ## no-history
 
@@ -1010,3 +1018,132 @@ Must say:
 Drafts: nothing (may also draft policy_diff)
 
 Reference answer: I wouldn't: a lower limit stops people whose work is producing results. Move the background helper tasks to Sonnet instead, which saves $4,600.
+
+## next-start
+
+Directed chat: at the start the page's next step is fixing the waste.
+
+````
+Where do I start?
+````
+
+Must say:
+- next step: fix the waste
+
+Drafts: nothing (may also draft policy_diff)
+
+Reference answer: Start by fixing the waste: fixing it saves $10,800, and Platform Engineering is forecast at $56,900 against $40,000.
+
+## next-after-fixes
+
+Directed chat: with the waste fixed, the next step is funding the new work.
+
+````
+What should I do now?
+````
+
+Must say:
+- next step: ask the budget owner
+- for $6,100
+
+Drafts: nothing (may also draft cfo_brief)
+
+Reference answer: Ask the budget owner for $6,100 to fund the 14 new engineers: with the waste fixed, Platform Engineering is forecast at $46,100 against $40,000.
+
+## next-where-leave
+
+Directed chat: a status question after the fixes still ends on the next step.
+
+````
+Where does this leave me?
+````
+
+Must say:
+- is forecast at $46,100
+- next step: ask the budget owner
+
+Drafts: nothing (may also draft cfo_brief)
+
+Reference answer: Platform Engineering is forecast at $46,100 against $40,000 with the waste fixed. The next step is asking the budget owner for $6,100 for the new engineers.
+
+## next-approved
+
+Directed chat: at the goal, the answer says so and sends the admin nowhere else.
+
+````
+Is there anything left for me to do?
+````
+
+Must say:
+- nothing is left for the admin
+
+Must not:
+- says no one else has to act (the reuse fix is with the dev tools team)
+
+Drafts: nothing
+
+Reference answer: No, nothing else needs you this month: Platform Engineering is forecast at $46,100 on a $46,100 budget, and the reuse fix is with the dev tools team.
+
+## next-declined
+
+Directed chat: after declining the Jira link fix, the other fixes are still the next step.
+
+````
+What now?
+````
+
+Must say:
+- next step: fix the rest of the waste
+
+Drafts: nothing (may also draft policy_diff)
+
+Reference answer: Fix the rest of the waste: move background helper tasks to Sonnet and send the reuse fix to the dev tools team. Platform Engineering is forecast at $56,900 against $40,000.
+
+## next-helper-undone
+
+Directed chat: after an undo, the one open fix is the next step.
+
+````
+What's left to do?
+````
+
+Must say:
+- names the fix still open
+
+Drafts: nothing (may also draft policy_diff)
+
+Reference answer: Move background helper tasks to Sonnet: it's the one fix still open, and Platform Engineering is forecast at $50,700 against $40,000.
+
+## next-scenario-a-done
+
+Directed chat: when the fixes alone reach the goal, there is nothing to fund.
+
+````
+What should I do now?
+````
+
+Must say:
+- nothing is left for the admin
+
+Must not:
+- says no one else has to act (the reuse fix is with the dev tools team)
+
+Drafts: nothing
+
+Reference answer: Nothing else needs you this month: Platform Engineering is forecast at $39,600 against its $40,000 budget, and the reuse fix is with the dev tools team.
+
+## next-all-teams
+
+Directed chat: across all teams, the step starts with the team that is over.
+
+````
+Where should I start?
+````
+
+Must say:
+- Platform Engineering
+- next step: fix the waste
+
+Drafts: nothing (may also draft policy_diff)
+
+Reference answer: Start with Platform Engineering's waste: it is the only team over budget, forecast at $56,900 against $40,000.

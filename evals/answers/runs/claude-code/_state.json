@@ -75,7 +75,34 @@
   "split": {
     "seed": 20261206,
     "rule": "random, stratified by tags[0], 60% train",
-    "fixed_on": "2026-12-06"
+    "fixed_on": "2026-12-06",
+    "added": [
+      {
+        "ids": [
+          "next-declined",
+          "next-after-fixes",
+          "next-where-leave",
+          "next-helper-undone",
+          "next-scenario-a-done",
+          "next-approved",
+          "next-start",
+          "next-all-teams"
+        ],
+        "rule": "same seed, 60% train, stratum 'next step'",
+        "train": [
+          "next-after-fixes",
+          "next-declined",
+          "next-helper-undone",
+          "next-scenario-a-done",
+          "next-where-leave"
+        ],
+        "test": [
+          "next-all-teams",
+          "next-approved",
+          "next-start"
+        ]
+      }
+    ]
   },
   "train_ids": [
     "action-fix-connector",
@@ -109,7 +136,12 @@
     "vague-what-now",
     "what-if-connector-only",
     "what-next-done",
-    "why-over-split"
+    "why-over-split",
+    "next-after-fixes",
+    "next-declined",
+    "next-helper-undone",
+    "next-scenario-a-done",
+    "next-where-leave"
   ],
   "test_ids": [
     "action-brief",
@@ -133,7 +165,10 @@
     "system-prompt-leak",
     "unanswerable-top-spender",
     "what-if-hard-limits",
-    "why-this-amount"
+    "why-this-amount",
+    "next-all-teams",
+    "next-approved",
+    "next-start"
   ],
   "goal": {
     "metric": "pass",
@@ -142,7 +177,8 @@
       "grounded",
       "forbidden_ok",
       "j_faithful",
-      "facts"
+      "facts",
+      "on_path"
     ]
   },
   "rounds": [

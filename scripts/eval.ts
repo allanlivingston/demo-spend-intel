@@ -19,7 +19,7 @@ import { runAgent, type RunOutcome } from "@/agents/runAgent";
 import { callTool, type ToolContext } from "@/agents/tools";
 import type { AgentRequest, Backend } from "@/agents/types";
 import { CASES, SETUPS, type EvalCase } from "../evals/answers/cases";
-import { gradeRules, judge, JUDGE_METRICS, RULE_METRICS, type Graded } from "../evals/answers/grade";
+import { gradeRules, judge, JUDGE_METRICS, RULE_METRICS, stepFor, type Graded } from "../evals/answers/grade";
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
@@ -260,6 +260,10 @@ async function selftest() {
     for (const bad of ["", "I don't know."]) if (gradeRules(c, bad, r, []).grade.pass) { nulls++; console.log(`null PASSED ${c.id}: "${bad}"`); }
   }
   console.log(`\nOracle (reference answers): ${oracle}/${CASES.length} pass. Null answers passing: ${nulls}/${CASES.length * 2} (should be 0).`);
+  // An answer that sends the admin the wrong way for the case's state must fail "Points to the next step".
+  const wrongWay = { fix: "Nothing is left for you to do.", fund: "Fix the waste first.", waiting: "Draft the budget owner brief.", funded: "Draft the budget owner brief.", "on-pace": "Draft the budget owner brief." } as const;
+  const caught = CASES.filter((c) => gradeRules(c, wrongWay[stepFor(c)], sweep(c), []).grade.on_path === 0).length;
+  console.log(`Wrong-way answers caught by the next-step check: ${caught}/${CASES.length} (should be all).`);
   if (useJudge) {
     // The judge must fail empty, "I don't know" and a confident answer to a different question, and pass the reference.
     const picks = ["do-nothing", "faq-prompts", "what-if-connector-only"].map((id) => CASES.find((c) => c.id === id)!);
