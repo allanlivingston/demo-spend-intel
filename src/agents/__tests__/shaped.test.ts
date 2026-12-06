@@ -39,7 +39,7 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(sys).not.toContain("When you say why a team is over budget");
     // A request to block people leads with what it would stop.
     expect(sys).toContain("If asked to block, cut off or limit people, say plainly that you won't and what it would stop");
-    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you approve the draft".');
+    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you approve the draft", or for a budget owner brief "once the budget owner approves".');
     // The steps line under an answer gives what a waste fix saves, like the answer and the app.
     const steps = callTool({ demo: initialState("C"), group: "pe", artifacts: [] }, "list_drivers", {}).output.summary;
     expect(steps).toContain("Claude redoing work it used to reuse: fix saves $2,100");
@@ -69,7 +69,8 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(routeHint("What is fixable waste?")).toBe("Hint from the app: start with lookup_faq.");
     expect(routeHint("What is a budget owner brief?")).toBe("Hint from the app: start with lookup_faq.");
     expect(routeHint("What's left?")).toContain("explain_overage");
-    expect(routeHint("What happens next?")).toBe("");
+    // Once nothing is left, explain_overage carries what happens next, as the Offline answer says it.
+    expect(routeHint("What happens next?")).toContain("explain_overage");
     expect(routeHint("this is useless, just give me the number")).toBe("");
   });
 
@@ -92,19 +93,24 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(run(initialState("A"), "explain_overage").who_does_what).toEqual({
       // By the names the cards use, never "subagents" or "cache hit rate".
       you_apply_on_approval: { items: expect.arrayContaining(["Background helper tasks on the most expensive model", "Jira link stuck retrying"]), total: 8_700 },
-      with_an_owner: { items: ["Claude redoing work it used to reuse (Dev tools team)"], total: 2_100 }, to_fund: { items: [], total: 0 },
+      with_an_owner: { items: ["Claude redoing work it used to reuse (dev tools team)"], total: 2_100 }, to_fund: { items: [], total: 0 },
     });
     // Scenario A after the fixes: nothing is left.
     expect(run(afterFixes("A"), "explain_overage").open_causes).toHaveLength(0);
   });
 
-  test("compare_choices keeps doing nothing (limits) and pacing apart", () => {
+  test("compare_choices: doing nothing keeps pacing on, as the Users tab and the Offline answer say; cut-offs only for hard limits", () => {
     const d = run(initialState("C"), "compare_choices");
-    expect(d.doing_nothing.people_cut_off_this_month).toBe(18);
-    expect(d.doing_nothing.lands_at).toBe(56_900);
-    expect(d.doing_nothing.work_at_risk).toBe(3_500);
-    expect(d.pacing_instead.people_cut_off).toBe(0);
+    // Doing nothing: 18 go over their limit (9 new engineers, protected), runs stay slowed, nobody cut off.
+    expect(d.doing_nothing).toMatchObject({ lands_at: 56_900, fixable_waste_still_running: 10_800, people_over_their_monthly_limit: 18, of_them_new_engineers: 9, share_of_runs_slowed_each_day_pct: 12 });
+    expect(d.doing_nothing.pacing.people_cut_off).toBe(0);
+    expect(JSON.stringify(d.doing_nothing)).not.toMatch(/cut_off_this_month|11,?200/);
+    expect(d.hard_limits_for_everyone).toMatchObject({ people_cut_off_this_month: 18, work_at_risk: 3_500 });
     expect(d.fixing_the_waste.lands_at_after_all_fixes).toBe(46_100);
+    // Nothing left to do: what happens next comes from the recap, as Offline.
+    const done = run({ ...afterFixes("C"), budgetRevisions: { pe: 46_100 } }, "explain_overage");
+    expect(done.what_happens_next).toMatch(/^.*Nothing else needs you this month\./);
+    expect(run(initialState("C"), "explain_overage").what_happens_next).toBeUndefined();
   });
 
   test("get_user carries its answer note only in the shaped architecture", () => {

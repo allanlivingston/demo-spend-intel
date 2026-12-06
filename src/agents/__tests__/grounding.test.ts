@@ -70,7 +70,7 @@ describe("tools give what the page shows", () => {
     // Funded first, then Fix all: the card says $56,900 to $46,100, On budget, and so does the tool.
     const d = data(funded, "draft_policy_diff");
     expect(d).toMatchObject({ p50_before: 56_900, p50_after: 46_100, status_after: "On budget" });
-    expect(d.note).toMatch(/Dev tools team gets the code fix/);
+    expect(d.note).toMatch(/dev tools team gets the code fix/);
     expect(JSON.stringify(d)).not.toMatch(/admin_changes|48,?200/);
   });
 
@@ -98,8 +98,8 @@ describe("tools give what the page shows", () => {
   });
 
   test("a fix sent to its owner is named as sent, as its card says, not as applied", () => {
-    expect(data(approved, "explain_overage").already_fixed).toEqual(expect.arrayContaining(["Claude redoing work it used to reuse (sent to Dev tools team)", "Jira link stuck retrying"]));
-    expect(data(approved, "list_drivers").drivers.find((x: { id: string }) => x.id === "a-cache").sent_to).toBe("Dev tools team");
+    expect(data(approved, "explain_overage").already_fixed).toEqual(expect.arrayContaining(["Claude redoing work it used to reuse (sent to the dev tools team)", "Jira link stuck retrying"]));
+    expect(data(approved, "list_drivers").drivers.find((x: { id: string }) => x.id === "a-cache").sent_to).toBe("dev tools team");
   });
 
   test("all teams: counts of their own, under the name the picker uses", () => {

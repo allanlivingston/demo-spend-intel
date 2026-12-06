@@ -55,7 +55,7 @@ export function AgentRunCard({ m }: { m: ChatMessage }) {
           {run.model && (run.backend === "replay"
             ? <span title={run.model === "offline" ? "Answered from today's numbers, without calling Claude" : `A recorded ${MODEL_NAME[run.model] ?? ""} run, re-checked against today's numbers`}>Replayed</span>
             : <span>{MODEL_NAME[run.model] ?? run.model}</span>)}
-          {run.costUsd ? <span>${run.costUsd.toFixed(2)}</span> : null}
+          {run.costUsd ? <span>{run.costUsd < 0.005 ? "under $0.01" : `$${run.costUsd.toFixed(2)}`}</span> : null}
           {run.latencyMs ? <span>{(run.latencyMs / 1000).toFixed(1)}s</span> : null}
           {canEscalate && (
             <button

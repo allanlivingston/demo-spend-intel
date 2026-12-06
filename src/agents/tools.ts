@@ -10,6 +10,7 @@ import type { AgentId, StepPhase } from "./types";
 import { answerArch } from "./arch";
 import { inView } from "./viewScope";
 import { bestSection, sections } from "@/knowledge/knowledge";
+import { recapOf, whatNext } from "@/state/recap";
 
 export interface ToolContext {
   demo: DemoState;
@@ -45,6 +46,8 @@ const WORKSTREAM_ID = (u: { groupId: GroupId; workstream: string }) => WORKSTREA
 /** A cause by the name and evidence its card shows ("Jira link stuck retrying", "the Jira login is being refused"), so an
  *  answer never brings in words the page doesn't use ("subagents", "create_issue returns 401"). */
 const nameOf = (d: { label: string; plain?: string }) => d.plain ?? d.label;
+/** The team that owns a fix, as the page writes it mid-sentence: "dev tools team". */
+const ownerName = (id: string) => ownerOf(id)?.name.toLowerCase();
 const evidenceOf = (d: { evidence: string[]; plainEvidence?: string[] }) => d.plainEvidence ?? d.evidence;
 /** The budget before the budget owner's approved increase, and the increase, when there is one. */
 function raise(demo: DemoState, g: GroupSelection) {
@@ -86,7 +89,6 @@ export const TOOLS: ToolDef[] = [
         fixable_waste_recoverable: r(k.fixableWaste),
         of_which_admin_applies: r(k.fixableWaste) - byOwner,
         of_which_owner_applies: byOwner,
-        waste_running_to_month_end: r(k.wasteRunning),
         work_at_risk: r(k.throttledValue),
         // All teams: each team's own landing, so a summary can say which team is over.
         ...(g === "all" ? { by_team: (["pe", "fpa", "mkt"] as const).map((t) => { const x = landing(ctx.demo, t); return { team: GROUPS[t].name, budget: x.pool, lands_at: x.p50, status: x.status }; }) } : {}),
@@ -108,8 +110,8 @@ export const TOOLS: ToolDef[] = [
         // never by what they add from today, which reads as a second, different amount.
         ...(isNewEngineers(x.driver) ? {} : { projected_to_month_end: x.projected, sunk_so_far: x.sunk, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100 }),
         recoverable: x.recoverable,
-        ...(x.driver.kind === "waste" ? { applied_by: ownerOf(x.driver.id)?.name ?? "admin, on approval" } : {}),
-        ...((ctx.demo.handedOff ?? []).includes(x.driver.id) ? { sent_to: ownerOf(x.driver.id)?.name ?? "its owner" } : {}),
+        ...(x.driver.kind === "waste" ? { applied_by: ownerName(x.driver.id) ?? "admin, on approval" } : {}),
+        ...((ctx.demo.handedOff ?? []).includes(x.driver.id) ? { sent_to: ownerName(x.driver.id) ?? "its owner" } : {}),
         ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : {}),
         confidence_weighted_roi: Math.round(x.roiWeighted * 100) / 100, evidence: evidenceOf(x.driver), start_day: x.driver.startDay,
       }));
@@ -205,9 +207,9 @@ export const TOOLS: ToolDef[] = [
       const owned = art.rows.filter((x) => ownerOf(x.driverId));
       return { data: {
         drafted: "policy_diff", card_name: "Proposed changes", total_savings: art.total,
-        rows: art.rows.map((x) => ({ control: x.control, after: x.after, savings: x.savings, applied_by: ownerOf(x.driverId)?.name ?? "admin, on approval" })),
+        rows: art.rows.map((x) => ({ control: x.control, after: x.after, savings: x.savings, applied_by: ownerName(x.driverId) ?? "admin, on approval" })),
         p50_before: r(art.before.p50), p50_after: r(art.after.p50), status_after: art.after.status,
-        ...(owned.length ? { note: `On approval, the admin's rows are applied and ${owned.map((x) => ownerOf(x.driverId)!.name).join(" and ")} gets the code fix. A fix sent to its owner counts as saved, so p50_after counts every row, as the card does.` } : {}),
+        ...(owned.length ? { note: `On approval, the admin's rows are applied and ${owned.map((x) => ownerName(x.driverId)).join(" and ")} gets the code fix. A fix sent to its owner counts as saved, so p50_after counts every row, as the card does.` } : {}),
       }, summary: `Drafted proposed changes: ${art.rows.length} ${art.rows.length === 1 ? "change" : "changes"}, saves ${usd(art.total)}` };
     },
   },
@@ -350,7 +352,7 @@ const TEAMS = ["pe", "fpa", "mkt"] as const;
 /** A row as a cause: waste gives what its fix saves; new work gives its cost to month end. */
 function causeOf(x: Row, demo: DemoState, g: GroupSelection) {
   if (x.driver.kind === "waste") {
-    const owner = ownerOf(x.driver.id)?.name;
+    const owner = ownerName(x.driver.id);
     // A fix with its owner: what shipping it does, so the answer never has to guess (it may still leave the team over).
     const shipped = x.state === "sent" ? forecast({ ...demo, appliedFixes: [...demo.appliedFixes, x.driver.id], handedOff: demo.handedOff.filter((id) => id !== x.driver.id) }, g) : null;
     return {
@@ -419,22 +421,23 @@ const SHAPED_TOOLS: ToolDef[] = [
           const part = (xs: Row[], name = (x: Row) => nameOf(x.driver)) => ({ items: xs.map(name), total: r(xs.reduce((t, x) => t + (x.driver.kind === "waste" ? x.recoverable : isNewEngineers(x.driver) ? newWorkFunding(ctx.demo) : x.projected), 0)) });
           return {
             you_apply_on_approval: part(open.filter((x) => x.driver.kind === "waste" && x.state === "open" && !ownerOf(x.driver.id))),
-            with_an_owner: part(open.filter((x) => x.driver.kind === "waste" && (x.state === "sent" || (x.state === "open" && !!ownerOf(x.driver.id)))), (x) => `${nameOf(x.driver)} (${ownerOf(x.driver.id)?.name ?? "its owner"})`),
+            with_an_owner: part(open.filter((x) => x.driver.kind === "waste" && (x.state === "sent" || (x.state === "open" && !!ownerOf(x.driver.id)))), (x) => `${nameOf(x.driver)} (${ownerName(x.driver.id) ?? "its owner"})`),
             to_fund: part(open.filter((x) => x.driver.kind === "growth")),
           };
         })(),
         // A fix sent to its owner counts as fixed, but was sent, not applied: the card says "Sent to owner".
-        already_fixed: rows.filter((x) => x.state === "applied").map((x) => (ctx.demo.handedOff ?? []).includes(x.driver.id) ? `${nameOf(x.driver)} (sent to ${ownerOf(x.driver.id)?.name ?? "its owner"})` : nameOf(x.driver)),
+        ...(open.length === 0 && g !== "all" && f.p50 <= f.pool ? { what_happens_next: whatNext(recapOf(ctx.demo, g)) } : {}),
+        already_fixed: rows.filter((x) => x.state === "applied").map((x) => (ctx.demo.handedOff ?? []).includes(x.driver.id) ? `${nameOf(x.driver)} (sent to the ${ownerName(x.driver.id) ?? "owner"})` : nameOf(x.driver)),
         funded_or_approved: rows.filter((x) => x.state === "funded" || x.state === "overridden").map((x) => nameOf(x.driver)),
         ...(g === "all" ? { by_team: TEAMS.map((t) => { const ft = forecast(ctx.demo, t); return { team: GROUPS[t].name, lands_at: r(ft.p50), budget: r(ft.pool), status: ft.status }; }) } : {}),
-        how_to_answer: "Lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). Then name every open cause by what is going wrong (its what, for example background helper tasks on the most expensive model), keeping who it is about (for example the 14 new engineers), with its figure and who acts. Naming only the fix or who acts is not enough. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed. When approved_increase is there, the budget owner raised the budget by it from budget_before_increase to budget.",
+        how_to_answer: "Lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). Then name every open cause by what is going wrong (its what, for example background helper tasks on the most expensive model), keeping who it is about (for example the 14 new engineers), with its figure. Say who acts only when the question asks what to do, who does what or what waits on someone; a fix with an owner is one that team makes, never money 'going to' them. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed. When approved_increase is there, the budget owner raised the budget by it from budget_before_increase to budget. For what happens next, when what_happens_next is there, say it in your own words: nothing is left to do.",
       };
       return { data, summary: `${data.team} is forecast at ${usd(data.lands_at)} of ${usd(data.budget)}; ${open.length} open ${open.length === 1 ? "cause" : "causes"}` };
     },
   },
   {
     name: "compare_choices",
-    description: "What each choice leads to for a team, kept apart: doing nothing (each person's monthly limit stops them, which is also what hard monthly limits for everyone do), pacing instead of limits (this app's approach), and fixing the waste. Use it for what happens if we do nothing, what if we turn on limits, and what pacing changes.",
+    description: "What each choice leads to for a team, kept apart: doing nothing (nothing fixed, pacing keeps slowing runs as it does now), hard monthly limits for everyone instead of pacing, and fixing the waste. Use it for what happens if we do nothing, what if we turn on limits, and what pacing changes.",
     shape: { group: GroupArg.optional() },
     phase: "Checked the result",
     run: (ctx, a) => {
@@ -449,22 +452,24 @@ const SHAPED_TOOLS: ToolDef[] = [
       const data = {
         team: GROUPS[g].name, budget: r(f.pool), lands_at_if_nothing_changes: r(f.p50), status: f.status,
         doing_nothing: {
-          means: "Nothing changes: the waste keeps running, and each person's monthly limit stops them when they reach it. Turning on hard monthly limits for everyone today leads to the same for people.",
-          lands_at: r(f.p50), waste_still_running: r(k.wasteRunning),
+          means: "Nothing is fixed or funded: the waste keeps running and pacing keeps slowing runs, as it does now. Nobody is cut off: people over their monthly limit are slowed, or protected when their work is producing results.",
+          lands_at: r(f.p50), fixable_waste_still_running: r(k.fixableWaste),
+          people_over_their_monthly_limit: t.blockedMonth, of_them_new_engineers: t.newHiresCutOff,
+          share_of_runs_slowed_each_day_pct: Math.round(p.teamShare * 100),
+          about_the_new_engineers: overlapOf(ctx.demo, g).about_the_new_engineers ?? null,
+          pacing: overlapOf(ctx.demo, g).under_pacing,
+        },
+        hard_limits_for_everyone: {
+          means: "Pacing turned off: each person's monthly limit stops them when they reach it.",
           people_cut_off_this_month: t.blockedMonth, of_them_already_today: t.blockedToday, new_engineers_cut_off: t.newHiresCutOff, new_engineers_all_cut_off_by_day: t.newHiresCutOffBy,
           work_at_risk: r100(t.value), work_at_risk_is: "spend on work producing results that the limits stop",
-          about_the_new_engineers: overlapOf(ctx.demo, g).about_the_new_engineers ?? null,
-        },
-        pacing_instead: {
-          means: "This app's approach: instead of stopping people at their limit, the overrun is spread across the team: a cheaper model first, then paused runs, then runs held for a few hours. Work producing results is slowed last.",
-          ...overlapOf(ctx.demo, g).under_pacing, share_of_runs_slowed_or_held_pct: Math.round(p.teamShare * 100),
         },
         fixing_the_waste: openWaste.length
           ? { fixable_waste: r(k.fixableWaste), lands_at_after_all_fixes: r(forecast({ ...ctx.demo, appliedFixes: [...ctx.demo.appliedFixes, ...allFixes] }, g).p50) }
           : { note: "No waste left to fix." },
-        how_to_answer: "Answer for the choice asked about, using only that choice's figures; never mix pacing figures into doing nothing or hard limits. Say what happens to people (who is cut off or slowed, and whether their work is producing results) as well as to spend.",
+        how_to_answer: "Answer for the choice asked about, using only that choice's figures. Doing nothing: where spend lands against the budget, the waste that keeps running (fixable_waste_still_running), how many go over their monthly limit and the share of runs slowed; never say anyone is cut off, because pacing is on. Hard limits for everyone: who would be cut off, and that their work is producing results. Say what happens to people as well as to spend.",
       };
-      return { data, summary: `Doing nothing: ${t.blockedMonth} people cut off this month; pacing: ${p.blocked} cut off, about ${data.pacing_instead.share_of_runs_slowed_or_held_pct}% of runs slowed` };
+      return { data, summary: `Doing nothing: about ${data.doing_nothing.share_of_runs_slowed_each_day_pct}% of runs slowed each day; hard limits for everyone: ${t.blockedMonth} people cut off this month` };
     },
   },
   {
