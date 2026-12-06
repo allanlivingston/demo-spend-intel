@@ -2,7 +2,7 @@
 // The month, pinned above the conversation: always the live figures, so every change made in the chat shows its effect
 // here at once (the forecast rolls, the line glides). The chart and the Users/Agents tables open below the figures;
 // the recommendations and drafts live in the conversation, where the admin acts on them.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { breakdown, forecast, GROUPS, kpis, ownerOf } from "@/engine";
 import { begunOf, useStore } from "@/state/store";
@@ -86,17 +86,24 @@ export function Dashboard() {
   // by the edge reads as "more below" and stays apart from the conversation under it.
   const panelRef = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
-  useEffect(() => {
+  // A table less than a row taller than the cap shows whole: a last row cut by the edge looks broken, not "more below".
+  const [whole, setWhole] = useState(false);
+  useLayoutEffect(() => {
     const el = panelRef.current;
-    if (!el) { setMore(false); return; }
-    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+    if (!el) { setMore(false); setWhole(false); return; }
+    const cap = (window.innerHeight * (tab === "chart" ? 75 : phone ? 26 : started ? 30 : 42)) / 100;
+    const check = () => {
+      const fits = !phone && el.scrollHeight > cap && el.scrollHeight - cap <= 56;
+      setWhole(fits);
+      setMore(!fits && el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+    };
     check();
     el.addEventListener("scroll", check, { passive: true });
     const ro = new ResizeObserver(check);
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => { el.removeEventListener("scroll", check); ro.disconnect(); };
-  }, [open, tab, epoch]);
+  }, [open, tab, epoch, phone, started, winH]);
   const auditCount = useStore((st) => st.audit.length);
   const messages = useStore((st) => st.messages);
   const busy = busyOf(messages);
@@ -170,7 +177,7 @@ export function Dashboard() {
       {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
-        <div key={epoch} ref={panelRef} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 [scrollbar-gutter:stable] max-sm:border-b sm:px-4 2xl:max-w-[1008px] 3xl:max-w-[1248px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
+        <div key={epoch} ref={panelRef} style={whole ? { maxHeight: "none" } : undefined} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 [scrollbar-gutter:stable] max-sm:border-b sm:px-4 2xl:max-w-[1008px] 3xl:max-w-[1248px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           <SmoothHeight>
           {tab === "chart" && <PacingChart onDay={(q, c) => ask(q, [c])} height={chartH} summary={summary} />}

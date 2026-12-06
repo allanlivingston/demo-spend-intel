@@ -228,9 +228,14 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
     setPausedState(false);
     let at: { x: number; y: number } | null = null;
     /** What the ring is on, and the scrolling container it is clipped to. */
-    const aim = (el: HTMLElement | null) => {
+    const aim = (el: HTMLElement | null, now = false) => {
       target.current = el;
       clip.current = el ? scrollerOf(el) : null;
+      // The ring on a button being clicked goes at once: the page changes under it, and a fading ring would sit on the
+      // spot where the button was. The next ring fades in as usual.
+      const g = ring.current;
+      if (g) g.style.transition = now ? "none" : "";
+      if (g && now) g.style.opacity = "0";
     };
 
     /** `ms` of unpaused time, filling the progress line; Next ends it early. */
@@ -370,9 +375,9 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         await point(btn);
         await unpaused();
         if (!alive()) return;
+        // The ring goes with the click: the button folds away or scrolls off as the reply arrives.
+        aim(null, true);
         btn.click();
-        // The ring goes with the click: the button scrolls away as the reply arrives.
-        aim(null);
         setPhase("wait");
         const done = DONE[step.id];
         const ok = done ? await finished(done) : true;

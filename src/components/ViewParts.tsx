@@ -78,6 +78,10 @@ export function LearnMore({ learn, children }: { learn: Learn; children: React.R
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const hovered = useRef(false);
+  // Hover opens it only when the pointer rests on the title, not when it passes over on the way to the tabs below.
+  const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unrest = () => { if (rest.current) clearTimeout(rest.current); rest.current = null; };
+  useEffect(() => unrest, []);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
@@ -89,9 +93,11 @@ export function LearnMore({ learn, children }: { learn: Learn; children: React.R
   return (
     // Opens on hover too (the dotted underline promises it); one opened by a click stays until a click elsewhere.
     <div ref={ref} className="relative"
-      onMouseEnter={() => { if (window.matchMedia("(hover: hover)").matches && !open) { hovered.current = true; setOpen(true); } }}
-      onMouseLeave={() => { if (hovered.current) { hovered.current = false; setOpen(false); } }}>
-      <button type="button" onClick={() => { if (hovered.current) { hovered.current = false; return; } setOpen(!open); }} aria-expanded={open} className="inline-flex items-center gap-0.5 uppercase tracking-wide underline decoration-dotted underline-offset-2 hover:text-ink">
+      onMouseLeave={() => { unrest(); if (hovered.current) { hovered.current = false; setOpen(false); } }}>
+      <button type="button"
+        onMouseEnter={() => { if (window.matchMedia("(hover: hover)").matches && !open) { unrest(); rest.current = setTimeout(() => { rest.current = null; hovered.current = true; setOpen(true); }, 400); } }}
+        onMouseLeave={unrest}
+        onClick={() => { unrest(); if (hovered.current) { hovered.current = false; return; } setOpen(!open); }} aria-expanded={open} className="inline-flex items-center gap-0.5 uppercase tracking-wide underline decoration-dotted underline-offset-2 hover:text-ink">
         {children}<ChevronDown size={12} className={cx("transition-transform", open && "rotate-180")} />
       </button>
       {open && (

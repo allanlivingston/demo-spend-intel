@@ -6,7 +6,7 @@ import { useStore, type Snapshot } from "@/state/store";
 import { useUi } from "@/state/ui";
 import { cx, PHONE, Term, usd, usdK, useMedia } from "./ui";
 import { markUsed } from "./NewDot";
-import { useJustNow, useRoll } from "./motion";
+import { reducedMotion, useJustNow, useRoll } from "./motion";
 
 /** The live chart's last axis top, so a team switch can glide the scale from it (the chart may remount). */
 let lastTop: number | null = null;
@@ -45,10 +45,18 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   const justNow = useJustNow();
   // The chart library doesn't blend a line between two data sets reliably, so the blend is done here: 0 is the old line,
   // 1 the new one, over 600ms, easing out.
-  const [morphing] = useState(() => !snap && justNow && !!ghost);
-  const [mix, setMix] = useState(morphing ? 0 : 1);
+  // Each change the forecast line shows is one blend: on the chart that mounts with it, and again for a later change while
+  // it stays up (Apply, the budget owner's approval). Every line moves with the same blend, so none trails the others.
+  const [morph, setMorph] = useState(() => ({ ghost, run: !snap && justNow && ghost ? 1 : 0 }));
+  const [mix, setMix] = useState(morph.run ? 0 : 1);
+  if (!snap && ghost !== morph.ghost) {
+    const moved = !!ghost && !reducedMotion() && ghost.some((p, i) => { const q = f.series[i]; return !!q && Math.abs((p.actual ?? p.p50 ?? 0) - (q.actual ?? q.p50 ?? 0)) > 1; });
+    setMorph({ ghost, run: moved ? morph.run + 1 : morph.run });
+    setMix(moved ? 0 : 1);
+  }
+  const morphing = morph.run > 0;
   useEffect(() => {
-    if (!morphing) return;
+    if (!morph.run) return;
     let raf = 0;
     let t0 = 0;
     const step = (now: number) => {
@@ -60,7 +68,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
     // A short pause first, so the eye finds the old line before it moves.
     const wait = setTimeout(() => (raf = requestAnimationFrame(step)), 250);
     return () => { clearTimeout(wait); cancelAnimationFrame(raf); };
-  }, [morphing]);
+  }, [morph.run]);
   // Switching team: every line, the range and the budget blend from the last team's over 360ms, in step with the scale,
   // so nothing snaps. Kept in a module variable because the chart may remount.
   const [teamFrom, setTeamFrom] = useState(() => (!snap && justNow && lastTeam && lastTeam.group !== group ? lastTeam : null));
@@ -207,7 +215,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
             {showSaved && <Area dataKey="savedBand" name="Saved by your changes" fill="#3F8F5A" fillOpacity={0.16 * mix} stroke="none" isAnimationActive={false} />}
             <Line dataKey="actual" name="Actual" stroke="#191919" strokeWidth={2} dot={false} isAnimationActive={false} />
             {advanced && anyHeld && <Line dataKey="limited" name="Spend with pacing and caps" stroke="#D97757" strokeWidth={2} strokeDasharray="2 3" dot={false} isAnimationActive={false} />}
-            <Line dataKey={advanced ? "noLimits" : "forecastLine"} name={advanced ? "No limits, from day 1" : "Forecast"} stroke="#191919" strokeWidth={2} strokeDasharray="6 4" dot={false} animationDuration={700} isAnimationActive={!morphing} />
+            <Line dataKey={advanced ? "noLimits" : "forecastLine"} name={advanced ? "No limits, from day 1" : "Forecast"} stroke="#191919" strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
             {!advanced && <Line dataKey="over" name="Over budget" stroke="#C4452F" strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} legendType="none" />}
             <ReferenceLine y={tb(teamFrom?.pool, f.pool)} stroke="#191919" strokeDasharray="2 4" label={{ value: `Budget ${usd(f.pool)}`, position: "insideTopLeft", fontSize: 12, fill: "#555" }} />
             <ReferenceLine x={TODAY} stroke="#cbd5e1" label={{ value: "Today", position: "insideTop", fontSize: 11, fill: "#888" }} />

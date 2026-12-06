@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { stepButton, type ChipSpec } from "@/state/chipRules";
+import { stepButton, typedAs, type ChipSpec } from "@/state/chipRules";
 import { startAgentRun } from "@/state/agentClient";
 import { useStore } from "@/state/store";
 import { cx, PHONE, useMedia } from "./ui";
@@ -126,7 +126,7 @@ export function Composer({ chips, onChip, onJump }: { chips: ChipSpec[]; onChip:
     // On a phone, close the keyboard so the answer has the screen. Elsewhere the box keeps focus for a follow-up.
     if (phone) (document.activeElement as HTMLElement | null)?.blur();
     // Typing a chip's words, or the button's beside the figures ("Fix all the waste"), does what that chip or button does.
-    const said = q.toLowerCase().replace(/[.!\s]+$/, "");
+    const said = typedAs(q);
     const chip = chips.find((c) => c.text.toLowerCase() === said);
     const { demo, group } = useStore.getState();
     const step = stepButton(demo, group);

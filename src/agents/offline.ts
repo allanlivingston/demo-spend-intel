@@ -253,6 +253,11 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const stillOut = LEAVE_OUT.test(prev) ? open.filter((d) => !back.includes(d) && names(d, prev)) : [];
     if (back.length) return redraft(`With ${back.map((d) => lc(d.plain ?? d.label)).join(" and ")} back in`, open.filter((d) => !stillOut.includes(d)));
   }
+  // "Fix everything", "fix all of them" after leaving some out: every open fix again.
+  if (instruction && /\b(fix|draft|do|apply|include)\b.*\b(all|everything|every)\b|\ball (three|of (it|them)|the (fixes|changes))\b/.test(p)) {
+    const open = openFixes();
+    if (open.length > 1) return redraft(open.length > 2 ? "All three fixes" : "Both fixes", open);
+  }
 
   if (DRAFT_Q.test(p)) {
     const kind = ctx.match(/Draft waiting: (\w+)/)?.[1] ?? (s.scenarioId === "B" || (s.scenarioId === "C" && kpis(s, "pe").fixableWaste === 0) ? (isAdvanced() ? "rebalance_plan" : "cfo_brief") : "policy_diff");
