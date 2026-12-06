@@ -1,6 +1,6 @@
 // Typed instructions. Words around a chip's or the button's words still run it, and Offline replay redrafts the fixes
 // when told what to leave out, put back or fix after all ("Tell me which to leave out and I will redraft it"); a fix by
-// name points to its card. A question about any of these drafts nothing.
+// name drafts that fix. A question about any of these drafts nothing.
 import { expect, test } from "vitest";
 import { draftCfoBrief, initialState, type DemoState } from "@/engine";
 import { callTool } from "@/agents/tools";
@@ -52,10 +52,16 @@ test("'Fix everything' after leaving some out redrafts every open fix", () => {
   expect(answer("Can you fix everything?").drafts).toEqual([]);
 });
 
-test("a fix by name points to its card; offline drafts nothing", () => {
-  const a = answer("Fix the connector.");
-  expect(a.text).toMatch(/Press Fix it on the "Jira link stuck retrying" card.*saves \$4,100/);
-  expect(a.drafts).toEqual([]);
+test("a fix by name drafts that fix on its own, as its card's Fix it does; one already done says so", () => {
+  for (const p of ["Fix the connector.", "fix the jira retries", "Stop the Jira retries"]) {
+    const a = answer(p);
+    expect(a.ids).toEqual(["a-connector"]);
+    expect(a.text).toBe("Here's the change: it stops the Jira link retrying after 3 failures. With that, Platform Engineering is forecast at $52,800.");
+  }
+  const done = answer("fix the jira retries", { ...start, appliedFixes: ["a-connector"] });
+  expect(done.drafts).toEqual([]);
+  expect(done.text).toMatch(/^Jira link stuck retrying is already fixed\./);
+  expect(answer("What if we only fix the connector?").drafts).toEqual([]);
 });
 
 test("a figure named once the team is on budget says so instead of 'can't answer'", () => {

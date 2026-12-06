@@ -15,7 +15,7 @@ import { AgentRunCard } from "./AgentRunCard";
 import { Activity } from "./Details";
 import { RuleSuggestion, WhyAsk } from "./Rules";
 import { glide, glideTo } from "./glide";
-import { SmoothHeight, useJustNow } from "./motion";
+import { FoldAway, SmoothHeight, pendingHeight, useJustNow } from "./motion";
 import { ask, busyOf, typed } from "./chatShared";
 import { Dashboard } from "./Dashboard";
 import { Recs } from "./Recs";
@@ -58,7 +58,7 @@ function LiveRecs({ live }: { live: boolean }) {
 /** A draft grows open when it arrives now (not on reload) and folds smoothly when approved. */
 function DraftBox({ x, all }: { x: ChatMessage; all: ChatMessage[] }) {
   const justNow = useJustNow();
-  return <SmoothHeight enter={justNow}><Draft x={x} all={all} /></SmoothHeight>;
+  return <SmoothHeight enter={justNow}><FoldAway k={x.artifactStatus ?? ""}><Draft x={x} all={all} /></FoldAway></SmoothHeight>;
 }
 function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; liveIds: Set<string> }) {
   if (m.role === "user")
@@ -275,9 +275,11 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     const wasTyped = target === user && Date.now() - typed.at < 2_000;
     follow.current = target === user && !wasTyped ? user.id : null;
     const ANSWER_ROOM = 220;
+    // Aimed at where things will be once folds still running have finished (pendingHeight), so a reply that arrives as
+    // its draft folds is scrolled to in the same motion as the fold, not in a second one after it.
     const aim = () => {
-      const firstLine = el.scrollTop + msg.getBoundingClientRect().top - el.getBoundingClientRect().top - 24;
-      if (target !== user) return Math.min(firstLine, el.scrollHeight - el.clientHeight);
+      const firstLine = el.scrollTop + msg.getBoundingClientRect().top - el.getBoundingClientRect().top - 24 - pendingHeight(el, msg);
+      if (target !== user) return Math.min(firstLine, Math.max(el.scrollHeight - pendingHeight(el), el.scrollTop + el.clientHeight) - el.clientHeight);
       if (wasTyped) return firstLine;
       const needed = el.scrollTop + msg.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + ANSWER_ROOM;
       return Math.min(firstLine, Math.max(el.scrollTop, needed));
@@ -301,6 +303,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       requestAnimationFrame(whenStill);
     };
     requestAnimationFrame(whenStill);
+    // A reply arriving as its draft folds: one motion with the fold. (Only for a fold: the page's floor keeps it from
+    // shrinking, so a fold can't make the aim overshoot, but something growing could.)
+    if (target !== user && pendingHeight(el) > 1) glide(el, aim);
     // A card folding on screen (an approved draft) can finish after the scroll has landed and leave the reply's first
     // line above the screen. Once folds have settled, bring it back into view.
     const settle = setTimeout(() => {

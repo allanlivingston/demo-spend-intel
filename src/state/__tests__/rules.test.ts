@@ -149,3 +149,8 @@ test("undo closes the rule question about the fix it undid", () => {
   expect(st().messages.some((m) => m.rulesStatus === "proposed" || m.rules?.length)).toBe(false);
   expect(st().messages.some((m) => /Want a rule/.test(m.text ?? ""))).toBe(false);
 });
+
+test("the Jira rule reads one way: limiting agents to 3 tries on a broken call", () => {
+  expect(ruleSentence({ topic: "loop", groupId: "pe", level: "ask" })).toBe("For Platform Engineering, ask me before limiting agents to 3 tries on a broken call.");
+  expect(ruleSentence({ topic: "loop", groupId: "pe", level: "allow" })).toBe("For Platform Engineering, limit agents to 3 tries on a broken call without asking.");
+});

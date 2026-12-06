@@ -1,7 +1,7 @@
 "use client";
 // Motion that explains a change, never decoration (UI_CRAFT.md, "Motion"). Everything here runs only when the user
 // just did something: a page load or reload shows the end state at once, so nothing replays. Reduced motion: none.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, createRef, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** When this module loaded: the page load. Things that appear in the first moments came with the page, not an action. */
 const BOOT = typeof performance !== "undefined" ? performance.now() : 0;
@@ -61,10 +61,52 @@ export function SmoothHeight({ children, className, enter }: { children: React.R
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div ref={outer} className={className} style={{ height: h ?? undefined, overflow: "clip", overflowClipMargin: 6, transition: ready && !reducedMotion() ? TRANSITION : undefined }}>
+    <div ref={outer} data-smooth="" className={className} style={{ height: h ?? undefined, overflow: "clip", overflowClipMargin: 6, transition: ready && !reducedMotion() ? TRANSITION : undefined }}>
       <div ref={inner}>{children}</div>
     </div>
   );
+}
+
+/** How much the gliding boxes in `scope` have still to shrink (less if growing), counting only those above `before`
+ *  when it is given. A scroll aimed now can then land where things will be once they settle, in the same motion. */
+export function pendingHeight(scope: HTMLElement, before?: HTMLElement): number {
+  let r = 0;
+  scope.querySelectorAll<HTMLElement>("[data-smooth]").forEach((b) => {
+    const inner = b.firstElementChild as HTMLElement | null;
+    if (!inner || (before && (b.contains(before) || !(b.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING)))) return;
+    r += b.offsetHeight - inner.offsetHeight;
+  });
+  return r;
+}
+
+/** Inside a SmoothHeight: when `k` changes and the content gets shorter (a draft folding to one line once approved),
+ *  a still picture of how it looked stays on top while the box folds, cut off by the box and fading out, so it closes
+ *  like a drawer instead of showing a blank gap under the new line. */
+export class FoldAway extends Component<{ k: string; children: React.ReactNode }> {
+  private box = createRef<HTMLDivElement>();
+  private inner = createRef<HTMLDivElement>();
+  getSnapshotBeforeUpdate(prev: { k: string }) {
+    const el = this.inner.current;
+    if (prev.k === this.props.k || !el || reducedMotion()) return null;
+    return { pic: el.cloneNode(true) as HTMLElement, h: el.offsetHeight };
+  }
+  componentDidUpdate(_p: unknown, _s: unknown, snap: { pic: HTMLElement; h: number } | null) {
+    const box = this.box.current, el = this.inner.current;
+    if (!snap || !box || !el || el.offsetHeight > snap.h - 8) return;
+    const pic = snap.pic;
+    // Only a picture: nothing in it can be found, focused or clicked.
+    [pic, ...pic.querySelectorAll<HTMLElement>("[id],[data-walk],[data-rule-suggestion],[data-draft-actions]")].forEach((n) =>
+      ["id", "data-walk", "data-rule-suggestion", "data-draft-actions"].forEach((a) => n.removeAttribute(a)));
+    pic.setAttribute("aria-hidden", "true");
+    pic.setAttribute("inert", "");
+    Object.assign(pic.style, { position: "absolute", top: "0", left: "0", right: "0", pointerEvents: "none" });
+    box.appendChild(pic);
+    const gone = () => pic.remove();
+    pic.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
+  }
+  render() {
+    return <div ref={this.box} className="relative"><div ref={this.inner}>{this.props.children}</div></div>;
+  }
 }
 
 /** Eases out: fast at first, settling gently. */

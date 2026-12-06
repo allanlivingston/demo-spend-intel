@@ -127,7 +127,7 @@ function PolicyDiffCard({ a, status, runOf, live }: { a: PolicyDiff; status?: Ar
         </div>
       )}
       {/* A replaced or declined draft keeps the forecast it was drafted with; the rest show today's. */}
-      <LandingChange before={a.before} after={live ? afterAll : a.after} label={theirs.length && mine.length ? "After the changes" : "Forecast"} />
+      <LandingChange before={a.before} after={live ? afterAll : a.after} label={a.rows.length === 1 ? "After the change" : "After the changes"} />
       {!applied && mine.length > 0 && <p className="text-[13px] text-muted">Once applied, each change can be undone here and is logged in Activity.</p>}
       <div className="flex gap-2">
         {!applied ? (

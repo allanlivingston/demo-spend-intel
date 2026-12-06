@@ -399,11 +399,12 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     }
   }
 
-  // "Fix the connector.": offline replay never drafts, so point to the card that does.
+  // "Fix the jira retries": that fix drafted on its own, as its card's Fix it does. One already done says so.
   const fixAsk = /^(please\s+)?(fix|turn off|stop|apply)\b/.test(p.trim()) ? namedFix(p) : undefined;
   if (fixAsk) {
-    const d = driverEffects(s, "pe").find((e) => e.driver.id === fixAsk)?.driver;
-    if (d) return plan(`Press Fix it on the "${d.plain ?? d.label}" card to draft the change; it saves ${usd(recoveryOf(d))}. Offline replay doesn't draft changes from typed requests.`);
+    const e = driverEffects(s, "pe").find((x) => x.driver.id === fixAsk);
+    if (e?.fixed || (e && waitingOnOwner(s, fixAsk))) return plan(`${e.driver.plain ?? e.driver.label} is already ${e.fixed ? "fixed" : `with ${ownerOf(fixAsk)!.short}`}.${nextStep(s, sel)}`);
+    if (e) return redraft("Here's the change", [e.driver]);
   }
 
   // "Who is over their limit?": the counts the Users tab shows, never names or a ranking (as people_summary answers live).

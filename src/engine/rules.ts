@@ -12,7 +12,7 @@ export const TOPIC_OF: Record<string, RuleTopic> = {
 
 /** Plain words for each kind: the action (imperative) and the noun phrase. */
 export const TOPICS: Record<RuleTopic, { action: string; noun: string; when: string }> = {
-  loop: { action: "stop agents retrying a broken call after 3 failed tries", noun: "stopping agents retrying a broken call after 3 failed tries", when: "an agent keeps retrying a broken call" },
+  loop: { action: "limit agents to 3 tries on a broken call", noun: "limiting agents to 3 tries on a broken call", when: "an agent keeps retrying a broken call" },
   model: { action: "move routine work to a cheaper Claude model", noun: "moving work to a cheaper Claude model", when: "routine work runs on an expensive model" },
   cache: { action: "fix broken prompt caching", noun: "fixes to prompt caching", when: "Claude stops reusing earlier work" },
   "fund-new": { action: "fund new engineers while they ramp up", noun: "funding new engineers while they ramp up", when: "new engineers need funding while they start" },
