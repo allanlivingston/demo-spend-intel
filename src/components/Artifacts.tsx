@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowRight, Check, Copy, Send } from "lucide-react";
 import {
-  driverById, FUNDING_PATHS, handoffWhat, landing, ownerOf, REASON_CODES, type Artifact, type CfoBrief, type Handoff, type OverrideArtifact, type PolicyDiff, type RebalanceArtifact, levelOfTier } from "@/engine";
+  draftCfoBrief, driverById, FUNDING_PATHS, handoffWhat, landing, ownerOf, REASON_CODES, type Artifact, type CfoBrief, type Handoff, type OverrideArtifact, type PolicyDiff, type RebalanceArtifact, levelOfTier } from "@/engine";
 import { useStore, type ArtifactStatus } from "@/state/store";
 import { Button, StatusPill, usd, pct, cx } from "./ui";
 
@@ -225,9 +225,17 @@ function OverrideCard({ a, status }: { a: OverrideArtifact; status?: ArtifactSta
   );
 }
 
-function CfoBriefCard({ a, status }: { a: CfoBrief; status?: ArtifactStatus }) {
+function CfoBriefCard({ a: drafted, status }: { a: CfoBrief; status?: ArtifactStatus }) {
   const approveRevision = useStore((s) => s.approveRevision);
   const [copied, setCopied] = useState(false);
+  // While it waits, what is done and still to fix follow the month (round 38: "Still to fix: $10,800 of waste" after
+  // the Jira fix was applied). The request itself stays as drafted; if it would change, the card stays as drafted too.
+  const demo = useStore((s) => s.demo);
+  const a = useMemo(() => {
+    if (status !== "proposed") return drafted;
+    const now = draftCfoBrief(demo, drafted.groupId, drafted.full !== undefined ? drafted.requested : undefined);
+    return now.requested === drafted.requested ? { ...drafted, why: now.why, done: now.done, markdown: now.markdown } : drafted;
+  }, [demo, drafted, status]);
   return (
     <Shell title="Budget owner brief" status={status} walk="brief">
       {/* Three lines: the request, why, and what is already done. */}

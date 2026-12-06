@@ -111,14 +111,21 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
   const f = forecast(i.demo, i.group);
   const draft = pendingDraft(i.messages);
   const main: ChipSpec[] = [];
-  /** The way back to the full fix from a draft that leaves some out: it stays though its words were used before. */
-  let back: ChipSpec | null = null;
+  /** Chips that stay though their words were used before: the way back to the full fix from a draft that leaves some
+   *  out, and the next step the header's button names (round 38: after Undo, "Fix the rest of the waste" was the
+   *  button but no chip, as it had been clicked before). */
+  const keep = new Set<ChipSpec>();
 
   if (draft) {
     const art = draft.artifact!;
     // The draft's main step is always the first chip, wherever the page is scrolled, so the chips don't change as you
     // scroll. The brief's main step is the budget owner's answer itself.
-    if (art.kind === "cfo_brief") { if (art.requested > 0) main.push({ text: "Budget owner approved", primary: true, action: { type: "approve", artifactId: art.id } }); }
+    if (art.kind === "cfo_brief") {
+      if (art.requested > 0) main.push({ text: "Budget owner approved", primary: true, action: { type: "approve", artifactId: art.id } });
+      // Drafted before the waste was fixed (Fund it first): fixing it is still a step (round 38: no chip offered it).
+      const c = next.verdict === "fix" ? nextChip(i, next) : null;
+      if (c) { const k = { ...c, primary: false }; main.push(k); keep.add(k); }
+    }
     else if (REVIEW_KINDS.includes(art.kind)) main.push({ text: "Go to the approval", primary: true, action: { type: "review", artifactId: art.id } });
     else if (art.kind === "policy_diff") {
       const n = art.rows.filter((r) => !ownerOf(r.driverId)).length;
@@ -126,7 +133,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
       // A draft that leaves some waste out ("Leave out the background helper tasks") keeps a way back to the full fix.
       const inDraft = new Set(art.rows.map((r) => r.driverId));
       const c = next.verdict === "fix" && wasteSources(i.demo, i.group).some((w) => !inDraft.has(w.id)) ? nextChip(i, next) : null;
-      if (c) main.push((back = { ...c, primary: false }));
+      if (c) { const k = { ...c, primary: false }; main.push(k); keep.add(k); }
     }
     else if (art.kind === "rebalance_plan" && art.allowed) main.push({ text: "Move the budget", primary: true, action: { type: "approve", artifactId: art.id } });
     // The question is about the draft on screen, so it travels with it.
@@ -147,7 +154,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     if (isAdvanced()) main.push(ask("How do we know this pacing is any good?"));
   } else {
     const c = nextChip(i, next);
-    if (c) main.push(c);
+    if (c) { main.push(c); keep.add(c); }
     // Just asked about one fix from its card: fixing that one is the next step (the answer says "Fix it drafts the change").
     const one = askedFix(i);
     if (one) {
@@ -164,7 +171,7 @@ export function chipsFor(i: ChipInput): ChipSpec[] {
     else if (next.verdict !== "fix" && isAdvanced()) main.push(ask("How do we know this pacing is any good?"));
   }
 
-  const fresh = main.filter((c) => c === back || !asked.has(c.text));
+  const fresh = main.filter((c) => keep.has(c) || !asked.has(c.text));
   const extra: ChipSpec[] = [];
   if (!i.forecastVisible) extra.push({ text: "Show forecast", action: { type: "view", kind: "forecast" } });
   // Once everything is handled the recap says what changed, so Activity gives way to the next steps.

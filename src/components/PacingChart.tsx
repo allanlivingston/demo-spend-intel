@@ -121,8 +121,10 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
   // What is saved counts from where the month was heading before any of the admin's fixes, not from the last step
   // (round 36: one fix at a time read "was $52,800 · saved $2,100", then "was $50,700 · saved $4,600"). The line still
   // glides from where it was.
-  const lastEnd = ghost?.at(-1)?.p50 ?? null;
-  const start = !advanced && lastEnd !== null && lastEnd - f.p50 >= 100 ? forecast({ ...demo, appliedFixes: [], handedOff: [] }, group).series : null;
+  // It stays once the budget is raised too (round 38: the band and "saved $10,800" went away on approval, though the
+  // walkthrough points to it).
+  const fixedAny = demo.appliedFixes.length > 0 || (demo.handedOff ?? []).length > 0;
+  const start = !advanced && ghost && fixedAny ? forecast({ ...demo, appliedFixes: [], handedOff: [] }, group).series : null;
   const wasEnd = start?.at(-1)?.p50 ?? null;
   const saved = wasEnd !== null ? Math.round((wasEnd - f.p50) / 100) * 100 : 0;
   const showSaved = saved >= 100;

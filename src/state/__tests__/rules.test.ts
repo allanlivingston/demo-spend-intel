@@ -143,6 +143,17 @@ test("funded first, then the fixes: No thanks on the rules doesn't post \"Budget
   expect(last().text ?? "").not.toMatch(/Budget is now/);
 });
 
+test("a fix that offered a rule, then the budget owner's approval: one forecast, not the held one first", () => {
+  st().applyPolicy(["a-connector"]);
+  expect(st().messages.some((m) => m.held)).toBe(true);
+  const before = st().messages.length;
+  st().approveRevision("pe", 46_100);
+  const added = st().messages.slice(before);
+  // Round 38: "Fix $6,700 of waste, then ask for $6,100." came just before "Budget raised to $46,100."
+  expect(added.map((m) => m.text)).toEqual(["Budget raised to $46,100."]);
+  expect(st().messages.some((m) => m.held)).toBe(false);
+});
+
 test("undo after a fix that offered a rule posts one reply, not the held view first", () => {
   st().approveRevision("pe", 46_100);
   st().applyPolicy(["a-connector"]);

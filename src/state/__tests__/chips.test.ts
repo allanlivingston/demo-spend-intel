@@ -1,7 +1,7 @@
 // The chips under the message box and the button beside the figures: the next step first, the questions a waiting
 // draft offers, and a way back to the full fix from a draft that leaves some out.
 import { describe, expect, test } from "vitest";
-import { draftPolicyDiff, initialState } from "@/engine";
+import { draftCfoBrief, draftPolicyDiff, initialState } from "@/engine";
 import { pendingDraft, stepButton } from "../chipRules";
 import type { ChatMessage } from "../store";
 import { chips, fresh, inDefaultView, st } from "@/__tests__/helpers";
@@ -25,6 +25,16 @@ describe("the next step", () => {
     expect(stepButton(fixed, "pe")?.text).toBe("Ask for $6,100");
     expect(stepButton(fixed, "pe")?.run.prompt).toBe("Draft the budget owner brief.");
     expect(stepButton({ ...fixed, budgetRevisions: { ...fixed.budgetRevisions, pe: 46_100 } }, "pe")).toBeNull();
+  });
+
+  test("the button's step stays a chip though it was clicked before (round 38: after Undo, no chip offered it)", () => {
+    const undone = { ...start, appliedFixes: ["a-connector"] };
+    expect(chips(undone, [{ id: "u", role: "user", text: "Fix the rest of the waste" }])[0].text).toBe("Fix the rest of the waste");
+  });
+
+  test("a brief drafted before the waste is fixed keeps fixing it as a chip, after the approval", () => {
+    const c = texts(chips(start, [{ id: "b", role: "assistant", artifact: draftCfoBrief(start, "pe"), artifactStatus: "proposed" }]));
+    expect(c.slice(0, 2)).toEqual(["Budget owner approved", "Fix all the waste"]);
   });
 
   test("a draft only its owner can apply: the chip says what its button says (round 36: \"Send to the owner\")", () => {

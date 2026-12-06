@@ -94,12 +94,12 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(d.budget_owner_request).toEqual({ short_by: 6_100, the_brief_asks_for: 6_100, new_budget: 46_100, what_it_covers: "It covers $6,100 of new work.",
       why_this_amount: "What is still over budget once every fix is in: the forecast after every fix ($46,100) minus the budget ($40,000).", approved_by: "the budget owner, not the admin",
       how_it_reaches_them: "The admin sends it: the brief has a Copy text button. This page doesn't name the budget owner.",
-      // Round 36: the ask and the new engineers' own forecast (the Users tab's New rows) told apart, and how one makes the other.
-      how_it_is_their_work: "Without the new engineers' $6,500, the forecast after every fix would be $39,600, within the $40,000 budget, so what is still over is part of their work.",
       is_not: "what the new engineers cost: that is new_engineers.their_forecast_this_month. Never say they cost this amount." });
     // "How much of the $56,900 is the new engineers?": the split the Users tab shows.
-    expect(run(initialState("C"), "explain_overage").new_engineers).toEqual({ count: 14, their_forecast_this_month: 6_500, everyone_else: 50_400,
-      where_it_shows: "the Users tab's New rows; their agent runs ($3,300, in the Agents tab) are part of it" });
+    // Round 38: only for questions about them; "Why this amount?" stays with the ask.
+    expect(run(initialState("C"), "explain_overage").new_engineers).toEqual({ only_when_asked_about_them: true, count: 14, their_forecast_this_month: 6_500, everyone_else: 50_400,
+      where_it_shows: "the Users tab's New rows; their agent runs ($3,300, in the Agents tab) are part of it",
+      how_the_ask_is_their_work: "Without the new engineers' $6,500, the forecast after every fix would be $39,600, within the $40,000 budget, so what is still over is part of their work." });
     expect(run(initialState("A"), "explain_overage").new_engineers).toBeUndefined();
     // After declining the reuse fix, the Fund card asks $8,200: the answer gives that figure and its split, as the card's note does.
     const declined = run({ ...initialState("C"), declined: ["a-cache"] }, "explain_overage").open_causes.find((c: { kind: string }) => c.kind === "new work");

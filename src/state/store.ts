@@ -296,16 +296,21 @@ export const useStore = create<Store>()(
       };
       /** After any approved change: say what it did and show the updated forecast, at the bottom. */
       /** Post the view a question was holding back (see ChatMessage.held). */
-      const releaseHeld = () => {
+      const releaseHeld = (superseded = false) => {
         const h = get().messages.find((m) => m.held);
         if (!h?.held) return;
         const cleared = get().messages.map((m) => (m.id === h.id ? { ...m, held: undefined } : m));
         // Nothing left open (funded first, then the fixes): the month's recap follows and says it, so the held
         // headline ("Budget is now $46,100. Nothing else needs you.") would only answer the question with old news.
-        if (!nextAction(get().demo, get().group).cta) return set({ messages: cleared });
+        // A newer forecast coming next says it instead (round 38: "Fix $6,700 of waste, then ask for $6,100." posted
+        // just before "Budget raised to $46,100.").
+        if (superseded || !nextAction(get().demo, get().group).cta) return set({ messages: cleared });
         const msgSeq = get().msgSeq + 1;
-        const { view, text, snap } = h.held;
-        set({ msgSeq, messages: [...cleared, { role: "assistant", view, text, snap, id: `m${msgSeq}` }] });
+        const { view, snap } = h.held;
+        // Something changed since it was held (a decline on a card): it shows the month as it is now.
+        const now = snap && JSON.stringify(snap.demo) !== JSON.stringify(get().demo);
+        const text = now ? headline(get().demo, snap.group) : h.held.text;
+        set({ msgSeq, messages: [...cleared, { role: "assistant", view, text, snap: now ? { demo: get().demo, group: snap.group } : snap, id: `m${msgSeq}` }] });
       };
       const update = (what: string) => get().postView("forecast", `${what} ${headline(get().demo, get().group)}`);
       return {
@@ -365,7 +370,7 @@ export const useStore = create<Store>()(
         addMessage: (m) => {
           // One question at a time: a held view is posted before anything that follows, so ignoring the question never
           // loses it or blocks anything.
-          releaseHeld();
+          releaseHeld(m.view === "forecast");
           const msgSeq = get().msgSeq + 1;
           const id = `m${msgSeq}`;
           set({ msgSeq, begun: true, messages: [...get().messages, { ...m, id }], unseen: get().unseen || (!m.anchor && !get().drawerOpen) });
