@@ -149,7 +149,7 @@ export const TOOLS: ToolDef[] = [
         pacing: (() => {
           const p = pacing(ctx.demo, g);
           return {
-            how: "Instead of cutting people off at their monthly limit, the overrun of people over their limit and of busy days is spread evenly across the month and across the team: first a cheaper model, then paused runs, then runs held for a few hours; a hard stop only as a last resort. Work producing results (the new engineers) is protected and not slowed. Pacing does not lower the forecast or close a budget gap: only fixes and an approved increase do.",
+            how: "Instead of cutting people off at their monthly limit, the overrun of people over their limit and of busy days is spread evenly across the month and across the team: first a cheaper model, then paused runs, then runs held for a few hours; a hard stop only as a last resort. Work producing results (the new engineers) is protected and not slowed. Slowing does not lower the forecast or close a budget gap: only fixes and an approved increase do.",
             people_affected: p.members.length, share_of_runs_slowed_or_held_pct: Math.round(p.teamShare * 100),
             over_monthly_limit: p.capsBlocked, first_cutoff_day_with_plain_monthly_limit: p.capsFirstBlockDay,
             from_today_cheaper_model: p.split.cheaper, from_today_paused: p.split.deferred, from_today_hard_throttled: p.split.held, from_today_slowed_total: p.split.cheaper + p.split.deferred + p.split.held,
@@ -437,7 +437,7 @@ const SHAPED_TOOLS: ToolDef[] = [
   },
   {
     name: "compare_choices",
-    description: "What each choice leads to for a team, kept apart: doing nothing (nothing fixed, pacing keeps slowing runs as it does now), hard monthly limits for everyone instead of pacing, and fixing the waste. Use it for what happens if we do nothing, what if we turn on limits, and what pacing changes.",
+    description: "What each choice leads to for a team, kept apart: doing nothing (nothing fixed, Claude keeps slowing some runs as it does now), hard monthly limits for everyone instead of slowing, and fixing the waste. Use it for what happens if we do nothing, what if we turn on limits, and what slowing changes.",
     shape: { group: GroupArg.optional() },
     phase: "Checked the result",
     run: (ctx, a) => {
@@ -449,32 +449,34 @@ const SHAPED_TOOLS: ToolDef[] = [
       const openWaste = breakdown(ctx.demo, g).rows.filter((x) => x.driver.kind === "waste" && x.state === "open");
       // Every open fix, the owner's included: a fix sent to its owner counts as saved.
       const allFixes = openWaste.map((x) => x.driver.id);
+      const o = overlapOf(ctx.demo, g);
       const data = {
         team: GROUPS[g].name, budget: r(f.pool), lands_at_if_nothing_changes: r(f.p50), status: f.status,
         doing_nothing: {
-          means: "Nothing is fixed or funded: the waste keeps running and pacing keeps slowing runs, as it does now. Nobody is cut off: people over their monthly limit are slowed, or protected when their work is producing results.",
+          means: "Nothing is fixed or funded: the waste keeps running and Claude keeps slowing some runs across the team, as it does now. Nobody is cut off.",
           lands_at: r(f.p50), fixable_waste_still_running: r(k.fixableWaste),
+          people_slowed: o.under_pacing.people_slowed_or_held, share_of_runs_slowed_each_day_pct: Math.round(p.teamShare * 100),
           people_over_their_monthly_limit: t.blockedMonth, of_them_new_engineers: t.newHiresCutOff,
-          share_of_runs_slowed_each_day_pct: Math.round(p.teamShare * 100),
-          about_the_new_engineers: overlapOf(ctx.demo, g).about_the_new_engineers ?? null,
-          pacing: overlapOf(ctx.demo, g).under_pacing,
+          // As the Users tab: "70 slowed, including 9 who go over their limit"; the new engineers over theirs are not slowed.
+          who_is_slowed: o.under_pacing.how_the_groups_overlap,
+          about_the_new_engineers: o.about_the_new_engineers ?? null,
         },
         hard_limits_for_everyone: {
-          means: "Pacing turned off: each person's monthly limit stops them when they reach it.",
+          means: "Slowing turned off: each person's monthly limit stops them when they reach it.",
           people_cut_off_this_month: t.blockedMonth, of_them_already_today: t.blockedToday, new_engineers_cut_off: t.newHiresCutOff, new_engineers_all_cut_off_by_day: t.newHiresCutOffBy,
           work_at_risk: r100(t.value), work_at_risk_is: "spend on work producing results that the limits stop",
         },
         fixing_the_waste: openWaste.length
           ? { fixable_waste: r(k.fixableWaste), lands_at_after_all_fixes: r(forecast({ ...ctx.demo, appliedFixes: [...ctx.demo.appliedFixes, ...allFixes] }, g).p50) }
           : { note: "No waste left to fix." },
-        how_to_answer: "Answer for the choice asked about, using only that choice's figures. Doing nothing: where spend lands against the budget, the waste that keeps running (fixable_waste_still_running), how many go over their monthly limit and the share of runs slowed; never say anyone is cut off, because pacing is on. Hard limits for everyone: who would be cut off, and that their work is producing results. Say what happens to people as well as to spend.",
+        how_to_answer: "Answer for the choice asked about, using only that choice's figures. Doing nothing: where spend lands against the budget, the waste that keeps running (fixable_waste_still_running), and who is slowed: people_slowed, then who_is_slowed as it is worded. Never say the people over their limit are the ones slowed, and never say anyone is cut off. Hard limits for everyone: who would be cut off, and that their work is producing results. Say what happens to people as well as to spend.",
       };
       return { data, summary: `Doing nothing: about ${data.doing_nothing.share_of_runs_slowed_each_day_pct}% of runs slowed each day; hard limits for everyone: ${t.blockedMonth} people cut off this month` };
     },
   },
   {
     name: "people_summary",
-    description: "How many people on a team are over their monthly limit (this month and already today), how many are new engineers, and how many pacing slows instead. Counts only: chat doesn't list or rank people. Use it for who is over their limit, who spends the most, and who is affected.",
+    description: "How many people on a team are over their monthly limit (this month and already today), how many are new engineers, and how many are slowed instead. Counts only: chat doesn't list or rank people. Use it for who is over their limit, who spends the most, and who is affected.",
     shape: { group: GroupArg.optional() },
     phase: "Looked into it",
     run: (ctx, a) => {
@@ -484,7 +486,7 @@ const SHAPED_TOOLS: ToolDef[] = [
         const sum = (k: "over_monthly_limit_this_month" | "already_over_today" | "people_slowed_or_held") => by_team.reduce((n, x) => n + x[k], 0);
         const data = {
           team: "All teams", over_monthly_limit_this_month: sum("over_monthly_limit_this_month"), already_over_today: sum("already_over_today"), people_slowed_or_held: sum("people_slowed_or_held"), by_team,
-          names_and_ranking: "Not shown in chat. The Users tab lists each person with what they've spent, their limit, and whether pacing slows them.",
+          names_and_ranking: "Not shown in chat. The Users tab lists each person with what they've spent, their limit, and whether they are slowed.",
           how_to_answer: "Give the counts for all teams in digits ('15 people'), then which teams they are on (by_team). For names, or who spends the most, say chat doesn't rank people and point to the Users tab. Never name or rank anyone.",
         };
         return { data, summary: `All teams: ${data.over_monthly_limit_this_month} over their monthly limit this month, ${data.people_slowed_or_held} slowed` };
@@ -495,8 +497,8 @@ const SHAPED_TOOLS: ToolDef[] = [
         team: GROUPS[g].name,
         over_monthly_limit_this_month: t.blockedMonth, already_over_today: t.blockedToday,
         ...overlapOf(ctx.demo, g),
-        names_and_ranking: "Not shown in chat. The Users tab lists each person with what they've spent, their limit, and whether pacing slows them.",
-        how_to_answer: "Start with the count in digits ('15 people'). Say how many of them are new engineers; if you mention results, use about_the_new_engineers as it is worded. If you mention pacing, use how_the_groups_overlap; never call the slowed people 'others'. For the new engineers' results, use about_the_new_engineers as it is worded: never attach the results to only the ones over their limit. For names, or who spends the most, say chat doesn't rank people and point to the Users tab, then at most the count over their limit; leave out the new engineers unless asked. Never name or rank anyone.",
+        names_and_ranking: "Not shown in chat. The Users tab lists each person with what they've spent, their limit, and whether they are slowed.",
+        how_to_answer: "Start with the count in digits ('15 people'). Say how many of them are new engineers; if you mention results, use about_the_new_engineers as it is worded. If you mention who is slowed, use how_the_groups_overlap; never call the slowed people 'others'. When also_over_their_limit_but_funded is above 0, say that many are past their limit and funded (the approved budget covers their work); never say nobody is over their limit then. For the new engineers' results, use about_the_new_engineers as it is worded: never attach the results to only the ones over their limit. For names, or who spends the most, say chat doesn't rank people and point to the Users tab, then at most the count over their limit; leave out the new engineers unless asked. Never name or rank anyone.",
       };
       return { data, summary: `${t.blockedMonth} over their monthly limit this month, ${t.blockedToday} already today` };
     },
@@ -521,12 +523,12 @@ getUser.run = (ctx, a) => {
   if (answerArch() !== "shaped" || (out.data as { error?: string }).error) return out;
   const d = out.data as { workstream: string; with_pacing: string; workstream_growth: { evidence: string[] }[] };
   const results = d.workstream_growth.flatMap((x) => x.evidence).filter((e) => /\d/.test(e));
-  const why = d.with_pacing.endsWith("covers their work") ? "Pacing doesn't slow them: the added budget covers their work."
-    : d.with_pacing.endsWith("within its budget") ? "Pacing doesn't slow them: the team is within its budget, so nobody is slowed."
+  const why = d.with_pacing.endsWith("covers their work") ? "Claude doesn't slow them: the added budget covers their work."
+    : d.with_pacing.endsWith("within its budget") ? "Claude doesn't slow them: the team is within its budget, so nobody is slowed."
     : d.with_pacing.startsWith("not slowed")
-    ? results.length ? `Pacing doesn't slow them because their workstream, ${d.workstream}, is producing results (${results.join(", ")}), and work producing results is slowed last.` : "Pacing doesn't slow them: the overrun is spread across the rest of the team."
-    : "Pacing slows some of their runs, like the rest of the team, so nobody is cut off.";
-  return { ...out, data: { ...d, why_pacing_treats_them_this_way: why, how_to_answer: "Say what they've spent and where they land against their monthly limit, then why_pacing_treats_them_this_way in your own words, then the day a plain monthly limit would stop them, if any. The results belong to their workstream: say 'their workstream', not 'their work'." } };
+    ? results.length ? `Claude doesn't slow them because their workstream, ${d.workstream}, is producing results (${results.join(", ")}), and work producing results is slowed last.` : "Claude doesn't slow them: the overrun is spread across the rest of the team."
+    : "Claude slows some of their runs, like the rest of the team, so nobody is cut off.";
+  return { ...out, data: { ...d, why_slowed_or_not: why, how_to_answer: "Say what they've spent and where they land against their monthly limit, then why_slowed_or_not in your own words, then the day a plain monthly limit would stop them, if any. The results belong to their workstream: say 'their workstream', not 'their work'." } };
 };
 export const SHAPED_ONLY = SHAPED_TOOLS.map((t) => t.name);
 

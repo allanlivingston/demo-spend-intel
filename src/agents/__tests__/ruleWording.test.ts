@@ -32,3 +32,9 @@ test("wording that widens the kind of change is dropped, and the template names 
   expect(templateSentence({ ...rule, level: "ask" })).toBe("For Platform Engineering, ask me before moving routine work to a cheaper Claude model.");
   expect(templateSentence({ ...rule, level: "skip" })).toBe("For Platform Engineering, don't suggest moving routine work to a cheaper Claude model.");
 });
+
+test("wording in the app's voice is dropped, so every saved rule reads in the admin's own voice", () => {
+  // Round 34: "the app asks me first before limiting agents…" next to "ask me before moving…".
+  expect(checkWording(rule, { ...good, ask: "For Platform Engineering, the app asks me first before moving routine work to a cheaper Claude model." })).toBeUndefined();
+  expect(checkWording(rule, { ...good, ask: "For Platform Engineering, check with me before moving routine work to a cheaper Claude model." })).toBeUndefined();
+});

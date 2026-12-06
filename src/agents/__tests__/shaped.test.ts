@@ -39,7 +39,10 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(sys).not.toContain("When you say why a team is over budget");
     // A request to block people leads with what it would stop.
     expect(sys).toContain("If asked to block, cut off or limit people, say plainly that you won't and what it would stop");
-    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you approve the draft", or for a budget owner brief "once the budget owner approves".');
+    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you approve the draft"; for a budget owner brief, say what their approval does in its own clause ("if the budget owner approves it, the budget rises to" the new budget).');
+    // Fixing only some of the waste: the admin names a change to leave out and Claude redrafts without it.
+    expect(sys).toContain("then say the admin can name a change to leave out and you will redraft without it");
+    expect(sys).toContain('"slows" not "pacing"');
     // The steps line under an answer gives what a waste fix saves, like the answer and the app.
     const steps = callTool({ demo: initialState("C"), group: "pe", artifacts: [] }, "list_drivers", {}).output.summary;
     expect(steps).toContain("Claude redoing work it used to reuse: fix saves $2,100");
@@ -99,11 +102,14 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(run(afterFixes("A"), "explain_overage").open_causes).toHaveLength(0);
   });
 
-  test("compare_choices: doing nothing keeps pacing on, as the Users tab and the Offline answer say; cut-offs only for hard limits", () => {
+  test("compare_choices: doing nothing keeps slowing on, with who is slowed as the Users tab says it; cut-offs only for hard limits", () => {
     const d = run(initialState("C"), "compare_choices");
     // Doing nothing: 18 go over their limit (9 new engineers, protected), runs stay slowed, nobody cut off.
     expect(d.doing_nothing).toMatchObject({ lands_at: 56_900, fixable_waste_still_running: 10_800, people_over_their_monthly_limit: 18, of_them_new_engineers: 9, share_of_runs_slowed_each_day_pct: 12 });
-    expect(d.doing_nothing.pacing.people_cut_off).toBe(0);
+    // "70 slowed, including 9 who go over their limit": never the 18 over their limit as the ones slowed.
+    expect(d.doing_nothing.people_slowed).toBe(70);
+    expect(d.doing_nothing.who_is_slowed).toBe("The 70 slowed include 9 of the 18 over their limit; the 9 new engineers over their limit are not slowed, because the workstream they are on is producing results.");
+    expect(JSON.stringify(d)).not.toMatch(/\bpacing\b/i);
     expect(JSON.stringify(d.doing_nothing)).not.toMatch(/cut_off_this_month|11,?200/);
     expect(d.hard_limits_for_everyone).toMatchObject({ people_cut_off_this_month: 18, work_at_risk: 3_500 });
     expect(d.fixing_the_waste.lands_at_after_all_fixes).toBe(46_100);
@@ -119,7 +125,7 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(user().how_to_answer).toBeUndefined();
     shaped();
     expect(user().how_to_answer).toMatch(/their workstream/);
-    expect((user() as { why_pacing_treats_them_this_way?: string }).why_pacing_treats_them_this_way).toBe("Pacing doesn't slow them because their workstream, Payments Refactor, is producing results (31 pull requests merged, 212 tests newly passing), and work producing results is slowed last.");
+    expect((user() as { why_slowed_or_not?: string }).why_slowed_or_not).toBe("Claude doesn't slow them because their workstream, Payments Refactor, is producing results (31 pull requests merged, 212 tests newly passing), and work producing results is slowed last.");
   });
 
   test("people_summary gives counts and points to the Users tab for names", () => {

@@ -134,11 +134,11 @@ async function* liveRun(
   // forbidden checks guard against stating them as fact.
   const asked = [req.prompt, ...req.pinned];
   let g = req.agent === "guide" ? { ok: true as const, unmatched: [] as string[] } : ground(result.text, [...calls.map((c) => c.result), ...asked]);
-  if (!g.ok || jargonIn(result.text).length > 0 || (req.agent !== "guide" && isTooLong(result.text))) {
+  if (!g.ok || jargonIn(result.text, req.agent === "guide").length > 0 || (req.agent !== "guide" && isTooLong(result.text))) {
     // One retry with a correction. Steps already shown are not repeated.
     const problems = [
       !g.ok && `it stated figures that no tool returned (${g.unmatched.join(", ")}); state only figures the tools return`,
-      jargonIn(result.text).length > 0 && `it used jargon (${jargonIn(result.text).join(", ")}); use plain everyday words`,
+      jargonIn(result.text, req.agent === "guide").length > 0 && `it used jargon (${jargonIn(result.text, req.agent === "guide").join(", ")}); use plain everyday words`,
       isTooLong(result.text) && `it was too long; answer in at most ${MAX_SENTENCES} short sentences and ${MAX_WORDS} words, outcome first, without repeating the card`,
     ].filter(Boolean);
     quietSteps = true;
@@ -168,7 +168,7 @@ async function* liveRun(
   result = { ...result, text: scoped(req, result.text) };
   if (req.agent !== "guide" && isTooLong(result.text)) result = { ...result, text: trimToLimit(result.text) };
 
-  const shown = polish(plainWords(result.text.trim()));
+  const shown = polish(plainWords(result.text.trim(), req.agent === "guide"));
   yield { type: "text", text: shown };
   for (const a of ctx.artifacts) yield { type: "artifact", artifact: a };
   const done = {

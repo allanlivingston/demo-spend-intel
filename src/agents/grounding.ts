@@ -75,6 +75,10 @@ export const JARGON: [RegExp, string][] = [
   [/\bgoverned override\b/gi, "planned spend approval"], [/\bvariance\b/gi, "difference"],
   [/\bengines?\b/gi, "app"],
 ];
-export const jargonIn = (s: string) => [...new Set(JARGON.flatMap(([re]) => s.match(re) ?? []).map((w) => w.toLowerCase()))];
+/** Not jargon in the demo guide, which explains the design ("why borrow pacing from advertising?"); everywhere else the
+ *  page's own word is "slows". */
+const DESIGN_WORDS: [RegExp, string][] = [[/\bpacing\b/gi, "slowing"]];
+const wordsFor = (guide: boolean) => (guide ? JARGON : [...JARGON, ...DESIGN_WORDS]);
+export const jargonIn = (s: string, guide = false) => [...new Set(wordsFor(guide).flatMap(([re]) => s.match(re) ?? []).map((w) => w.toLowerCase()))];
 /** Last resort when a retry still uses jargon: swap in the plain word. */
-export const plainWords = (s: string) => JARGON.reduce((t, [re, w]) => t.replace(re, w), s);
+export const plainWords = (s: string, guide = false) => wordsFor(guide).reduce((t, [re, w]) => t.replace(re, w), s);

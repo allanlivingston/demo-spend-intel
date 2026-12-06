@@ -66,6 +66,13 @@ describe("tools give what the page shows", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const data = (demo: typeof c0, name: string, input: object = {}, group: "pe" | "all" = "pe"): any => inView(false, () => callTool({ demo, group, artifacts: [], advanced: false }, name, input).output.data);
 
+  test("funded and fixed: the new engineers past their limit are counted as funded, never as nobody over", () => {
+    // Round 34: "0 people are over their limit" while the Users tab shows them past $250, "Funded".
+    const d = data(approved, "people_summary");
+    expect(d.also_over_their_limit_but_funded).toBeGreaterThan(0);
+    expect(d.how_to_answer).toMatch(/never say nobody is over their limit/);
+  });
+
   test("the drafted changes give the card's forecast: a fix sent to its owner counts as saved", () => {
     // Funded first, then Fix all: the card says $56,900 to $46,100, On budget, and so does the tool.
     const d = data(funded, "draft_policy_diff");
@@ -109,6 +116,15 @@ describe("tools give what the page shows", () => {
     expect(d.people_slowed_or_held).toBe(d.by_team.reduce((n: number, x: { people_slowed_or_held: number }) => n + x.people_slowed_or_held, 0));
     expect(data(approved, "people_summary", {}, "all").people_slowed_or_held).toBe(0);
     expect(JSON.stringify([data(c0, "get_forecast", {}, "all"), data(c0, "explain_overage", {}, "all")])).not.toContain("All Enterprise");
+  });
+});
+
+describe("plain words", () => {
+  test("answers say slows, never pacing; the demo guide may name the design", async () => {
+    const { jargonIn, plainWords } = await import("@/agents/grounding");
+    expect(jargonIn("Pacing keeps slowing runs.")).toEqual(["pacing"]);
+    expect(jargonIn("Why borrow pacing from advertising?", true)).toEqual([]);
+    expect(plainWords("with pacing still on")).toBe("with slowing still on");
   });
 });
 

@@ -3,6 +3,19 @@
 How to build and change this app's interface. Distilled from review feedback on the demo. Where a rule came from a
 specific correction, the example is in brackets.
 
+## The admin's jobs
+
+What the admin comes to the app to do. Every screen, chip and answer serves one of these; something that serves none is a candidate to cut.
+
+1. **Answer Finance.** Where the month lands against the budget and why: the forecast, the waste and the new work, in a form to share.
+2. **Understand a recommendation.** Why Claude suggests it, its evidence and how sure it is, before acting on it (Ask on a card).
+3. **Fix the waste, all or some.** Every fix at once, or only the ones the admin picks (Fix it on one card, or a change left out of a draft).
+4. **Adjust a recommendation.** Change it before it goes ahead: a different amount for the brief, a change left out, a card declined with a reason.
+5. **Fund the work that's paying off.** Ask the budget owner for what is left once the waste is fixed, with the evidence that the work is producing results.
+6. **Not decide the same thing twice** (optional). A rule, so next month's repeat is handled, or asked about first.
+
+Slowing runs is not one of them: the app does it on its own while the admin works through these.
+
 ## 1. Look and behave like Claude.ai
 
 - **Pin only what is always needed; the chat keeps the room.** The conversation is the main surface. Pin only information the user needs at every step (here: forecast, budget and the chart, always live, so every change shows its effect in place). Everything else (recommendations, drafts, receipts) appears in Claude's messages. Pinned content shrinks once the chat starts, so each step still fits with its next action visible. This is a demo for Anthropic, not an enterprise suite.
@@ -98,7 +111,7 @@ specific correction, the example is in brackets.
 - **Watching never uses up the reader's own try.** Every way out of the walkthrough (Done, Close, the ✕, Esc) resets the demo as Reset demo does, and the chat goes back to the top.
 - **No persistent overlays that can drift out of step** with what the user did. [The story strip and pop-up hints were removed as janky.]
 - **`?first` replays the first visit** (the welcome card, a fresh month) for testing.
-- **The demo walkthrough plays the main flow on the real page** (Watch the demo on the welcome card, or Demo walkthrough in the sidebar). It rings each element, clicks the real button and waits for the app; its captions are computed from the engine and state facts only. Its card never covers what it describes (in the sidebar's column on a wide window). Scrolling or clicking the page pauses it, Esc stops it, and Advanced view goes back to how it was. It plays in the mode the reader set: live when live, Offline replay when offline. Buttons it clicks carry `data-walk`, so changing their wording can't break it. One step types into the message box (the brief's amount, "Make it $7,000") character by character and presses Send, so a typed change is shown being asked for. A step that asks the reader to read a card (the proposed changes, the brief) counts the card's words in its reading time; a card taller than the view is brought to its top just under the pinned figures in the same motion as the page's own scroll to it, holds still while it is read, and moves only as far as its button needs when the pointer goes to it. Its scrolls take over from the page's own, as the reader's scroll does, so the two never pull the page in turn. [In Live mode the chat pulled back to the question while the walkthrough brought the proposed changes up.]
+- **The demo walkthrough plays the main flow on the real page** (Watch the demo on the welcome card, or Demo walkthrough in the sidebar). It rings each element, clicks the real button and waits for the app; its captions are computed from the engine and state facts only. Its card never covers what it describes (in the sidebar's column on a wide window). Scrolling or clicking the page pauses it, Esc stops it, and Advanced view goes back to how it was. It plays in the mode the reader set: live when live, Offline replay when offline. Buttons it clicks carry `data-walk`, so changing their wording can't break it. One step types into the message box (the brief's amount, "Make it $7,000") character by character and presses Send, so a typed change is shown being asked for. A step that asks the reader to read a card (the proposed changes, the brief) counts the card's words in its reading time; a card taller than the view is brought to its top just under the pinned figures in the same motion as the page's own scroll to it, holds still while it is read, and moves only as far as its button needs when the pointer goes to it, holding there a moment so what is about to be applied is seen before the click. Its scrolls take over from the page's own, as the reader's scroll does, so the two never pull the page in turn. [In Live mode the chat pulled back to the question while the walkthrough brought the proposed changes up.]
 
 ## 8. Working agreement
 
@@ -117,7 +130,7 @@ When asked to rate the app, score the same five things every time, 1 to 10 each,
 
 | | What it measures | A 10 means |
 |---|---|---|
-| **Idea** | One clear job the whole app does | Fix the waste, fund the new work, slow instead of cut off: every step does it. Judged by what the app does, never by copy that argues it |
+| **Idea** | The admin's jobs, done in one directed chat | Answer Finance, understand and adjust each recommendation, fix the waste (all or some), fund the work that's paying off: every step does one of these. Judged by what the app does, never by copy that argues it |
 | **Numbers** | Every figure right and consistent | Engine-computed, checked in Claude's answers, the same in cards, charts, chat, tour and docs |
 | **First use** | A newcomer gets it without help | Someone who hasn't seen it can explain what it does after 2 minutes, no tour, no voice-over |
 | **Polish** | Looks and feels like Claude | Plain words, nothing jumps or snaps, every chip fits the state, no dead ends |

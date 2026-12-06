@@ -20,7 +20,7 @@ const Wording = z.object({
 const SCHEMA = Object.fromEntries(Object.entries(z.toJSONSchema(Wording)).filter(([k]) => k !== "$schema"));
 
 const SYSTEM = `You word preference rules for the admin of a company's Claude spend. Each rule covers one kind of change for one team.
-Write one sentence per level, each starting "For <team>," and under 22 words, in plain everyday words.
+Write one sentence per level, each starting "For <team>," and under 22 words, in plain everyday words, in the admin's own voice as the template is: "ask me before", "don't suggest", "without asking". Never "the app".
 Levels: allow = the app makes this kind of change without asking; ask = the app asks the admin first; skip = the app stops suggesting it.
 Name the kind of change concretely, using the example change you are given, but cover the kind, not only that one example. Keep the kind exactly as wide as given: never widen it to other work ("any other work", "like chat or coding").
 No figures, no product jargon, no dashes. Leave "allow" empty when told it isn't offered.`;
@@ -47,7 +47,9 @@ export function checkWording(rule: PrefRule, w: z.infer<typeof Wording>): Partia
   for (const level of ["allow", "ask", "skip"] as const) {
     if (level === "allow" && !canAllow(rule.topic)) continue;
     const s = w[level]?.trim().replace(/\s+/g, " ");
-    const ok = s && s.startsWith(`For ${team},`) && s.length <= 170 && s.split(" ").length <= 26 && !/[–—]|\d/.test(s) && !jargonIn(s).length && !/\b(any|all) (other )?work\b|\bother work\b/i.test(s);
+    const ok = s && s.startsWith(`For ${team},`) && s.length <= 170 && s.split(" ").length <= 26 && !/[–—]|\d/.test(s) && !jargonIn(s).length && !/\b(any|all) (other )?work\b|\bother work\b/i.test(s)
+      // The admin's voice, as the template: a saved rule reads "ask me before…", never "the app asks me first".
+      && !/\bthe app\b/i.test(s) && (level !== "ask" || /\bask me\b/i.test(s));
     if (!ok) return undefined; // all levels or none, so the picker never mixes two voices
     out[level] = s.endsWith(".") ? s : `${s}.`;
   }

@@ -376,6 +376,15 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         if (tall && el.contains(btn)) showEnd(el, btn);
         else bring(btn);
         await settled(btn, alive);
+        // A tall card's end (its total and its button) stays on screen a moment before the pointer goes to the button,
+        // so what is about to be applied is seen, not only the click.
+        if (tall && el.contains(btn)) {
+          for (let t = 0; t < 1800 && alive() && !ctl.current.skip; t += 50) {
+            await sleep(50);
+            if (ctl.current.paused) t -= 50;
+          }
+          ctl.current.skip = false;
+        }
         aim(btn);
         setPhase("click");
         await point(btn);
@@ -418,6 +427,9 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
     const tick = () => {
       const el = target.current;
       let r = el && shown(el) ? el.getBoundingClientRect() : null;
+      // The pinned figures span the window; the ring keeps to their centred column, as the page's content does.
+      const col = el?.id === "forecast" ? (el.firstElementChild as HTMLElement | null)?.getBoundingClientRect() : null;
+      if (r && col) r = new DOMRect(col.left, r.top, col.width, r.height);
       // Only the part on screen in its scrolling container, so the ring never draws over the pinned forecast.
       if (r && clip.current) {
         const v = viewOf(clip.current);
