@@ -233,7 +233,9 @@ export function draftCfoBrief(s: DemoState, g: GroupId, amount?: number): CfoBri
     custom && requested < full && `With this, the team stays ${usd(full - requested)} over budget once every fix is in.`,
     custom && requested > full && (full > 0 ? `It asks for ${usd(requested - full)} more than the ${usd(full)} needed once every fix is in.` : "Nothing more is needed once every fix is in.")].filter(Boolean).join(" ");
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;
-  const coverParts = [fund > declinedWaste && `${usd(fund - declinedWaste)} of new work`, declinedWaste > 0 && `${usd(declinedWaste)} of waste you declined to fix`, waiting > 0 && `${usd(waiting)} until the dev tools team ships their fix`, fix > 0 && `${usd(fix)} of waste not yet fixed`].filter((x): x is string => !!x);
+  // What the request is made of. Waste still to fix is not in it: the request is what is left once every fix is in
+  // (round 42: Claude said "the $6,700 of waste still to fix is part of the request", as this line used to).
+  const coverParts = [fund > declinedWaste && `${usd(fund - declinedWaste)} of new work`, declinedWaste > 0 && `${usd(declinedWaste)} of waste you declined to fix`].filter((x): x is string => !!x);
   const covers = custom
     ? requested < full ? `It covers ${usd(requested)} of the ${usd(full)} needed once every fix is in.` : full > 0 ? `It covers the ${usd(full)} needed once every fix is in, and ${usd(requested - full)} more.` : "Nothing more is needed once every fix is in."
     : requested > 0 ? `It covers ${coverParts.length < 3 ? coverParts.join(" and ") : `${coverParts.slice(0, -1).join(", ")} and ${coverParts.at(-1)}`}.` : "";

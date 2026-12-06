@@ -123,7 +123,7 @@ export const TOOLS: ToolDef[] = [
         id: x.driver.id, label: nameOf(x.driver), kind: x.driver.kind, confidence: confidenceOf(x.driver).level, confidence_reason: confidenceOf(x.driver).reason, side: x.side, state: x.state,
         // The new engineers are described by what it takes to fund them (the card's, headline's and brief's figure),
         // never by what they add from today, which reads as a second, different amount.
-        ...(isNewEngineers(x.driver) ? {} : { projected_to_month_end: x.projected, sunk_so_far: x.sunk, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100 }),
+        ...(isNewEngineers(x.driver) ? {} : { projected_to_month_end: x.projected, ...(() => { const month = Math.round((x.sunk + x.projected) / 100) * 100; return { sunk_so_far: month - x.projected, cost_this_month: month }; })() }),
         recoverable: x.recoverable,
         ...(x.driver.kind === "waste" ? { applied_by: ownerName(x.driver.id) ?? "you, on approval" } : {}),
         ...((ctx.demo.handedOff ?? []).includes(x.driver.id) ? { sent_to: ownerName(x.driver.id) ?? "its owner" } : {}),

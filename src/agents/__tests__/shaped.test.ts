@@ -108,7 +108,7 @@ describe("ANSWER_ARCH=shaped", () => {
     // After declining the reuse fix, the Fund card asks $8,200: the answer gives that figure and its split, as the card's note does.
     const declined = run({ ...initialState("C"), declined: ["a-cache"] }, "explain_overage").open_causes.find((c: { kind: string }) => c.kind === "new work");
     expect(declined).toMatchObject({ budget_needed_to_fund_them: 6_100, the_ask_on_its_card: 8_200, of_the_ask_waste_you_declined_to_fix: 2_100 });
-    expect(run(initialState("C"), "explain_overage").budget_owner_request.what_it_covers).toBe("It covers $6,100 of new work and $10,800 of waste not yet fixed.");
+    expect(run(initialState("C"), "explain_overage").budget_owner_request.what_it_covers).toBe("It covers $6,100 of new work."); // the waste still to fix is not in the request (round 42)
     expect(run(initialState("C"), "explain_overage").open_waste_total).toBe(10_800);
     expect(run(initialState("A"), "explain_overage").who_does_what).toEqual({
       // By the names the cards use, never "subagents" or "cache hit rate".

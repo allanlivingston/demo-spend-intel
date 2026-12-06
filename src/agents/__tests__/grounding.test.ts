@@ -111,6 +111,12 @@ describe("tools give what the page shows", () => {
     expect(data(approved, "list_drivers").drivers.find((x: { id: string }) => x.id === "a-cache").sent_to).toBe("dev tools team");
   });
 
+  test("spent so far is the month's figure less what is left, as the Agents tab has it, so tools don't disagree", () => {
+    // Round 42: list_drivers said $140 so far while list_agents said $100 ($4,200 less $4,100); Claude called its own answer wrong.
+    const jira = data(c0, "list_drivers").drivers.find((x: { id: string }) => x.id === "a-connector");
+    expect([jira.sunk_so_far, jira.projected_to_month_end, jira.cost_this_month]).toEqual([100, 4_100, 4_200]);
+  });
+
   test("all teams: counts of their own, under the name the picker uses", () => {
     const d = data(c0, "people_summary", {}, "all");
     expect(d.team).toBe("All teams");

@@ -37,6 +37,10 @@ describe("CALCS.md", () => {
     const b = draftCfoBrief(fixed, "pe");
     expect([b.requested, b.newBudget]).toEqual([6_100, 46_100]);
     expect(b.covers).toBe("It covers $6,100 of new work.");
+    // The request's parts add up to it: waste still to fix is not one of them (round 42), a declined fix is.
+    expect(draftCfoBrief(start, "pe").covers).toBe("It covers $6,100 of new work.");
+    const declinedJira = draftCfoBrief({ ...start, declined: ["a-connector"] }, "pe");
+    expect([declinedJira.requested, declinedJira.covers]).toEqual([10_200, "It covers $6,100 of new work and $4,100 of waste you declined to fix."]);
   }));
 
   test("section 5: people over their monthly limit and work at risk", () => v(() => {
