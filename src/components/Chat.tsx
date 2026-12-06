@@ -288,7 +288,8 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     const began = performance.now();
     const taken = () => tookAt.current > began;
     // Following the answer down may take the one-line question off the top on purpose. Once it has moved, these aims
-    // never pull the page back up to the question (a bounce when the question, reply and draft land at once).
+    // leave the page to it: aiming back at the question bounced, and a new aim here replaced the follow's own motion
+    // and stopped the page partway, with the draft's button under the message box.
     const followed = () => followedAt.current > began;
     const ANSWER_ROOM = 220;
     // Aimed at where things will be once folds still running have finished (pendingHeight), so a reply that arrives as
@@ -315,7 +316,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     const whenStill = () => {
       same = el.scrollHeight === h ? same + 1 : 0;
       h = el.scrollHeight;
-      if (same >= 6 || frames++ > 60) { hold.disconnect(); if (!taken()) glide(el, () => (followed() ? Math.max(el.scrollTop, aim()) : aim())); return; }
+      if (same >= 6 || frames++ > 60) { hold.disconnect(); if (!taken() && !followed()) glide(el, aim); return; }
       requestAnimationFrame(whenStill);
     };
     requestAnimationFrame(whenStill);

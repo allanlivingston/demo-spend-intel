@@ -10,7 +10,7 @@ const ROUTES: [RegExp, string][] = [
   [/\b(do(ing)? nothing|hard (monthly )?limits|turn(ed)? on (the )?(hard )?(monthly )?limits|pacing instead)\b/i, "compare_choices"],
   [/\b(over (their|the|my|our) (monthly )?limits?|spends? the most|top spenders?|who is (affected|slowed|cut off))\b/i, "people_summary"],
   // Typed questions are tolerated: "how much r we over by", "over budgt".
-  [/\b(over (the )?b[a-z]{3,6}t|how much\b.{0,12}\bover|under (the )?budget|what('s| is) left|we('ll| will) land|we're fine|are we fine|waits? on|waiting on|wast(e|es|ing)|finance|budget owner|more budget|what happens next|what's next)\b/i, "explain_overage"],
+  [/\b(over (the )?b[a-z]{3,6}t|how much\b.{0,12}\bover|under (the )?budget|what('s| is) left|we('ll| will) land|we're fine|are we fine|waits? on|waiting on|wast(e|es|ing)|finance|budget owner|more budget|what happens next|what's next|why (is )?the ask|this amount|where does the \$)\b/i, "explain_overage"],
   [/\bhow much has .+ spent\b|^follow up on (?!workstream:|agent:)/i, "get_user"],
 ];
 

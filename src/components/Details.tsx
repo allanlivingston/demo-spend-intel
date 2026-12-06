@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { evidenceAge, levelOfTier, recoveryOf, overLimitOf, pacing, userNote, SCENARIOS, TODAY, RUNG_LABEL as LEVEL_LABEL, GROUP_IDS, GROUPS, agentsOf, usersOf, workstreamPaces, type GroupId } from "@/engine";
+import { evidenceAge, levelOfTier, ownerOf, recoveryOf, overLimitOf, pacing, userNote, SCENARIOS, TODAY, RUNG_LABEL as LEVEL_LABEL, GROUP_IDS, GROUPS, agentsOf, usersOf, workstreamPaces, type GroupId } from "@/engine";
 import { useStore } from "@/state/store";
 import { Term, TierBadge, cx, usd } from "./ui";
 import { YourRules } from "./Rules";
@@ -171,11 +171,13 @@ export function Users({ onFollowUp, busy }: { onFollowUp: FollowUp; busy: boolea
 // ---------- Agents ----------
 
 /** What each agent source is doing, in words that say whether to act. */
-function agentStatus(a: { state: "running" | "fixed" | "sent" | "waiting" | "funded"; kind: "base" | "waste" | "growth"; saves?: number }) {
+function agentStatus(a: { id: string; state: "running" | "fixed" | "sent" | "waiting" | "funded"; kind: "base" | "waste" | "growth"; saves?: number }) {
+  // The team by name: "owner" alone read as the budget owner.
+  const team = ownerOf(a.id)?.short.replace(/^the /, "") ?? "its owner";
   if (a.state === "fixed") return { text: "Fixed", tone: "text-ok-ink" };
   if (a.state === "funded") return { text: "Funded", tone: "text-ok-ink" };
-  if (a.state === "sent") return { text: "Sent to owner", tone: "text-ok-ink" };
-  if (a.state === "waiting") return { text: "With owner", tone: "text-warn-ink" };
+  if (a.state === "sent") return { text: `Sent to ${team}`, tone: "text-ok-ink" };
+  if (a.state === "waiting") return { text: `With ${team}`, tone: "text-warn-ink" };
   if (a.kind === "waste") return { text: a.saves ? `saves ${usd(a.saves)}` : "Waste: fix it", tone: "text-warn-ink" };
   if (a.kind === "growth") return { text: "New work", tone: "text-ok-ink" };
   return { text: "Running", tone: "text-muted" };
@@ -234,7 +236,8 @@ function activityTitle(action: string): { title: string; tone: string } {
   if (action === "Revert policy") return { title: "Undid fix", tone: "bg-neutral-400" };
   if (action === "Apply rebalance") return { title: "Moved unused budget", tone: "bg-ok" };
   if (action === "Shipped fix") return { title: "Owner shipped fix", tone: "bg-ok" };
-  if (action.startsWith("Sent")) return { title: "Sent fix to owner", tone: "bg-accent" };
+  // "Sent fix to Dev tools team" -> "Sent fix to the dev tools team".
+  if (action.startsWith("Sent")) return { title: action.replace(/ to (.+)$/, (_, n: string) => ` to the ${n.charAt(0).toLowerCase()}${n.slice(1)}`), tone: "bg-accent" };
   if (action.startsWith("Declined")) return { title: action, tone: "bg-neutral-400" };
   if (action.endsWith("by your rule")) return { title: action, tone: "bg-ok" };
   if (action === "Removed rule" || action === "Gave a reason") return { title: action, tone: "bg-neutral-400" };

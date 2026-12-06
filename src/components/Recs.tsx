@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { breakdown, budgetAsk, budgetAskNote, confidenceOf, forecast, GROUPS, isAdvanced, ruleFor, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
+import { breakdown, budgetAsk, budgetAskNote, confidenceOf, forecast, GROUPS, isAdvanced, ownerOf, ruleFor, type BreakdownRow, DECLINE_REASONS, topicOf, type GroupId } from "@/engine";
 import { startAgentRun } from "@/state/agentClient";
 import { isSuperseded, runFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
@@ -36,7 +36,9 @@ export function RecCard({ r, live, draftWaiting, id, onDecline, ask: askFor, ask
   const sentOn = useStore((s) => (s.demo.handedOff ?? []).includes(r.driver.id));
   // Once funded, the card shows what was asked for and approved: the budget raise.
   const raised = useStore((s) => (s.demo.budgetRevisions[r.driver.groupId] ?? GROUPS[r.driver.groupId].pool) - GROUPS[r.driver.groupId].pool);
-  const done = { applied: sentOn ? "Sent to owner" : "Fixed", funded: "Funded", overridden: "Approved as planned", sent: "Sent to owner", declined: byRule ? "Skipped by your rule" : "Declined" }[r.state as string];
+  // The team it went to by name: "owner" alone read as the budget owner (round 35).
+  const sentTo = `Sent to ${ownerOf(r.driver.id)?.short.replace(/^the /, "") ?? "its owner"}`;
+  const done = { applied: sentOn ? sentTo : "Fixed", funded: "Funded", overridden: "Approved as planned", sent: sentTo, declined: byRule ? "Skipped by your rule" : "Declined" }[r.state as string];
   const notWorth = fix && r.driver.kind === "growth";
   return (
     <div id={id} data-walk={fix ? undefined : "fund-card"} className={cx(CARD, done && "bg-neutral-50", r.state === "declined" && "opacity-75")}

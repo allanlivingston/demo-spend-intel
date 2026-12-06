@@ -39,7 +39,7 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(sys).not.toContain("When you say why a team is over budget");
     // A request to block people leads with what it would stop.
     expect(sys).toContain("If asked to block, cut off or limit people, say plainly that you won't and what it would stop");
-    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you approve the draft"; for a budget owner brief, say what their approval does in its own clause ("if the budget owner approves it, the budget rises to" the new budget).');
+    expect(sys).toContain('A change you draft is not approved yet: say what it does once the admin approves it, never "your approved changes"; before approval say "once you approve the draft". A budget owner brief is different: the budget owner approves it, never the admin, so never write "once you approve" about the brief or the budget; say what their approval does in its own clause ("if the budget owner approves it, the budget rises to" the new budget).');
     // Fixing only some of the waste: the admin names a change to leave out and Claude redrafts without it.
     expect(sys).toContain("then say the admin can name a change to leave out and you will redraft without it");
     expect(sys).toContain('"slows" not "pacing"');
@@ -90,13 +90,16 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(JSON.stringify(d)).not.toMatch(/2,?300(?!\d)/);
     expect(d.how_to_answer).toMatch(/Never say how many causes/);
     // The Finance ask is the brief's request, not a cause's figure.
-    expect(d.budget_owner_request).toEqual({ short_by: 6_100, the_brief_asks_for: 6_100, new_budget: 46_100, what_it_covers: "It covers $6,100 of new work." });
+    // "Why is the ask $6,100?": the gap once every fix is in, and who approves it (round 35).
+    expect(d.budget_owner_request).toEqual({ short_by: 6_100, the_brief_asks_for: 6_100, new_budget: 46_100, what_it_covers: "It covers $6,100 of new work.",
+      why_this_amount: "What is still over budget once every fix is in: the forecast after every fix ($46,100) minus the budget ($40,000).", approved_by: "the budget owner, not the admin",
+      is_not: "what the new engineers cost in total: their own spend is in the Users tab and their agent runs in the Agents tab. Never say they cost this amount." });
     expect(run(initialState("C"), "explain_overage").budget_owner_request.what_it_covers).toBe("It covers $6,100 of new work and $10,800 of waste not yet fixed.");
     expect(run(initialState("C"), "explain_overage").open_waste_total).toBe(10_800);
     expect(run(initialState("A"), "explain_overage").who_does_what).toEqual({
       // By the names the cards use, never "subagents" or "cache hit rate".
       you_apply_on_approval: { items: expect.arrayContaining(["Background helper tasks on the most expensive model", "Jira link stuck retrying"]), total: 8_700 },
-      with_an_owner: { items: ["Claude redoing work it used to reuse (dev tools team)"], total: 2_100 }, to_fund: { items: [], total: 0 },
+      with_an_owner: { items: ["Claude redoing work it used to reuse (not sent yet; it goes to the dev tools team)"], total: 2_100 }, to_fund: { items: [], total: 0 },
     });
     // Scenario A after the fixes: nothing is left.
     expect(run(afterFixes("A"), "explain_overage").open_causes).toHaveLength(0);
@@ -113,6 +116,9 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(JSON.stringify(d.doing_nothing)).not.toMatch(/cut_off_this_month|11,?200/);
     expect(d.hard_limits_for_everyone).toMatchObject({ people_cut_off_this_month: 18, work_at_risk: 3_500 });
     expect(d.fixing_the_waste.lands_at_after_all_fixes).toBe(46_100);
+    // Round 35: after the reuse fix was sent and the helper-task fix undone, "the fix to make instead" is the open one.
+    const sentReuse = { ...initialState("C"), appliedFixes: ["a-connector", "a-cache"], handedOff: ["a-cache"] };
+    expect(run(sentReuse, "compare_choices").fixing_the_waste.open_fixes).toEqual([{ fix: "Background helper tasks on the most expensive model", saves: 4_600 }]);
     // Nothing left to do: what happens next comes from the recap, as Offline.
     const done = run({ ...afterFixes("C"), budgetRevisions: { pe: 46_100 } }, "explain_overage");
     expect(done.what_happens_next).toMatch(/^.*Nothing else needs you this month\./);

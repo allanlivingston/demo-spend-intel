@@ -143,7 +143,7 @@ export function PacingChart({ onDay, snap, height = 260, summary = true }: { onD
     .filter(([day], i, all) => !(i > 0 && +day - +all[i - 1][0] < 4))
     .map(([day]) => ({ key: `b${day}`, day: +day, value: yAt(+day), text: `${Object.entries(blockDays).filter(([d]) => +d >= +day && +d - +day < 4).reduce((a, [, c]) => a + c, 0)} people: some runs held`, color: "#C4452F" }));
   const labels: EventLabel[] = [
-    ...markers.map((d) => ({ key: d.id, day: d.startDay, value: yAt(d.startDay), text: `${d.marker!.replace(/^Day \d+:\s*/, "")}${fixedState(d.id) === "fixed" ? " · fixed" : fixedState(d.id) ? " · sent to owner" : ""}`, color: fixedState(d.id) ? "#999" : "#555" })),
+    ...markers.map((d) => ({ key: d.id, day: d.startDay, value: yAt(d.startDay), text: `${d.marker!.replace(/^Day \d+:\s*/, "")}${fixedState(d.id) === "fixed" ? " · fixed" : fixedState(d.id) ? " · sent to dev tools" : ""}`, color: fixedState(d.id) ? "#999" : "#555" })),
     ...throttleLabels,
     ...(hovered ? [{ key: `h-${hovered.id}`, day: hovered.startDay, value: yAt(hovered.startDay), text: `${hovered.marker!.replace(/^Day \d+:\s*/, "")} · day ${hovered.startDay}`, color: hovered.kind === "waste" ? "#9A6512" : "#2F6B43" }] : []),
   ].sort((a, b) => a.day - b.day);

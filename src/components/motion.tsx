@@ -102,7 +102,10 @@ export class FoldAway extends Component<{ k: string; children: React.ReactNode }
     Object.assign(pic.style, { position: "absolute", top: "0", left: "0", right: "0", pointerEvents: "none" });
     box.appendChild(pic);
     const gone = () => pic.remove();
-    pic.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
+    // The two take turns, so their words are never drawn over each other: the picture fades out first, then the new
+    // line fades in. (Fading both at once showed "Budget owner brief" over "Budget owner approved" for a moment.)
+    pic.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
+    el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 360, easing: "ease-out" });
   }
   render() {
     return <div ref={this.box} className="relative"><div ref={this.inner}>{this.props.children}</div></div>;

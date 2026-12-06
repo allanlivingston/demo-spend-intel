@@ -131,7 +131,7 @@ function PolicyDiffCard({ a, status, runOf, live }: { a: PolicyDiff; status?: Ar
       {!applied && mine.length > 0 && <p className="text-[13px] text-muted">Once applied, each change can be undone here and is logged in Activity.</p>}
       <div className="flex gap-2">
         {!applied ? (
-          <Button walk="apply" onClick={() => applyPolicy(a.driverIds, a.id)} disabled={!a.rows.length}>{mine.length ? (a.rows.length === 1 ? "Apply the change" : "Apply the changes") : "Send to owner"}</Button>
+          <Button walk="apply" onClick={() => applyPolicy(a.driverIds, a.id)} disabled={!a.rows.length}>{mine.length ? (a.rows.length === 1 ? "Apply the change" : "Apply the changes") : `Send to ${ownerOf(theirs[0]?.driverId ?? "")?.short.replace(/^the /, "") ?? "owner"}`}</Button>
         ) : mine.length > 0 ? (
           <Button variant="secondary" onClick={() => undoPolicy(a.driverIds, a.id)}>Undo</Button>
         ) : null}

@@ -89,7 +89,7 @@ export const TOOLS: ToolDef[] = [
         fixable_waste_recoverable: r(k.fixableWaste),
         of_which_admin_applies: r(k.fixableWaste) - byOwner,
         of_which_owner_applies: byOwner,
-        work_at_risk: r(k.throttledValue),
+        work_at_risk: r100(k.throttledValue),
         // All teams: each team's own landing, so a summary can say which team is over.
         ...(g === "all" ? { by_team: (["pe", "fpa", "mkt"] as const).map((t) => { const x = landing(ctx.demo, t); return { team: GROUPS[t].name, budget: x.pool, lands_at: x.p50, status: x.status }; }) } : {}),
       };
@@ -142,7 +142,7 @@ export const TOOLS: ToolDef[] = [
         members_blocked_this_month: t.blockedMonth,
         members_blocked_today: t.blockedToday,
         members_blocked_by_day_22: t.blockedByDay22,
-        work_at_risk: t.value,
+        work_at_risk: r100(t.value),
         planned_spend_approval_rate_pct: Math.round(overrideRate(ctx.demo, g) * 100),
         ...(() => { const b = draftCfoBrief(ctx.demo, g); return { brief_new_work_to_fund: b.fund - (b.declinedWaste ?? 0), brief_declined_waste: b.declinedWaste ?? 0, brief_waiting_on_owner: b.waiting ?? 0 }; })(),
         rebalance: { sharing_level: rp.rungLabel, allowed: rp.allowed, reason: rp.reason, headroom_movable: rp.moved },
@@ -415,13 +415,18 @@ const SHAPED_TOOLS: ToolDef[] = [
         open_waste_total: r(open.filter((x) => x.driver.kind === "waste").reduce((t, x) => t + x.recoverable, 0)),
         ...(g !== "all" && f.p50 > f.pool ? { budget_owner_request: (() => {
           const b = draftCfoBrief(ctx.demo, g);
-          return { short_by: r(f.p50 - f.pool), the_brief_asks_for: r(b.requested), new_budget: r(b.newBudget), what_it_covers: b.covers };
+          const after = f.p50 - b.fix - (b.waiting ?? 0);
+          return { short_by: r(f.p50 - f.pool), the_brief_asks_for: r(b.requested), new_budget: r(b.newBudget), what_it_covers: b.covers,
+            why_this_amount: `What is still over budget once every fix is in: the forecast after every fix (${usd(r(after))}) minus the budget (${usd(r(f.pool))}).`,
+            approved_by: "the budget owner, not the admin",
+            // Round 35: "The 14 new engineers cost $6,100" (their own spend and agent runs are more): the ask is the gap.
+            is_not: "what the new engineers cost in total: their own spend is in the Users tab and their agent runs in the Agents tab. Never say they cost this amount." };
         })() } : {}),
         who_does_what: (() => {
           const part = (xs: Row[], name = (x: Row) => nameOf(x.driver)) => ({ items: xs.map(name), total: r(xs.reduce((t, x) => t + (x.driver.kind === "waste" ? x.recoverable : isNewEngineers(x.driver) ? newWorkFunding(ctx.demo) : x.projected), 0)) });
           return {
             you_apply_on_approval: part(open.filter((x) => x.driver.kind === "waste" && x.state === "open" && !ownerOf(x.driver.id))),
-            with_an_owner: part(open.filter((x) => x.driver.kind === "waste" && (x.state === "sent" || (x.state === "open" && !!ownerOf(x.driver.id)))), (x) => `${nameOf(x.driver)} (${ownerName(x.driver.id) ?? "its owner"})`),
+            with_an_owner: part(open.filter((x) => x.driver.kind === "waste" && (x.state === "sent" || (x.state === "open" && !!ownerOf(x.driver.id)))), (x) => `${nameOf(x.driver)} (${x.state === "sent" ? "sent to" : "not sent yet; it goes to"} the ${ownerName(x.driver.id) ?? "owner"})`),
             to_fund: part(open.filter((x) => x.driver.kind === "growth")),
           };
         })(),
@@ -467,7 +472,8 @@ const SHAPED_TOOLS: ToolDef[] = [
           work_at_risk: r100(t.value), work_at_risk_is: "spend on work producing results that the limits stop",
         },
         fixing_the_waste: openWaste.length
-          ? { fixable_waste: r(k.fixableWaste), lands_at_after_all_fixes: r(forecast({ ...ctx.demo, appliedFixes: [...ctx.demo.appliedFixes, ...allFixes] }, g).p50) }
+          ? { fixable_waste: r(k.fixableWaste), lands_at_after_all_fixes: r(forecast({ ...ctx.demo, appliedFixes: [...ctx.demo.appliedFixes, ...allFixes] }, g).p50),
+            open_fixes: openWaste.map((x) => ({ fix: nameOf(x.driver), saves: r(x.recoverable), ...(ownerName(x.driver.id) ? { goes_to: `the ${ownerName(x.driver.id)}` } : {}) })) }
           : { note: "No waste left to fix." },
         how_to_answer: "Answer for the choice asked about, using only that choice's figures. Doing nothing: where spend lands against the budget, the waste that keeps running (fixable_waste_still_running), and who is slowed: people_slowed, then who_is_slowed as it is worded. Never say the people over their limit are the ones slowed, and never say anyone is cut off. Hard limits for everyone: who would be cut off, and that their work is producing results. Say what happens to people as well as to spend.",
       };

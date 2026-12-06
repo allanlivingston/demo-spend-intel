@@ -156,7 +156,7 @@ export function YourRules() {
     <section data-your-rules="" className="border-b border-neutral-100 px-4 py-3">
       <h3 className="text-[13px] font-semibold uppercase tracking-wide text-muted">Your rules</h3>
       {rules.length === 0 ? (
-        <p className="mt-1 text-[14px] text-muted">None yet. When you decline something and say why, or apply a fix you could have made alone, Claude suggests a rule for you to approve.</p>
+        <p className="mt-1 text-[14px] text-muted">None yet. When you decline something because the team needs it or it&apos;s planned work, or apply a fix you could have made alone, Claude suggests a rule for you to approve.</p>
       ) : (
         <ul className="mt-1 divide-y divide-black/[0.06]">
           {rules.map((r) => (
