@@ -1,10 +1,10 @@
 // The demo walkthrough's script: which element each step shows or clicks, and its caption. Every figure comes from
 // the engine for the state on screen, so the captions can't drift from the app. Pure, so it is testable; the runner
 // that highlights and clicks is src/components/Walkthrough.tsx.
-import { breakdown, budgetAsk, draftCfoBrief, forecast, initialState, kpis, ownerOf, pacing, scenarioOf, usd, usd100, type DemoState, type GroupSelection } from "@/engine";
+import { breakdown, budgetAsk, draftCfoBrief, forecast, initialState, kpis, ownerOf, scenarioOf, usd, usd100, type DemoState, type GroupSelection } from "@/engine";
 import { recapOf } from "./recap";
 
-export type WalkId = "problem" | "slowing" | "cards" | "fix" | "changes" | "saved" | "rules" | "fund" | "amount" | "brief" | "done";
+export type WalkId = "problem" | "cards" | "fix" | "changes" | "saved" | "rules" | "fund" | "amount" | "brief" | "done";
 
 export interface WalkStep {
   id: WalkId;
@@ -22,7 +22,6 @@ export interface WalkStep {
 
 export const WALK: WalkStep[] = [
   { id: "problem", show: ["#start-here", "#headline"] },
-  { id: "slowing", show: ["#slowed", "#forecast"] },
   { id: "cards", show: ['[data-walk="recs"]'] },
   { id: "fix", show: ['[data-walk="start"]'], click: '[data-walk="start"]' },
   { id: "changes", show: ['[data-walk="changes"]'], click: '[data-walk="apply"]', readCard: true },
@@ -74,8 +73,6 @@ export function walkText(id: WalkId, demo: DemoState): WalkText {
   switch (id) {
     case "problem":
       return { title: "The month so far", body: `${name} is forecast at ${usd100(f.p50)} against a ${usd(f.pool)} budget, ${usd100(f.p50 - f.pool)} over. ${usd(kpis(demo, G).fixableWaste)} of that is waste; the rest is the ${hires} new engineers' work.` };
-    case "slowing":
-      return { title: "Meanwhile", body: `From today, Claude slows about ${Math.round(pacing(demo, G).teamShare * 100)}% of the team's runs: a cheaper model, a short wait or held a few hours.` };
     case "cards": {
       const saves = open.map((r) => usd(r.recoverable));
       const list = saves.length > 1 ? `${saves.slice(0, -1).join(", ")} and ${saves.at(-1)}` : saves.join("");

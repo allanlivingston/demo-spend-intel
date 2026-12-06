@@ -60,6 +60,7 @@ specific correction, the example is in brackets.
   - "Nobody was cut off this month, and the 14 new engineers were not slowed. Slowing is now off for everyone."
   - "Nobody is capped. Frontier escalation stays one click away."
   - "None of these measures needs to know what any single piece of work is worth."
+  - "Stay on budget without cutting anyone off" and "slows spending a little instead of locking anyone out". Never say "without cutting anyone off" or a rewording of it: finding the waste is what keeps people from being cut off.
 - **Short beats complete.** If text explains how something works, it is usually bloat: delete it or move it behind a "?" or a defined term. [A paragraph explaining bar heights under the chart.]
 - **No disclaimers** about synthetic data or demo status in the main UI.
 - **A label that would wrap on a phone gets a shorter phone version,** so figures in a row line up. ["Waiting on dev tools team" is "Waiting on fix" under 640px.]

@@ -30,8 +30,8 @@ const markSeen = () => {
   } catch {}
 };
 const WELCOME = {
-  title: "Stay on budget without cutting anyone off",
-  body: "Spending limits per person stop your busiest engineers, while an AI agent stuck in a loop keeps spending. This app finds that waste, helps you fund the work that's paying off, and slows spending a little instead of locking anyone out.",
+  title: "Stay on budget",
+  body: "Spending limits per person stop your busiest engineers, while an AI agent stuck in a loop keeps spending. This app finds that waste and helps you fund the work that's paying off.",
   note: "Watch the demo plays the main steps on this page, then puts the page back to the start.",
 };
 
