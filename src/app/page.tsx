@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ChatApp } from "@/components/Chat";
-import { Tour, tourSeen } from "@/components/Tour";
-import { Walkthrough } from "@/components/Walkthrough";
+import { Walkthrough, welcomeSeen, WELCOME_KEY } from "@/components/Walkthrough";
 import { DemoGuide } from "@/components/DemoGuide";
 import { useNew } from "@/components/NewDot";
 import { useStore } from "@/state/store";
@@ -14,16 +13,15 @@ export default function Home() {
   // State persists in the browser, so render after hydration to avoid server/client mismatch.
   const [ready, setReady] = useState(false);
   const [activity, setActivity] = useState(false);
-  const { tour, situations, walk, set } = useUi();
-  const setTour = (v: boolean) => set({ tour: v });
+  const { situations, walk, set } = useUi();
   const [guide, setGuide] = useState(false);
   useEffect(() => {
-    // Debug: ?first replays the first visit (the tour, new-feature dots, a fresh month), then drops itself from the URL so a
-    // reload keeps your progress. Offline replay is left as it is.
+    // Debug: ?first replays the first visit (the welcome card, new-feature dots, a fresh month), then drops itself from
+    // the URL so a reload keeps your progress. Offline replay is left as it is.
     const url = new URL(location.href);
     if (url.searchParams.has("first")) {
       useNew.getState().reset();
-      try { localStorage.removeItem("csi-tour-done"); } catch {}
+      try { localStorage.removeItem(WELCOME_KEY); } catch {}
       const st = useStore.getState();
       if (st.demo.scenarioId !== "C") st.setScenario("C");
       st.reset();
@@ -32,7 +30,8 @@ export default function Home() {
       history.replaceState(null, "", url.pathname + url.search + url.hash);
     }
     setReady(true);
-    if (!tourSeen()) set({ tour: true });
+    // The first visit opens the walkthrough on its welcome card, which waits for Watch the demo.
+    if (!welcomeSeen()) set({ walk: true, welcome: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // A quiet outline of the page while saved state loads, instead of a blank screen.
@@ -51,12 +50,11 @@ export default function Home() {
     );
   return (
     <div className="flex h-screen flex-col bg-canvas sm:flex-row">
-      <Sidebar onTour={() => setTour(true)} onActivity={() => setActivity(true)} onGuide={() => setGuide(true)} />
+      <Sidebar onActivity={() => setActivity(true)} onGuide={() => setGuide(true)} />
       <ChatApp activityOpen={activity} setActivityOpen={setActivity} />
-      {tour && <Tour onClose={() => setTour(false)} />}
       {guide && <DemoGuide onClose={() => setGuide(false)} />}
       {situations && <Situations />}
-      {walk && <Walkthrough onClose={() => set({ walk: false })} />}
+      {walk && <Walkthrough onClose={() => set({ walk: false, welcome: false })} />}
     </div>
   );
 }

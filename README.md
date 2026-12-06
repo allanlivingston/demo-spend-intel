@@ -40,7 +40,7 @@ npm install
 npm run dev -- -p 3123     # http://localhost:3123
 ```
 
-**Passcode (optional):** set `APP_PASSCODE` in `.env.local`, then restart. **`?first`** in the address shows the first visit again (tour and a fresh start).
+**Passcode (optional):** set `APP_PASSCODE` in `.env.local`, then restart. **`?first`** in the address shows the first visit again (welcome card and a fresh start).
 
 **How the agents run:**
 
@@ -72,7 +72,7 @@ Default scenario, **Waste and new work**, Platform Engineering: heading for $56,
 2. **Ask for $6,100** (the same button, now beside Over budget). Claude drafts the budget owner brief: a request for the rest, backed by the new engineers' evidence. Mark it approved (demo). You can also type your own amount ("make it $7,000"): Claude redrafts the brief for that amount and says how it compares with the $6,100 needed; the first brief shows "Replaced by a newer draft below".
 3. **A recap closes the month:** landing at $46,100 on a $46,100 budget, $10,800 of waste fixed, and nobody cut off.
 
-**Demo walkthrough** in the sidebar plays these steps on the page: it resets the month if needed, clicks each button and says what changed. At the brief it types "Make it $7,000" to show the request being changed, so the month closes on a $47,000 budget.
+**Demo walkthrough** in the sidebar plays these steps on the page: it resets the month if needed, clicks each button and says what changed. At the brief it types "Make it $7,000" to show the request being changed, so the month closes on a $47,000 budget. Closing it puts the demo back to the start. The first visit opens a welcome card that offers to play it.
 
 At any point, the chips under the message box suggest the next step first, then useful questions ("Why are we over budget?", "What happens if we do nothing?"). Click any day on the chart to ask what happened that day. The **Daily** tab shows each day's spend with the slowed share on top, the **Users** and **Agents** tabs show who and what is affected, and the **··· menu** switches scenario, turns on **Advanced view** or **Offline replay**. More in [NOTES.md](NOTES.md).
 

@@ -29,7 +29,7 @@ specific correction, the example is in brackets.
   - Never scroll the start of new text out of view.
   - Move calmly but promptly: a hard speed limit of 1,800px a second (about 30px a frame), full speed in about 0.2 seconds, speeding up and slowing down gently. A slow frame pauses the scroll rather than letting it leap to catch up. Stop as soon as the user scrolls. When content above folds, place the new reply mid-screen before the first paint and glide it up from there, so the page never jumps and then scrolls back. (`src/components/glide.ts`)
   - Content never moves down on its own. When something folds, the page keeps a floor at the bottom of the screen so the browser can't pull the scroll back. A glide that runs out of time stops where it is; it never jumps to the target. The browser's scroll anchoring is off on the chat: a card wholly above the screen resizes at once with the scroll moved to match, and anything partly on screen glides. Messages render in one flat list and never change parent: moving one rebuilds it and the browser jumps the scroll to re-anchor. [Apply slid the content above down; Fund it leapt out of view.]
-  - After the tour closes, return to the top so the first call to action is visible.
+  - After the walkthrough closes, the demo is back at its start and the chat at the top, so the first call to action is visible.
 - **One question at a time.** When Claude asks something (save this rule?), it is the last thing on screen: hold what would follow, such as Claude's update with the next recommendations, until it is answered, and put the key result in the question's own message ("is now forecast at $48,200"). If the user moves on instead, post the held content first; never block. [After Apply, the next recommendations wait for the rule answer.]
 - **A confirmation belongs with what it confirms.** Never post it at the bottom when the messages between the action and the bottom haven't been read: the scroll follows it and skips them. [A saved rule's "Saved." used to land under the updated forecast and scroll it off the top.]
 
@@ -71,7 +71,7 @@ specific correction, the example is in brackets.
 
 ## 5. Numbers and charts tell the truth
 
-- **Every figure comes from the engine** and agrees everywhere it appears: headline, cards, charts, chat, tour, docs.
+- **Every figure comes from the engine** and agrees everywhere it appears: headline, cards, charts, chat, walkthrough, docs.
 - **Show the whole period.**
   - The scenario starts mid-month, so past days need real history: pacing, throttling and blocking from day 1.
   - The no-limits projection also starts at day 1.
@@ -91,15 +91,13 @@ specific correction, the example is in brackets.
 - **A failed run offers Retry.** Live vs offline is shown subtly.
 - **Teach in place:** dotted-underline terms with one-line definitions, and an orange dot on a feature until it's first used.
 
-## 7. Onboarding (the welcome tour)
+## 7. Onboarding (the welcome card and the demo walkthrough)
 
-- **A dismissable step-by-step tour** that opens on the first visit and can be replayed from the sidebar. It focuses on the core value, not every feature.
-- **Each step highlights the real element.** Add a still example picture only when the subject may not be on screen yet (rules, slowed spend, asking). Never animate.
-- **The tour's buttons look different from the app's buttons,** so nobody mistakes Next for a real action.
-- **The whole card is always on screen.** It sits below, above or beside the element it describes (narrowing to fit beside it if needed) and never covers it. When nothing fits, a step with an example drops the highlight and centers the card; any other step puts the card at the top and the element's top just under it. It never pushes off the edge at any window size, short windows included.
+- **One way in, not two.** The first visit opens the walkthrough's card on a welcome: what the app is for in two sentences, then Watch the demo or Skip. It waits for a click; nothing on the page moves until then. Skip, the ✕, Esc or a click on the page closes it, and it doesn't open again. [A separate step-by-step tour repeated the walkthrough's first steps.]
+- **Watching never uses up the reader's own try.** Every way out of the walkthrough (Done, Close, the ✕, Esc) resets the demo as Reset demo does, and the chat goes back to the top.
 - **No persistent overlays that can drift out of step** with what the user did. [The story strip and pop-up hints were removed as janky.]
-- **`?first` replays the first visit** for testing.
-- **The demo walkthrough plays the main flow on the real page** (sidebar, Demo walkthrough). It rings each element, clicks the real button and waits for the app; its captions are computed from the engine and state facts only. Its card never covers what it describes (in the sidebar's column on a wide window). Scrolling or clicking the page pauses it, Esc stops it, and Offline replay and Advanced view go back to how they were. Buttons it clicks carry `data-walk`, so changing their wording can't break it. One step types into the message box (the brief's amount, "Make it $7,000") character by character and presses Send, so a typed change is shown being asked for. A step that asks the reader to read a card (the proposed changes, the brief) counts the card's words in its reading time; a card taller than the view is brought to its top just under the pinned figures in the same motion as the page's own scroll to it, holds still while it is read, and moves only as far as its button needs when the pointer goes to it.
+- **`?first` replays the first visit** (the welcome card, a fresh month) for testing.
+- **The demo walkthrough plays the main flow on the real page** (Watch the demo on the welcome card, or Demo walkthrough in the sidebar). It rings each element, clicks the real button and waits for the app; its captions are computed from the engine and state facts only. Its card never covers what it describes (in the sidebar's column on a wide window). Scrolling or clicking the page pauses it, Esc stops it, and Offline replay and Advanced view go back to how they were. Buttons it clicks carry `data-walk`, so changing their wording can't break it. One step types into the message box (the brief's amount, "Make it $7,000") character by character and presses Send, so a typed change is shown being asked for. A step that asks the reader to read a card (the proposed changes, the brief) counts the card's words in its reading time; a card taller than the view is brought to its top just under the pinned figures in the same motion as the page's own scroll to it, holds still while it is read, and moves only as far as its button needs when the pointer goes to it.
 
 ## 8. Working agreement
 

@@ -1,7 +1,7 @@
 "use client";
 // Left navigation, Claude-style: app name and menu, New chat, Reset demo, past chats, and the admin at the bottom.
 import { useEffect, useRef, useState } from "react";
-import { CircleHelp, CirclePlay, Compass, History, MoreHorizontal, PanelLeft, Plus, RotateCcw, X } from "lucide-react";
+import { CircleHelp, CirclePlay, History, MoreHorizontal, PanelLeft, Plus, RotateCcw, X } from "lucide-react";
 import { useUi } from "@/state/ui";
 import type { ScenarioId } from "@/engine";
 import { chatTitle, useStore } from "@/state/store";
@@ -122,7 +122,7 @@ export function Situations() {
   );
 }
 
-export function Sidebar({ onTour, onActivity, onGuide }: { onTour: () => void; onActivity: () => void; onGuide: () => void }) {
+export function Sidebar({ onActivity, onGuide }: { onActivity: () => void; onGuide: () => void }) {
   const { newChat, reset, pastChats, openPastChat, audit, auditSeen, markAuditSeen, messages, currentChatId } = useStore();
   const unseen = Math.max(0, audit.length - (auditSeen ?? 0));
   // The open conversation is always listed (with a live title), highlighted, even before it is first saved.
@@ -175,8 +175,7 @@ export function Sidebar({ onTour, onActivity, onGuide }: { onTour: () => void; o
         <NavItem icon={<Plus size={16} className="text-ink" />} label="New chat" onClick={then(newChat)} collapsed={collapsed} title="Start a new conversation. Approved changes stay." />
         <NavItem icon={<RotateCcw size={16} className="text-ink" />} label="Reset demo" onClick={then(reset)} collapsed={collapsed} title="Restart this scenario from its starting numbers" />
         <NavItem icon={<History size={16} className="text-ink" />} label="Activity" badge={unseen} ariaLabel={unseen ? `Activity, ${unseen} new` : "Activity"} onClick={then(() => { markAuditSeen(); onActivity(); })} collapsed={collapsed} title={unseen ? `${unseen} new: changes you approved or sent since you last looked` : "Your rules, and everything approved or sent"} />
-        <NavItem icon={<Compass size={16} className="text-ink" />} label="Take the tour" onClick={then(onTour)} collapsed={collapsed} title="A short walkthrough of the screen" />
-        <NavItem icon={<CirclePlay size={16} className="text-ink" />} label="Demo walkthrough" onClick={then(() => useUi.getState().set({ walk: true, tour: false, situations: false }))} collapsed={collapsed} title="Plays the demo on this page: each click, and what it changes" />
+        <NavItem icon={<CirclePlay size={16} className="text-ink" />} label="Demo walkthrough" onClick={then(() => useUi.getState().set({ walk: true, welcome: false, situations: false }))} collapsed={collapsed} title="Plays the demo on this page: each click, and what it changes" />
         <NavItem icon={<CircleHelp size={16} className="text-ink" />} label="Ask about this demo" onClick={then(onGuide)} collapsed={collapsed} title="Why it's built this way: the problem, workflows, layout and nav choices" />
       </nav>
 

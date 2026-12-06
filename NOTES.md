@@ -49,9 +49,9 @@ Detail kept out of the README to keep it short: the write-up in brief, the full 
 
 **Advanced view** adds Workstreams (budget split by piece of work, with confidence), Health (forecast and pacing results for the last six months), Activity, the comparison lines on the chart, a planned SOC 2 documentation sprint on one workstream (approved as planned spend), and a step that moves unused budget between workstreams before asking the budget owner.
 
-**Ask about this demo** (sidebar) answers what the app does and why, including the outside research behind it (see below). **Take the tour** replays the short tour.
+**Ask about this demo** (sidebar) answers what the app does and why, including the outside research behind it (see below). **Demo walkthrough** plays the main steps on the page, then puts the demo back to the start.
 
-**First visit:** a short tour opens (Take the tour in the sidebar replays it). Small orange dots mark features worth finding (clicking a chart day, the Daily, Users and Agents tabs) until each is first used. **Activity** is in the sidebar; **Try another situation** is in the ··· menu. Steps about things that may not be on screen yet (rules, slowed spend, asking) show a still example, so the tour reads the same whatever state the page is in. A new question moves to the top of the screen, like claude.ai. A new reply scrolls into view as far down as it can without its first line leaving the top. Dotted-underlined terms (Lands at, Fixable waste, Likely range, slowed) show a one-line definition on hover or tap. To see the first visit again, use `?first` (see URL options).
+**First visit:** a welcome card says what the app is for and offers Watch the demo (the demo walkthrough) or Skip; it waits for a click. Small orange dots mark features worth finding (clicking a chart day, the Daily, Users and Agents tabs) until each is first used. **Activity** is in the sidebar; **Try another situation** is in the ··· menu. A new question moves to the top of the screen, like claude.ai. A new reply scrolls into view as far down as it can without its first line leaving the top. Dotted-underlined terms (Lands at, Fixable waste, Likely range, slowed) show a one-line definition on hover or tap. To see the first visit again, use `?first` (see URL options).
 
 **Rules:** after a decline, Claude asks why; a lasting reason becomes a suggested rule, and applying a fix you could have made alone offers to do it without asking next month. Live, Claude (Haiku) words each suggested rule as structured output through `/api/rule`; the app sets the rule's scope and level and keeps its own template wording offline or if a check fails. Saved rules (Apply without asking, Ask me first, Don't suggest) are listed at the top of Activity, are applied by the engine (`src/engine/rules.ts`), carry over to the next situation, and are cleared by Reset demo.
 
@@ -94,5 +94,5 @@ The "Ask about this demo" chat answers these from `src/knowledge/DEMO_GUIDE.md`.
 
 ## URL options
 
-- `?first` (for example `localhost:3123/?first`) shows the first visit again: it clears the tour flag and the orange dots, starts Waste and new work fresh with no past chats, then removes itself from the address bar. Offline replay is left as it is.
+- `?first` (for example `localhost:3123/?first`) shows the first visit again: it clears the welcome card flag and the orange dots, starts Waste and new work fresh with no past chats, then removes itself from the address bar. Offline replay is left as it is.
 - `?passcode=<code>` fills in the passcode on the unlock page, for a link you share. The person still presses Open. Anyone with the link can get in, so share it only with people who should.

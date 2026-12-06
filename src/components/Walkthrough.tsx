@@ -2,7 +2,9 @@
 // Demo walkthrough: plays the demo script on the real page. Each step rings an element and says what it is; a step that
 // clicks moves a pointer to the real button, clicks it and waits for the app to finish. It runs on recorded Claude runs
 // (Offline replay) in the default view, and puts both settings back when it closes. Scrolling, clicking or typing on the
-// page pauses it; Esc stops it. The script and its captions are in src/state/walkthrough.ts.
+// page pauses it; Esc stops it. However it closes, the demo goes back to its start, so the reader's own first try is
+// still theirs. On the first visit it opens on a welcome card that waits for Watch the demo. The script and its captions
+// are in src/state/walkthrough.ts.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MousePointer2, Pause, Play, SkipForward, X } from "lucide-react";
 import { useStore } from "@/state/store";
@@ -12,6 +14,26 @@ import { glide } from "./glide";
 import { cx } from "./ui";
 
 type Phase = "start" | "read" | "click" | "wait" | "end" | "lost";
+
+/** Set once the welcome card has been seen, so it opens on the first visit only. */
+export const WELCOME_KEY = "csi-tour-done";
+export const welcomeSeen = () => {
+  try {
+    return localStorage.getItem(WELCOME_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const markSeen = () => {
+  try {
+    localStorage.setItem(WELCOME_KEY, "1");
+  } catch {}
+};
+const WELCOME = {
+  title: "Stay on budget without cutting anyone off",
+  body: "Spending limits per person stop your busiest engineers, while an AI agent stuck in a loop keeps spending. This app finds that waste, helps you fund the work that's paying off, and slows spending a little instead of locking anyone out.",
+  note: "Watch the demo plays the main steps on this page, then puts the page back to the start.",
+};
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const shown = (el: HTMLElement) => el.isConnected && el.getClientRects().length > 0;
@@ -147,6 +169,13 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   const [paused, setPausedState] = useState(false);
   const [round, setRound] = useState(0);
   const busy = useStore((s) => s.messages.some((m) => m.run?.status === "running"));
+  const welcome = useUi((u) => u.welcome);
+  /** The script has run, so closing puts the demo back to its start. */
+  const played = useRef(false);
+  /** Closed: the script stops at once, before the reset it leaves behind could be clicked on. */
+  const stopped = useRef(false);
+  /** Opened on the welcome card, whose height the cards after it shouldn't keep. */
+  const fromWelcome = useRef(welcome);
   const ctl = useRef({ paused: false, skip: false });
   const target = useRef<HTMLElement | null>(null);
   const clip = useRef<HTMLElement | null>(null);
@@ -163,6 +192,14 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
     setPausedState(v);
   };
   const finish = useCallback(() => {
+    stopped.current = true;
+    markSeen();
+    // Every way out (Done, Close, the ✕, Esc) resets the demo, as Reset demo does; the chat goes back to the top.
+    if (played.current) {
+      if (useStore.getState().demo.scenarioId !== "C") useStore.getState().setScenario("C");
+      useStore.getState().reset();
+      if (useStore.getState().group !== "pe") useStore.getState().setGroup("pe");
+    }
     const s = settings.current;
     const st = useStore.getState();
     if (s && st.advanced !== s.advanced) st.setAdvanced(s.advanced);
@@ -172,8 +209,19 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
 
   // The script, one step after another. A new round (Watch again) starts over from the opening.
   useEffect(() => {
+    // The welcome card waits for Watch the demo.
+    if (welcome) return;
     const token = { dead: false };
-    const alive = () => !token.dead;
+    const alive = () => !token.dead && !stopped.current;
+    played.current = true;
+    markSeen();
+    // The steps keep the height of the tallest card so far, but not the welcome card's.
+    const box = card.current?.firstElementChild as HTMLElement | null;
+    if (fromWelcome.current && box) {
+      fromWelcome.current = false;
+      delete box.dataset.minh;
+      box.style.minHeight = "";
+    }
     const st0 = useStore.getState();
     settings.current ??= { offline: st0.offline, advanced: st0.advanced };
     ctl.current = { paused: false, skip: false };
@@ -250,7 +298,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
       setText(null);
       setPhase("start");
       aim(null);
-      useUi.getState().set({ tour: false, situations: false });
+      useUi.getState().set({ situations: false });
       const st = useStore.getState();
       if (st.advanced) st.setAdvanced(false);
       if (!st.offline) st.setOffline(true);
@@ -351,7 +399,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
     return () => {
       token.dead = true;
     };
-  }, [round]);
+  }, [round, welcome]);
 
   // The ring follows its element as the page scrolls and grows; the card keeps clear of it.
   useEffect(() => {
@@ -390,10 +438,14 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const inCard = (e: Event) => !!card.current?.contains(e.target as Node);
     const user = (e: Event) => {
-      if (e.isTrusted && !inCard(e)) setPaused(true);
+      if (!e.isTrusted || inCard(e)) return;
+      // On the welcome card, using the page means the reader went their own way: the card closes.
+      if (useUi.getState().welcome) return void (e.type === "pointerdown" && finish());
+      setPaused(true);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return finish();
+      if (useUi.getState().welcome) return;
       if (!inCard(e) && !["Shift", "Control", "Alt", "Meta", "Tab"].includes(e.key)) setPaused(true);
     };
     window.addEventListener("wheel", user, { passive: true });
@@ -410,8 +462,8 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
 
   const end = phase === "end";
   const lost = phase === "lost";
-  const title = lost ? "The walkthrough stopped" : text?.title ?? "Demo walkthrough";
-  const body = lost ? "The page changed, so it can't pick up from here." : text?.body ?? "Getting the demo ready.";
+  const title = welcome ? WELCOME.title : lost ? "The walkthrough stopped" : text?.title ?? "Demo walkthrough";
+  const body = welcome ? WELCOME.body : lost ? "The page changed, so it can't pick up from here." : text?.body ?? "Getting the demo ready.";
   const pill = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[15px] text-accent-ink hover:bg-accent/10";
   const main = "inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-[15px] font-medium text-white shadow-sm hover:brightness-95 disabled:opacity-50";
   return (
@@ -426,24 +478,32 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-4 shadow-2xl sm:p-5">
           {/* One line at the narrowest card (264px, docked in the sidebar): the step count sits at the right, by the close button. */}
           <div className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium uppercase text-accent-ink">
-            <span>Demo walkthrough</span>
+            <span>{welcome ? "Welcome" : "Demo walkthrough"}</span>
             {phase !== "start" && !lost && <span className="ml-auto tabular-nums">{i + 1} of {WALK.length}</span>}
-            <button type="button" onClick={finish} aria-label="Stop the walkthrough" title="Stop (Esc)" className={cx("rounded p-0.5 text-muted hover:text-ink", (phase === "start" || lost) && "ml-auto")}>
+            <button type="button" onClick={finish} aria-label={welcome ? "Close" : "Stop the walkthrough"} title={welcome ? "Close (Esc)" : "Stop (Esc)"} className={cx("rounded p-0.5 text-muted hover:text-ink", (phase === "start" || lost) && "ml-auto")}>
               <X size={17} />
             </button>
           </div>
           <h2 className="mt-1.5 font-serif text-[21px] leading-snug sm:text-[24px]">{title}</h2>
           <p aria-live="polite" className="mt-2 text-[16px] leading-relaxed text-neutral-800 sm:text-[17px]">{body}</p>
           {phase === "wait" && busy && <p className="mt-2 text-[14px] text-muted">Waiting for Claude&apos;s reply.</p>}
-          {i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
+          {welcome && <p className="mt-2 text-[13px] text-muted">{WELCOME.note}</p>}
+          {!welcome && i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
           <div aria-hidden className="grow" />
-          {!end && !lost && (
+          {!end && !lost && !welcome && (
             <div className="mt-4 h-1 overflow-hidden rounded bg-accent/15">
               <div ref={bar} className="h-full bg-accent" style={{ width: "0%" }} />
             </div>
           )}
           <div className="mt-4 flex items-center gap-2">
-            {end || lost ? (
+            {welcome ? (
+              <>
+                <button type="button" onClick={finish} className={pill}>Skip</button>
+                <button type="button" onClick={() => useUi.getState().set({ welcome: false })} className={`ml-auto ${main}`}>
+                  <Play size={16} /> Watch the demo
+                </button>
+              </>
+            ) : end || lost ? (
               <>
                 <button type="button" onClick={() => setRound(round + 1)} className={pill}>{lost ? "Start over" : "Watch again"}</button>
                 <button type="button" onClick={finish} className={`ml-auto ${main}`}>{lost ? "Close" : "Done"}</button>

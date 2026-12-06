@@ -177,9 +177,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
 
   const chips = chipsFor({ demo, group, messages, auditCount: audit.length, forecastVisible: true });
 
-  // Start the likely next step early, while the admin reads (see agentClient): only when it is a draft, the tour is
-  // closed, nothing else is running and nothing has changed for a moment. Anything else stops it.
-  const tourOpen = useUi((u) => u.tour);
+  // Start the likely next step early, while the admin reads (see agentClient): only when it is a draft, the welcome
+  // card is closed, nothing else is running and nothing has changed for a moment. Anything else stops it.
+  const welcomeOpen = useUi((u) => u.welcome);
   const primary = chips.find((c) => c.primary);
   const nextRun = primary?.action.type === "run" ? primary.action.run : null;
   const nextKey = nextRun ? runKey(nextRun) : "";
@@ -189,10 +189,10 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   useEffect(() => {
     const run = nextKey ? nextRunRef.current : null;
     keepEarlyRun(run);
-    if (!run || tourOpen || runningNow) return;
+    if (!run || welcomeOpen || runningNow) return;
     const t = setTimeout(() => { if (document.visibilityState === "visible") startEarlyRun(run); }, EARLY_RUN_DELAY_MS);
     return () => clearTimeout(t);
-  }, [nextKey, tourOpen, runningNow]);
+  }, [nextKey, welcomeOpen, runningNow]);
   useEffect(() => () => dropEarlyRun(), []);
 
   // When the last open step for the team on screen closes, say what the month came to (see recap.ts).
