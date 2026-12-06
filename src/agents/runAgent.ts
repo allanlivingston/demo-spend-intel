@@ -103,6 +103,8 @@ async function* liveRun(
     const run: BackendRun = {
       agent: req.agent, model, system, user: u, ctx, signal: controller.signal, maxToolSteps: MAX_TOOL_STEPS,
       invoke: (name, input) => {
+        // A run given up on can still call tools while its process winds down: nothing it does reaches the admin.
+        if (controller.signal.aborted) return { text: JSON.stringify({ error: "Stopped." }), isError: true };
         if (++steps > MAX_TOOL_STEPS) return { text: JSON.stringify({ error: "Step limit reached. Answer now with what you have." }), isError: true };
         const r = callTool(ctx, name, input);
         calls.push({ tool: name, input, result: r.output.data });
@@ -111,8 +113,17 @@ async function* liveRun(
         return { text: r.text, isError: r.isError };
       },
     };
+    // The timeout ends the wait itself, not only the backend: the Claude Code process took up to 15 minutes to stop
+    // after an abort (rounds 40 and 42: "Timed out" logged at 936s), and the admin waited all that time for the replay.
+    const gaveUp = new Promise<never>((_, reject) => {
+      const fail = () => reject(Object.assign(new Error("Timed out"), { name: "AbortError" }));
+      if (controller.signal.aborted) fail();
+      else controller.signal.addEventListener("abort", fail, { once: true });
+    });
+    const running = backend === "api" ? runApi(run) : runClaudeCode(run);
+    running.catch(() => {}); // its own failure after the timeout is no longer anyone's concern
     try {
-      const result = backend === "api" ? await runApi(run) : await runClaudeCode(run);
+      const result = await Promise.race([running, gaveUp]);
       return { result, ctx };
     } finally {
       clearTimeout(timer);
