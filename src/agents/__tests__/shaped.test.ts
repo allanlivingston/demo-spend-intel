@@ -174,3 +174,32 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(JSON.stringify(d)).not.toMatch(/\b[A-Z][a-z]+ [A-Z]\./);
   });
 });
+
+describe("next_step: the page's next step, named, so a \"what now?\" answer agrees with the page", () => {
+  const step = (demo: DemoState, group: "pe" | "all" = "pe") => callTool({ demo, group, artifacts: [] }, "explain_overage", {}).output.data as { next_step: { step: string; saves?: number; asks_for?: number } };
+  test("at the start: fix the waste, every open fix named, with what fixing it saves", () => {
+    const n = step(initialState("C")).next_step;
+    expect(n.step).toBe("Fix the waste: move background helper tasks to Sonnet, send the reuse fix to the dev tools team and stop the Jira link retrying after 3 failures.");
+    expect(n.saves).toBe(10_800);
+  });
+  test("after the fixes: ask the budget owner, for what the brief asks", () => {
+    const n = step(afterFixes("C")).next_step;
+    expect(n.step).toBe("Ask the budget owner for $6,100 with the budget owner brief, to fund the 14 new engineers starting on the payments refactor.");
+    expect(n.asks_for).toBe(6_100);
+  });
+  test("once the budget owner approved: nothing else, and the fix with its owner stays named", () => {
+    expect(step({ ...afterFixes("C"), budgetRevisions: { pe: 46_100 } }).next_step.step).toBe("Nothing else needs you this month: the reuse fix is with the dev tools team.");
+  });
+  test("a declined fix is not a step", () => {
+    const n = step({ ...initialState("C"), declined: ["a-connector"] }).next_step;
+    expect(n.step).not.toMatch(/Jira/);
+    expect(n.saves).toBe(6_700);
+  });
+  test("all teams: starts with the team that has the step", () => {
+    expect(step(initialState("C"), "all").next_step.step).toMatch(/^Start with Platform Engineering and fix the waste: /);
+  });
+  test("\"what now?\" questions start with explain_overage; a term's meaning still goes to the FAQ", () => {
+    for (const q of ["What should I do?", "What now?", "Where do I start?", "Where does this leave me?", "Is there anything left for me to do?"]) expect(routeHint(q)).toContain("explain_overage");
+    expect(routeHint("What is fixable waste?")).toContain("lookup_faq");
+  });
+});

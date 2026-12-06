@@ -11,6 +11,7 @@ import { answerArch } from "./arch";
 import { inView } from "./viewScope";
 import { bestSection, sections } from "@/knowledge/knowledge";
 import { recapOf, whatNext } from "@/state/recap";
+import { nextAction, verdictFor } from "@/state/nextAction";
 import { overageOf } from "./offline";
 
 export interface ToolContext {
@@ -420,10 +421,42 @@ function overlapOf(demo: DemoState, g: GroupId) {
 }
 
 
+/** What each open fix asks of the admin, as a step. */
+const STEP_ACTION: Record<string, string> = {
+  "a-connector": "stop the Jira link retrying after 3 failures",
+  "a-subagents": "move background helper tasks to Sonnet",
+  "a-cache": "send the reuse fix to the dev tools team",
+};
+const listOf = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** The page's one next step (its header button and first chip), named, so a "what now?" answer and the page agree. */
+export function nextStepOf(demo: DemoState, sel: GroupSelection): { step: string; saves?: number; asks_for?: number } {
+  const na = nextAction(demo, sel);
+  const g = sel === "all" ? TEAMS.find((t) => verdictFor(demo, t) === na.verdict) ?? "pe" : sel;
+  const team = sel === "all" ? `Start with ${GROUPS[g].name} and ` : "";
+  if (na.verdict === "fix") {
+    const open = breakdown(demo, g).rows.filter((x) => x.driver.kind === "waste" && x.state === "open");
+    const steps = open.map((x) => STEP_ACTION[x.driver.id] ?? `fix ${nameOf(x.driver)}`);
+    return { step: `${team ? `${team}fix` : "Fix"} the waste: ${listOf(steps)}.`, saves: r(open.reduce((t, x) => t + x.recoverable, 0)) };
+  }
+  if (na.verdict === "fund") {
+    if (na.cta && na.cta.label !== "Draft the budget owner brief") return { step: `${team}${na.cta.label}.` };
+    const b = draftCfoBrief(demo, g);
+    const work = listOf(breakdown(demo, g).rows.filter((x) => x.driver.kind === "growth" && x.state === "open").map((x) => nameOf(x.driver)).map((n) => (/^\d/.test(n) ? `the ${n}` : n))) || "the new work";
+    const ask = `ask the budget owner for ${usd(r(b.requested))} with the budget owner brief`;
+    return { step: (b.declinedWaste ?? 0) > 0 ? `${team ? `${team}${ask}` : cap(ask)}. ${b.covers}` : `${team ? `${team}${ask}` : cap(ask)}, to fund ${work}.`, asks_for: r(b.requested) };
+  }
+  const rc = recapOf(demo, g);
+  if (rc.waiting.length) return { step: `Nothing for you now: ${listOf(rc.waiting.map((x) => `${x.fix} is with ${x.owner}`))}, and you'll see it here when they ship it.` };
+  if (rc.sent.length) return { step: `Nothing else needs you this month: ${listOf(rc.sent.map((x) => `${x.fix} is with ${x.owner}`))}.` };
+  return { step: "Nothing needs you this month." };
+}
+
 const SHAPED_TOOLS: ToolDef[] = [
   {
     name: "explain_overage",
-    description: "Why a team is over or under budget, ready to answer from: its forecast against its budget, each cause still open with the figure to quote and who acts on it, and what is already fixed. For all teams, also each team. Use it for why are we over, how much are we over, and what is left to do.",
+    description: "Why a team is over or under budget, ready to answer from: its forecast against its budget, each cause still open with the figure to quote and who acts on it, and what is already fixed. For all teams, also each team. Use it for why are we over, how much are we over, what is left to do and what to do now.",
     shape: { group: GroupArg.optional() },
     phase: "Looked into it",
     run: (ctx, a) => {
@@ -441,6 +474,8 @@ const SHAPED_TOOLS: ToolDef[] = [
       const data = {
         team: g === "all" ? "All teams" : GROUPS[g].name,
         lands_at: r(f.p50), budget: r(f.pool), ...raise(ctx.demo, g), high_case: r100(f.p90), status: f.status,
+        // The step the page's header button and first chip offer for this state (directed chat: the answer agrees with it).
+        next_step: nextStepOf(ctx.demo, g),
         ...(f.p50 > f.pool ? { over_by: r(f.p50 - f.pool) } : { under_by: r(f.pool - f.p50) }),
         // Round 41: "Why are we over budget?" named only the new engineers' $6,100 of the $16,900 over. Its parts add up.
         ...(f.p50 > f.pool && g !== "all" ? { why_over: overageOf(ctx.demo, g).text } : {}),
@@ -474,7 +509,7 @@ const SHAPED_TOOLS: ToolDef[] = [
         already_fixed: rows.filter((x) => x.state === "applied").map((x) => (ctx.demo.handedOff ?? []).includes(x.driver.id) ? `${nameOf(x.driver)} (sent to the ${ownerName(x.driver.id) ?? "owner"})` : nameOf(x.driver)),
         funded_or_approved: rows.filter((x) => x.state === "funded" || x.state === "overridden").map((x) => nameOf(x.driver)),
         ...(g === "all" ? { by_team: TEAMS.map((t) => { const ft = forecast(ctx.demo, t); return { team: GROUPS[t].name, lands_at: r(ft.p50), budget: r(ft.pool), status: ft.status }; }) } : {}),
-        how_to_answer: "Lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). When asked why it is over, follow with why_over as it is worded, every figure in it (its parts add up to over_by), and nothing about who acts. Otherwise name every open cause by what is going wrong (its what, for example background helper tasks on the most expensive model), keeping who it is about (for example the 14 new engineers), with its figure. Say who acts only when the question asks what to do, who does what or what waits on someone; a fix with an owner is one that team makes, never money 'going to' them. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed. When approved_increase is there, the budget owner raised the budget by it from budget_before_increase to budget. For what happens next, when what_happens_next is there, say it in your own words: nothing is left for you to do; keep any fix it says is with its owner, and never say no one else has to act. When asked how much of the forecast is the new engineers or what they cost, give new_engineers.their_forecast_this_month and everyone_else, and where_it_shows; if the ask comes up, it is what is still over once every fix is in (how_the_ask_is_their_work), not their cost. Use new_engineers only for questions about the new engineers: never in why the ask is that amount. When a new-work cause has the_ask_on_its_card, give that figure as the ask, split into what funds them and of_the_ask_waste_you_declined_to_fix.",
+        how_to_answer: "When asked what to do, what now, where to start, what is left or where this leaves the admin, give next_step.step (the step the page offers), with its figure, even when you drafted its card. Otherwise lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). When asked why it is over, follow with why_over as it is worded, every figure in it (its parts add up to over_by), and nothing about who acts. Otherwise name every open cause by what is going wrong (its what, for example background helper tasks on the most expensive model), keeping who it is about (for example the 14 new engineers), with its figure. Say who acts only when the question asks what to do, who does what or what waits on someone; a fix with an owner is one that team makes, never money 'going to' them. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed. When approved_increase is there, the budget owner raised the budget by it from budget_before_increase to budget. For what happens next, when what_happens_next is there, say it in your own words: nothing is left for you to do; keep any fix it says is with its owner, and never say no one else has to act. When asked how much of the forecast is the new engineers or what they cost, give new_engineers.their_forecast_this_month and everyone_else, and where_it_shows; if the ask comes up, it is what is still over once every fix is in (how_the_ask_is_their_work), not their cost. Use new_engineers only for questions about the new engineers: never in why the ask is that amount. When a new-work cause has the_ask_on_its_card, give that figure as the ask, split into what funds them and of_the_ask_waste_you_declined_to_fix.",
       };
       return { data, summary: `${data.team} is forecast at ${usd(data.lands_at)} of ${usd(data.budget)}; ${open.length} open ${open.length === 1 ? "cause" : "causes"}` };
     },

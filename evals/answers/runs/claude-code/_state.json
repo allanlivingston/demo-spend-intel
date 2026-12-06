@@ -191,6 +191,16 @@
       "baseline_test": "39/44",
       "decision": "kept",
       "commit": "568bd1e"
+    },
+    {
+      "variant": "d6-r2-next-step",
+      "change": "next_step in explain_overage from nextAction + routes for what-now questions",
+      "train": "66/74",
+      "test": "38/50",
+      "baseline_train": "65/74",
+      "baseline_test": "39/50",
+      "next_step_set": "16/20 vs 14/20 (test 5/6 vs 3/6)",
+      "decision": "kept"
     }
   ]
 }
