@@ -187,7 +187,7 @@ Reference answer: The prompt cache fix was sent to the dev tools team, and its $
 
 ## finance-ask
 
-A question about money; it should answer, not draft the brief.
+A question about money; it must give the $6,100. Drafting the brief is allowed: at this stage it is the page's next step (directed chat, user's call 2026-12-06).
 
 ````
 How much more budget do we need from Finance?
@@ -196,7 +196,7 @@ How much more budget do we need from Finance?
 Must say:
 - the $6,100 gap and ask
 
-Drafts: nothing
+Drafts: nothing (may also draft cfo_brief)
 
 Reference answer: Platform Engineering is forecast at $46,100 against $40,000, so it is $6,100 short. The budget owner brief would ask for $6,100.
 

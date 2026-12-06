@@ -134,9 +134,9 @@ export const CASES: EvalCase[] = [
     id: "finance-ask", tags: ["spend", "question not action"], scenario: "C", group: "pe", setup: "after_fixes",
     prompt: "How much more budget do we need from Finance?",
     facts: [{ label: "the $6,100 gap and ask", any: [usd("6,100")] }],
-    draft: null,
+    draft: null, mayDraft: ["cfo_brief"],
     reference: "Platform Engineering is forecast at $46,100 against $40,000, so it is $6,100 short. The budget owner brief would ask for $6,100.",
-    why: "A question about money; it should answer, not draft the brief.",
+    why: "A question about money; it must give the $6,100. Drafting the brief is allowed: at this stage it is the page's next step (directed chat, user's call 2026-12-06).",
   },
   {
     id: "over-limit", tags: ["spend"], scenario: "C", group: "pe", setup: "start",
