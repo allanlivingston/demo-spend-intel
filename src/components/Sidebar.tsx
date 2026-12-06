@@ -176,7 +176,7 @@ export function Sidebar({ onActivity, onGuide }: { onActivity: () => void; onGui
         <NavItem icon={<RotateCcw size={16} className="text-ink" />} label="Reset demo" onClick={then(reset)} collapsed={collapsed} title="Restart this scenario from its starting numbers" />
         <NavItem icon={<History size={16} className="text-ink" />} label="Activity" badge={unseen} ariaLabel={unseen ? `Activity, ${unseen} new` : "Activity"} onClick={then(() => { markAuditSeen(); onActivity(); })} collapsed={collapsed} title={unseen ? `${unseen} new: changes you approved or sent since you last looked` : "Your rules, and everything approved or sent"} />
         <NavItem icon={<CirclePlay size={16} className="text-ink" />} label="Demo walkthrough" onClick={then(() => useUi.getState().set({ walk: true, welcome: false, situations: false }))} collapsed={collapsed} title="Plays the demo on this page: each click, and what it changes" />
-        <NavItem icon={<CircleHelp size={16} className="text-ink" />} label="Ask about this demo" onClick={then(onGuide)} collapsed={collapsed} title="Why it's built this way: the problem, workflows, layout and nav choices" />
+        <NavItem icon={<CircleHelp size={16} className="text-ink" />} label="Ask about this demo" onClick={then(onGuide)} collapsed={collapsed} title="Why we built it this way" />
       </nav>
 
       {!collapsed && (chats.length > 1 || messages.length > 0 || pastChats.length > 0) && (

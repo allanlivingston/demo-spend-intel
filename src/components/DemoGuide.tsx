@@ -99,7 +99,7 @@ export function DemoGuide({ onClose }: { onClose: () => void }) {
         <div ref={scroller} className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           {turns.length === 0 && (
             <p className="font-serif text-[17px] leading-[26px]">
-              Ask why this demo is built the way it is: the problem it solves, the workflows, and the layout, navigation and artifact choices.
+              Ask why we built it this way, what problem it solves, or how any part of it works.
             </p>
           )}
           {turns.map((t, i) =>

@@ -519,5 +519,5 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
 /** Demo guide questions, offline: the matching section of DEMO_GUIDE.md. */
 export function offlineGuide(question: string): string {
   const hit = bestSection(question, sections("DEMO_GUIDE.md"), 1);
-  return hit ? firstSentences(hit.a, 5) : "I can answer questions about what this demo solves and for whom, how it works, the workflows, and why the layout, navigation and artifacts are built the way they are.";
+  return hit ? firstSentences(hit.a, 5) : "I don't have an answer for that one offline. Try asking what problem it solves, how Claude fits in, or why it's a chat and not a dashboard.";
 }

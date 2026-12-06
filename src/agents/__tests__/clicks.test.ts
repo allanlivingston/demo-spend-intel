@@ -175,7 +175,7 @@ describe("state moves the chips forward", () => {
 describe("Ask about this demo", () => {
   test.each(GUIDE_CHIPS)("%s answers from the guide", (q) => {
     const a = offlineGuide(q);
-    expect(a).not.toMatch(/^I can answer questions/);
+    expect(a).not.toMatch(/^I don't have an answer/);
     expect(a.length).toBeGreaterThan(60);
   });
   test("chat-first and dashboard questions land on the layout section", () => {
