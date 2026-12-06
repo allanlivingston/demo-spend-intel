@@ -1,7 +1,9 @@
 // Early runs: the likely next step starts while the admin reads. A click with nothing changed picks it up; anything
-// else stops it and throws it away. Uses a fake server, so no Claude calls.
+// else stops it and throws it away. A run whose chat is cleared (Reset demo, the walkthrough closing) stops too.
+// Uses a fake server, so no Claude calls.
 import { beforeEach, expect, test, vi } from "vitest";
 import type { AgentEvent } from "@/agents/types";
+import { draftPolicyDiff, initialState } from "@/engine";
 import type { StartRun } from "@/state/agentClient";
 
 type Call = { body: string; early: boolean; aborted: () => boolean; push: (e: AgentEvent) => void; end: () => void };
@@ -78,6 +80,30 @@ test("a finished early run shows at once on click", async () => {
   await startAgentRun(FIX);
   expect(calls).toHaveLength(1);
   expect(lastRun(useStore)).toMatchObject({ text: "Done early.", run: { status: "done" } });
+});
+
+test("a run whose chat is reset stops, and a draft it sends afterwards never lands", async () => {
+  const { startAgentRun, startEarlyRun, useStore } = await load();
+  const run = startAgentRun({ ...FIX, say: "Fix all the waste" });
+  await tick();
+  expect(calls).toHaveLength(1);
+  useStore.getState().reset();
+  calls[0].push({ type: "artifact", artifact: draftPolicyDiff(initialState("C"), "pe") });
+  await run;
+  expect(calls[0].aborted()).toBe(true);
+  expect(useStore.getState().messages).toEqual([]);
+
+  // The same when the click picked up an early run.
+  startEarlyRun(FIX);
+  await tick();
+  const joined = startAgentRun(FIX);
+  await tick();
+  expect(calls).toHaveLength(2);
+  useStore.getState().reset();
+  calls[1].push({ type: "artifact", artifact: draftPolicyDiff(initialState("C"), "pe") });
+  await joined;
+  expect(calls[1].aborted()).toBe(true);
+  expect(useStore.getState().messages).toEqual([]);
 });
 
 test("a change before the click throws the early run away and runs fresh", async () => {

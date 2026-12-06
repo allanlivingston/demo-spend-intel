@@ -166,9 +166,13 @@ export async function startAgentRun(run: StartRun) {
   });
   const patchRun = (fn: (r: NonNullable<ReturnType<typeof useStore.getState>["messages"][number]["run"]>) => object) =>
     useStore.getState().patchMessage(runId, (m) => ({ ...m, run: m.run ? { ...m.run, ...fn(m.run) } : m.run }));
+  // A reset, New chat or another chat takes the run's message away. What the run still sends belongs to a chat that is
+  // gone, so the run stops; a draft arriving later would otherwise wait in the new chat with no card.
+  const stop = new AbortController();
 
   const handle = (e: AgentEvent) => {
     const st = useStore.getState();
+    if (!st.messages.some((m) => m.id === runId)) return void stop.abort();
     switch (e.type) {
       case "start":
         patchRun(() => ({ backend: e.backend, model: e.model, replayReason: e.replayReason }));
@@ -199,9 +203,11 @@ export async function startAgentRun(run: StartRun) {
 
   try {
     const joined = takeEarlyRun(body);
-    if (joined) await follow(joined, handle);
-    else {
-      const res = await post(body);
+    if (joined) {
+      stop.signal.addEventListener("abort", () => joined.abort.abort());
+      await follow(joined, handle);
+    } else {
+      const res = await post(body, { signal: stop.signal });
       if (!res.ok || !res.body) throw new Error(friendlyError(res.status));
       await readEvents(res.body, handle);
     }

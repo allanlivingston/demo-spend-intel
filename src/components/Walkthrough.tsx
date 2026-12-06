@@ -169,6 +169,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   const [paused, setPausedState] = useState(false);
   const [round, setRound] = useState(0);
   const busy = useStore((s) => s.messages.some((m) => m.run?.status === "running"));
+  const offline = useStore((s) => s.offline);
   const welcome = useUi((u) => u.welcome);
   /** The script has run, so closing puts the demo back to its start. */
   const played = useRef(false);
@@ -492,7 +493,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           {phase === "wait" && busy && <p className="mt-2 text-[14px] text-muted">Waiting for Claude&apos;s reply.</p>}
           {welcome && <p className="mt-2 text-[13px] text-muted">{WELCOME.note}</p>}
           {(end || lost) && <p className="mt-2 text-[13px] text-muted">Closing this puts the month back to the start, so you can try it yourself.</p>}
-          {!welcome && i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
+          {!welcome && i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">{offline ? "Uses recorded Claude runs." : "Runs live on Claude."} Scrolling or clicking the page pauses it; Esc stops it.</p>}
           <div aria-hidden className="grow" />
           {!end && !lost && !welcome && (
             <div className="mt-4 h-1 overflow-hidden rounded bg-accent/15">
