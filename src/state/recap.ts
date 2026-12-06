@@ -102,6 +102,13 @@ export function recapText(r: Recap): string {
   return lines.join("\n");
 }
 
+/** A posted recap the month has moved on from (a fix undone after it): it folds like an earlier recap, so the last
+ *  summary showing never says something the figures above it no longer do. */
+export function recapStale(r: Recap, demo: DemoState): boolean {
+  const g = r.team === "All teams" ? "all" : GROUP_IDS.find((id) => GROUPS[id].name === r.team);
+  return !!g && recapText(recapOf(demo, g)) !== recapText(r);
+}
+
 /** A team's budget change, for the by-team lines: " (was $40,000)", or nothing. */
 export const teamChange = (t: { budget: number; budgetBefore: number }) => (t.budget !== t.budgetBefore ? ` (was ${usd(t.budgetBefore)})` : "");
 

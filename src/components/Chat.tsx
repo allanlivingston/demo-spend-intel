@@ -10,7 +10,7 @@ import { chipsFor, stepOpen, type ChipSpec } from "@/state/chipRules";
 import { cardsShow, nextAction } from "@/state/nextAction";
 import { begunOf, useStore, type ChatMessage } from "@/state/store";
 import { useUi } from "@/state/ui";
-import { anythingDone, recapOf, shouldRecap } from "@/state/recap";
+import { anythingDone, recapOf, recapStale, shouldRecap } from "@/state/recap";
 import { AgentRunCard } from "./AgentRunCard";
 import { Activity } from "./Details";
 import { RuleSuggestion, WhyAsk } from "./Rules";
@@ -60,6 +60,13 @@ function DraftBox({ x, all }: { x: ChatMessage; all: ChatMessage[] }) {
   const justNow = useJustNow();
   return <SmoothHeight enter={justNow}><FoldAway k={x.artifactStatus ?? ""}><Draft x={x} all={all} /></FoldAway></SmoothHeight>;
 }
+/** A recap folds to one line once a newer one is posted or the month moves on from it (a fix undone), gliding shut. */
+function RecapMessage({ m, all }: { m: ChatMessage; all: ChatMessage[] }) {
+  const demo = useStore((s) => s.demo);
+  const r = m.recap!;
+  const earlier = all.slice(all.indexOf(m) + 1).some((x) => x.recap?.team === r.team) || recapStale(r, demo);
+  return <SmoothHeight><FoldAway k={String(earlier)}><RecapCard r={r} earlier={earlier} /></FoldAway></SmoothHeight>;
+}
 function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; liveIds: Set<string> }) {
   if (m.role === "user")
     return <div className="ml-auto w-fit max-w-[75%] rounded-xl bg-black/5 px-4 py-3 text-[16px] leading-[23px]">{m.text}</div>;
@@ -79,10 +86,7 @@ function Message({ m, all, liveIds }: { m: ChatMessage; all: ChatMessage[]; live
       </div>
     );
   }
-  if (m.recap) {
-    const team = m.recap.team;
-    return <RecapCard r={m.recap} earlier={all.slice(all.indexOf(m) + 1).some((x) => x.recap?.team === team)} />;
-  }
+  if (m.recap) return <RecapMessage m={m} all={all} />;
   // A question left unanswered when the wrap-up came loses its buttons: the wrap-up says nothing else needs you.
   const closed = all.slice(all.indexOf(m) + 1).some((x) => x.recap);
   if (m.why) return <WhyAsk m={m} closed={closed} />;

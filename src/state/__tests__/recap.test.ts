@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest";
 import { inDefaultView } from "@/__tests__/helpers";
 import { forecast, initialState, type DemoState } from "@/engine";
-import { anythingDone, questionOpen, recapOf, recapText, shouldRecap, stillTrue, whatNext } from "@/state/recap";
+import { anythingDone, questionOpen, recapOf, recapStale, recapText, shouldRecap, stillTrue, whatNext } from "@/state/recap";
 import { offlinePlan } from "@/agents/offline";
 import { chipsFor } from "@/state/chipRules";
 import { nextAction } from "@/state/nextAction";
@@ -58,6 +58,15 @@ describe("recap", () => {
     expect(ask({ ...over, appliedFixes: [...over.appliedFixes, "a-cache"], handedOff: [] })).toMatch(/^Nothing else needs you this month\./);
     // With something still open, that comes first.
     expect(ask(initialState("C"))).toMatch(/Next step: fix the waste\.$/);
+  });
+
+  test("a recap the month has moved on from (a fix undone after it) reads as earlier; the same month doesn't", () => {
+    const r = recapOf(finished(), "pe");
+    expect(recapStale(r, finished())).toBe(false);
+    expect(recapStale(r, { ...finished(), appliedFixes: ["a-subagents"] })).toBe(true);
+    const all = recapOf(finished(), "all");
+    expect(recapStale(all, finished())).toBe(false);
+    expect(recapStale(all, { ...finished(), appliedFixes: ["a-subagents"] })).toBe(true);
   });
 
   test("a month nothing was done in gets no recap", () => {
