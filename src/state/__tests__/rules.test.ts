@@ -2,7 +2,7 @@ import { chipsFor, stepOpen } from "@/state/chipRules";
 // Preference rules: a decline with a lasting reason suggests a rule; saved rules are enforced by the engine and carry to next month.
 import { beforeEach, expect, test } from "vitest";
 import { isDeclined, ruleSentence } from "@/engine";
-import { useStore } from "@/state/store";
+import { begunOf, useStore } from "@/state/store";
 
 const st = () => useStore.getState();
 const last = () => st().messages[st().messages.length - 1];
@@ -102,6 +102,18 @@ test("declining on the card is one click and posts nothing; a lasting reason aft
   expect(st().messages).toHaveLength(count);
   expect(isDeclined(st().demo, "a-subagents")).toBe(false);
   expect(st().demo.rules ?? []).toHaveLength(0);
+});
+
+test("Undo of a decline that was the only thing done brings the first view (the headline) back", () => {
+  st().declineInPlace("b-newhires");
+  expect(begunOf(st())).toBe(true);
+  st().restoreRec("b-newhires", true);
+  expect(begunOf(st())).toBe(false);
+  // With something else done, Undo leaves the chat as it is.
+  st().declineInPlace("b-newhires");
+  st().declineInPlace("a-connector");
+  st().restoreRec("b-newhires", true);
+  expect(begunOf(st())).toBe(true);
 });
 
 test("a short-term reason saves no rule", () => {

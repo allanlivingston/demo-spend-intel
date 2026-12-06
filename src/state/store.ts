@@ -442,7 +442,7 @@ export const useStore = create<Store>()(
           const k = kpis(get().demo, g);
           const rest = k.fixableWaste + k.waitingOnOwner;
           const owners = driverEffects(get().demo, g === "all" ? "pe" : g).filter((e) => e.driver.kind === "waste" && !e.fixed).map((e) => ownerOf(e.driver.id)?.short);
-          const by = owners.length && owners.every((o) => o && o === owners[0]) ? `once ${owners[0]} ships their fix` : "once the rest of the waste is fixed";
+          const by = owners.length && owners.every((o) => o && o === owners[0]) ? `once the fix is sent to ${owners[0]}` : "once the rest of the waste is fixed";
           const afterRest = (over: number) => (over > 0 && rest > 0 ? `; ${over - rest > 0 ? `${usd100(over - rest)} over` : "on budget"} ${by}` : "");
           const lands = `${g === "all" ? "All teams are now forecast" : `${GROUPS[g].name}${sel === "all" ? ", the team over budget," : ""} is now forecast`} at ${usd100(f.p50)} against a ${usd(f.pool)} budget${f.p50 > f.pool ? `, ${usd100(f.p50 - f.pool)} over` : ""}${afterRest(f.p50 - f.pool)}.`;
           suggestRules(rules, `${ack} ${lands} ${ruleAsk(rules.length)}`, { decision: "applied" });
@@ -481,7 +481,11 @@ export const useStore = create<Store>()(
           // Undoing an in-place decline also drops the rule that decline saved, or the rule would keep it hidden.
           const dr = driverById(driverId); const label = dr ? dr.plain ?? dr.label : driverId;
           const fromThis = quiet ? (d.rules ?? []).filter((r) => r.level === "skip" && r.basedOn?.includes(`"${label}"`)) : [];
-          set({ demo: { ...d, declined: (d.declined ?? []).filter((x) => x !== driverId), rules: (d.rules ?? []).filter((r) => !fromThis.includes(r)) } });
+          const declined = (d.declined ?? []).filter((x) => x !== driverId);
+          // Undoing the only thing done so far (a decline in place, nothing in the chat) brings the first view back: its
+          // headline folded away with the decline (round 37: "Undo brings the card back, but the headline stays gone").
+          const untouched = quiet && !declined.length && !get().messages.length && !d.appliedFixes.length && !(d.handedOff ?? []).length;
+          set({ demo: { ...d, declined, rules: (d.rules ?? []).filter((r) => !fromThis.includes(r)) }, ...(untouched ? { begun: false } : {}) });
           log({ actor: "Admin", action: "Restored recommendation", detail: driverId });
           fromThis.forEach((r) => log({ actor: "Admin", action: "Removed rule", detail: ruleSentence(r) }));
           if (!quiet) update(`Restored: ${label}.`);

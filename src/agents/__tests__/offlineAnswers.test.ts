@@ -8,7 +8,9 @@ import { ask, inDefaultView } from "@/__tests__/helpers";
 inDefaultView();
 
 const start = initialState("C");
-const FALLBACK = "I can't answer that offline. Offline replay covers the suggested questions; turn it off in the ⋯ menu to ask Claude anything.";
+// A live run that couldn't reach Claude: never "turn it off in the ⋯ menu" when it is already off (round 37).
+const FALLBACK = "Claude couldn't be reached just now, so only the suggested questions have answers. Ask again in a minute.";
+const FALLBACK_OFFLINE = "I can't answer that offline. Offline replay covers the suggested questions; turn it off in the ⋯ menu to ask Claude anything.";
 
 describe("saved answers and the plain fallback", () => {
   test("a question that only shares a word or two with a saved answer gets the plain fallback, with no status sentence in front", () => {
@@ -16,7 +18,12 @@ describe("saved answers and the plain fallback", () => {
       const a = ask(p);
       expect(a.calls.map((c) => c.tool)).not.toContain("lookup_faq");
       expect(a.text).toBe(FALLBACK);
+      expect(ask(p, start, { offline: true }).text).toBe(FALLBACK_OFFLINE);
     }
+    // "Where the month lands" is answered with the figures, after approval too, not with how the brief works.
+    const approved = { ...start, appliedFixes: ["a-connector", "a-subagents", "a-cache"], handedOff: ["a-cache"], budgetRevisions: { pe: 46_100 } };
+    expect(ask("What should I tell Finance about where the month lands?", approved).text).toMatch(/^Platform Engineering is forecast at \$46,100 of \$46,100, on budget\./);
+    expect(ask("What do I tell finance?").text).toMatch(/^Use the budget owner brief/);
     expect(ask("What is offline mode?").text).not.toMatch(/outside what I can help with/);
   });
 

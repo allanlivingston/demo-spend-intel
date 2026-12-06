@@ -31,7 +31,7 @@ test("'Leave out the Jira link' redrafts the changes without it", () => {
   const a = answer("Leave out the Jira link");
   expect(a.drafts.map((x) => x.kind)).toEqual(["policy_diff"]);
   expect(a.ids).toEqual(["a-cache", "a-subagents"]);
-  expect(a.text).toMatch(/^Without Jira link stuck retrying: it moves helper tasks from Opus to Sonnet, and Claude redoing work it used to reuse goes to the dev tools team\. With both, Platform Engineering is forecast at \$[\d,]+\.$/);
+  expect(a.text).toMatch(/^Leaving out the fix for Jira link stuck retrying: it moves helper tasks from Opus to Sonnet, and Claude redoing work it used to reuse goes to the dev tools team\. With both, Platform Engineering is forecast at \$[\d,]+\.$/);
   expect(answer("What if I leave out the Jira link?").drafts).toEqual([]);
 });
 

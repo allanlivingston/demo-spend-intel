@@ -244,7 +244,7 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     const open = openFixes();
     const out = open.filter((d) => names(d, p));
     const keep = open.filter((d) => !out.includes(d));
-    if (out.length && keep.length) return redraft(`Without ${out.map((d) => lc(d.plain ?? d.label)).join(" or ")}`, keep);
+    if (out.length && keep.length) return redraft(`Leaving out the fix for ${out.map((d) => lc(d.plain ?? d.label)).join(" and ")}`, keep); // "Without Claude redoing work..." read backwards (round 37)
   }
   if (instruction && /\bput\b.*\bback\b|\bback in\b|\badd\b.*\bback\b|\binclude\b/.test(p)) {
     const open = openFixes();
@@ -456,7 +456,8 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}${waste}.${people}${nextStep(s, sel)}`, [...base, { tool: "get_evidence", input: { group: g } }]);
   }
 
-  if (/summari[sz]e|how is each team|how are the teams/.test(p)) {
+  // "What should I tell Finance about where the month lands?" is about the figures now, not how the brief works (round 37).
+  if (/summari[sz]e|how is each team|how are the teams|\bland(s|ing)?\b|where .{0,30}\bend up\b/.test(p)) {
     const teams = sel === "all" ? GROUP_IDS : [sel];
     const lines = teams.map((x) => { const fx = forecast(s, x); return `${GROUPS[x].name} is forecast at ${usd100(fx.p50)} of ${usd(fx.pool)}, ${fx.status.toLowerCase()}`; });
     const kx = kpis(s, g);
@@ -519,7 +520,10 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
 
   if (!IN_SCOPE.test(p)) return plan("That's outside what I can help with here. I can answer questions about your team's Claude spend, its forecast and the recommendations.", []);
   // No answer for this question: say so plainly. (Leading with the team's status read as an answer to something else.)
-  return plan("I can't answer that offline. Offline replay covers the suggested questions; turn it off in the ⋯ menu to ask Claude anything.", []);
+  // Offline replay the admin turned on says how to turn it off; a live run that couldn't reach Claude says so instead
+  // (round 37: "turn it off in the ⋯ menu" while it was already off).
+  return plan(req.offline ? "I can't answer that offline. Offline replay covers the suggested questions; turn it off in the ⋯ menu to ask Claude anything."
+    : "Claude couldn't be reached just now, so only the suggested questions have answers. Ask again in a minute.", []);
 }
 
 /** Demo guide questions, offline: the matching section of DEMO_GUIDE.md. */

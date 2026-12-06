@@ -282,7 +282,7 @@ function ConnectionDot({ collapsed }: { collapsed: boolean }) {
   const live = !offline && server !== "replay" && !fellBack;
   const title = live ? "Live: agents run on Claude"
     : offline ? "Offline: Offline replay is on in the ··· menu. Recorded runs replay; every number is still computed live."
-    : fellBack ? `Live, but the last answer was replayed${why(lastBackend?.replayReason)}. The next question runs live again; every number is still computed live.`
+    : fellBack ? `Live, but the last answer was replayed${why(lastBackend?.replayReason)}. The next question tries Claude again; every number is still computed live.`
     : "Offline: no Claude connection on this server. Recorded runs replay; every number is still computed live.";
   return (
     <span title={title} className="flex shrink-0 items-center gap-1 text-[12px] text-muted">

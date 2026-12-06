@@ -13,8 +13,8 @@ export function inDefaultView() {
 }
 
 /** Offline replay's answer to a question, on Platform Engineering unless a group is given. */
-export const ask = (prompt: string, demo: DemoState = initialState("C"), o: { group?: GroupSelection; pinned?: string[]; previous?: string } = {}) =>
-  offlinePlan({ agent: "chat", prompt, demo, group: o.group ?? "pe", pinned: o.pinned ?? [], previous: o.previous !== undefined ? { q: o.previous, a: "" } : undefined });
+export const ask = (prompt: string, demo: DemoState = initialState("C"), o: { group?: GroupSelection; pinned?: string[]; previous?: string; offline?: boolean } = {}) =>
+  offlinePlan({ agent: "chat", prompt, demo, group: o.group ?? "pe", pinned: o.pinned ?? [], previous: o.previous !== undefined ? { q: o.previous, a: "" } : undefined, ...(o.offline ? { offline: true } : {}) });
 
 /** What the chat passes along with a question while a draft waits: its kind, then the draft itself. */
 export const waiting = (art: { kind: string }) => [`Draft waiting: ${art.kind}`, JSON.stringify(art).slice(0, 1_000)];
