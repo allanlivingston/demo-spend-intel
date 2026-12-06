@@ -69,6 +69,13 @@ function viewOf(box: HTMLElement) {
   return { top: b.top, bottom: Math.min(b.bottom, (document.getElementById("composer")?.getBoundingClientRect().top ?? b.bottom) - 8) };
 }
 
+/** The walkthrough's scroll, with the app's own calm motion. It takes over from the page's own re-aims (as a reader's
+ *  scroll does), so the two never pull the page in turn. */
+function steer(box: HTMLElement, target: () => number) {
+  box.dispatchEvent(new Event("steer"));
+  glide(box, target);
+}
+
 /** Bring an element on screen with the app's own calm scroll, centred when it fits. Leaves it alone when it's in view. */
 function bring(el: HTMLElement) {
   const box = scrollerOf(el);
@@ -79,7 +86,7 @@ function bring(el: HTMLElement) {
   // Taller than the view and already filling most of it: leave it, so the page doesn't move to its top and back.
   const room0 = v.bottom - v.top;
   if (r.height > room0 && Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) >= room0 * 0.6) return;
-  glide(box, () => {
+  steer(box, () => {
     const rr = el.getBoundingClientRect();
     const vv = viewOf(box);
     const room = vv.bottom - vv.top;
@@ -101,7 +108,7 @@ function showTop(el: HTMLElement) {
   if (!box) return;
   const at = () => el.getBoundingClientRect().top - (viewOf(box).top + 8);
   if (Math.abs(at()) < 2) return;
-  glide(box, () => box.scrollTop + at());
+  steer(box, () => box.scrollTop + at());
 }
 
 /** A card taller than the view, read from its top: move on to its end, so the button the step clicks is on screen
@@ -112,7 +119,7 @@ function showEnd(el: HTMLElement, btn: HTMLElement | null) {
   const end = btn && el.contains(btn) ? btn : el;
   const v = viewOf(box);
   if (end.getBoundingClientRect().bottom <= v.bottom - 8) return;
-  glide(box, () => box.scrollTop + end.getBoundingClientRect().bottom - (viewOf(box).bottom - 16));
+  steer(box, () => box.scrollTop + end.getBoundingClientRect().bottom - (viewOf(box).bottom - 16));
 }
 
 /** Wait until an element stops moving (a reply growing, the app's own scroll), up to 2.5 seconds. `each` runs on

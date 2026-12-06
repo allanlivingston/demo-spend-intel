@@ -91,7 +91,7 @@ export function Dashboard() {
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) { setMore(false); setWhole(false); return; }
-    const cap = (window.innerHeight * (tab === "chart" ? 75 : phone ? 26 : started ? 30 : 42)) / 100;
+    const cap = (window.innerHeight * (tab === "chart" ? 75 : phone ? 26 : started ? 20 : 42)) / 100;
     const check = () => {
       const fits = !phone && el.scrollHeight > cap && el.scrollHeight - cap <= 56;
       setWhole(fits);
@@ -175,9 +175,11 @@ export function Dashboard() {
         </div>
       </div>
       {/* What's open sits under the figures, capped so the conversation keeps most of the screen; a long table scrolls.
+          Once the chat starts a table keeps to about a fifth of the window, near the chart's height, so the cards in
+          Claude's reply stay in view. (At 30% the figures and a table took 40% and hid them.)
           On a phone there isn't room to push the conversation down, so it opens over it instead. */}
       {open && (
-        <div key={epoch} ref={panelRef} style={whole ? { maxHeight: "none" } : undefined} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 [scrollbar-gutter:stable] max-sm:border-b sm:px-4 2xl:max-w-[1008px] 3xl:max-w-[1248px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[30vh]" : "max-h-[42vh]"))}>
+        <div key={epoch} ref={panelRef} style={whole ? { maxHeight: "none" } : undefined} className={cx("mx-auto w-full max-w-[816px] overflow-y-auto border-t border-neutral-100 px-2 [scrollbar-gutter:stable] max-sm:border-b sm:px-4 2xl:max-w-[1008px] 3xl:max-w-[1248px]", tab === "chart" ? "max-h-[75vh]" : cx("max-sm:max-h-[26vh]", started ? "max-h-[20vh]" : "max-h-[42vh]"))}>
           {/* When the chat starts the chart shortens: the height glides, so the conversation below moves smoothly. */}
           {/* Keyed by tab: a new tab takes its own height at once, so a click aimed below it lands; changes within a
               tab (the chart shortening as the chat starts, Show all) glide. */}

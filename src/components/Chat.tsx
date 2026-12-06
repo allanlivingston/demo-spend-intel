@@ -235,6 +235,10 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   // Like claude.ai: a new question moves to the top of the screen and the reply streams in below it. Streaming text
   // and new steps never scroll the page, so the start of a long reply stays put; a button jumps to the end.
   const follow = useRef<string | null>(null);
+  /** When the reader last took the scroll (or the walkthrough steered it): the page's own later re-aims give way. */
+  const tookAt = useRef(0);
+  /** When the page last followed a clicked question's answer down (below). */
+  const followedAt = useRef(0);
   const seen = useRef(messages.length);
   const [viewH, setViewH] = useState(0);
   const [below, setBelow] = useState(false);
@@ -278,6 +282,14 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     // as far as needed to show it and the start of its answer, so the cards it came from stay in view when they fit.
     const wasTyped = target === user && Date.now() - typed.at < 2_000;
     follow.current = target === user && !wasTyped ? user.id : null;
+    // Once the reader scrolls, or the walkthrough aims at a card in this reply, the re-aims below are dropped: they
+    // pulled the page back to the question while the walkthrough brought the card up (a bounce in Live mode, where a
+    // run started early lands the question, reply and card at once).
+    const began = performance.now();
+    const taken = () => tookAt.current > began;
+    // Following the answer down may take the one-line question off the top on purpose. Once it has moved, these aims
+    // never pull the page back up to the question (a bounce when the question, reply and draft land at once).
+    const followed = () => followedAt.current > began;
     const ANSWER_ROOM = 220;
     // Aimed at where things will be once folds still running have finished (pendingHeight), so a reply that arrives as
     // its draft folds is scrolled to in the same motion as the fold, not in a second one after it.
@@ -303,7 +315,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     const whenStill = () => {
       same = el.scrollHeight === h ? same + 1 : 0;
       h = el.scrollHeight;
-      if (same >= 6 || frames++ > 60) { hold.disconnect(); glide(el, aim); return; }
+      if (same >= 6 || frames++ > 60) { hold.disconnect(); if (!taken()) glide(el, () => (followed() ? Math.max(el.scrollTop, aim()) : aim())); return; }
       requestAnimationFrame(whenStill);
     };
     requestAnimationFrame(whenStill);
@@ -313,7 +325,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
     // A card folding on screen (an approved draft) can finish after the scroll has landed and leave the reply's first
     // line above the screen. Once folds have settled, bring it back into view.
     const settle = setTimeout(() => {
-      if (msg.isConnected && msg.getBoundingClientRect().top < el.getBoundingClientRect().top) glide(el, aim);
+      if (!taken() && !followed() && msg.isConnected && msg.getBoundingClientRect().top < el.getBoundingClientRect().top) glide(el, aim);
     }, 900);
     return () => clearTimeout(settle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -326,8 +338,9 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
   useEffect(() => {
     const sc = scroller.current;
     if (!sc) return;
-    const mine = () => { follow.current = null; };
-    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    const mine = () => { follow.current = null; tookAt.current = performance.now(); };
+    // "steer": the walkthrough moving the page itself counts as the reader scrolling.
+    const events = ["wheel", "touchstart", "keydown", "mousedown", "steer"] as const;
     events.forEach((e) => sc.addEventListener(e, mine, { passive: true }));
     return () => events.forEach((e) => sc.removeEventListener(e, mine));
   }, []);
@@ -353,6 +366,7 @@ export function ChatApp({ activityOpen, setActivityOpen }: { activityOpen: boole
       // Re-aim without stopping first: glide carries the current speed into the new aim, so a card growing open is
       // followed in one smooth move. (Stopping first reset the speed to zero every frame: a 2px-a-frame crawl.) The aim
       // leads by LEAD, so short lines arriving one by one are followed in a few moves, not a hop per line.
+      followedAt.current = performance.now();
       stop = glide(sc, () => Math.min(ceiling, sc.scrollTop + Math.max(0, last.getBoundingClientRect().bottom + 16 - box.bottom + 120 + LEAD)));
     });
     [...list.children].forEach((c) => ro.observe(c));
