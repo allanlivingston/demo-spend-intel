@@ -87,8 +87,8 @@ export function walkText(id: WalkId, demo: DemoState): WalkText {
       const mine = open.filter((r) => !ownerOf(r.driver.id));
       const theirs = open.filter((r) => ownerOf(r.driver.id));
       const owner = theirs.length ? ownerOf(theirs[0].driver.id)!.short : "";
-      const sent = theirs.length === 1 ? ` The other fix is a code change, so it goes to ${owner} and counts as saved once sent.`
-        : theirs.length > 1 ? ` The other fixes are code changes, so they go to ${owner} and count as saved once sent.` : "";
+      const sent = theirs.length === 1 ? ` The other fix is a code change, so it goes to ${owner}.`
+        : theirs.length > 1 ? ` The other fixes are code changes, so they go to ${owner}.` : "";
       return { title: "Proposed changes", body: `${count(mine.length)} ${mine.length === 1 ? "change applies" : "changes apply"} now.${sent}` };
     }
     case "saved":

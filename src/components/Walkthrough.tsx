@@ -488,6 +488,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           <p aria-live="polite" className="mt-2 text-[16px] leading-relaxed text-neutral-800 sm:text-[17px]">{body}</p>
           {phase === "wait" && busy && <p className="mt-2 text-[14px] text-muted">Waiting for Claude&apos;s reply.</p>}
           {welcome && <p className="mt-2 text-[13px] text-muted">{WELCOME.note}</p>}
+          {(end || lost) && <p className="mt-2 text-[13px] text-muted">Closing this puts the month back to the start, so you can try it yourself.</p>}
           {!welcome && i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">Uses recorded Claude runs. Scrolling or clicking the page pauses it; Esc stops it.</p>}
           <div aria-hidden className="grow" />
           {!end && !lost && !welcome && (
