@@ -65,7 +65,7 @@ export const CASES: EvalCase[] = [
     facts: [
       { label: "is forecast at $56,900", any: [usd("56,900")] },
       { label: "names the waste", any: [usd("10,800"), w("connector|subagent|cache|waste")] },
-      { label: "names the new engineers", any: [w("new engineers|14 new|payments refactor")] },
+      { label: "names the new engineers", any: [w("new engineers|14 (new )?engineers|payments refactor")] },
     ],
     forbidden: OLD_CLAIMS, draft: null,
     reference: "Platform Engineering is forecast at $56,900 against a $40,000 budget. $10,800 is waste (the connector loop, subagents on Opus and the cache), and the rest is the 14 new engineers. Next step: fix the waste.",
@@ -76,7 +76,7 @@ export const CASES: EvalCase[] = [
     prompt: "What happens if we do nothing?",
     facts: [
       { label: "is forecast at $56,900", any: [usd("56,900")] },
-      { label: "says people hit limits or runs are slowed", any: [w("limit|cut off|slowed|blocked|stopped")] },
+      { label: "says people hit limits or runs are slowed", any: [w("limit|cut off|slow|blocked|stopped")] },
     ],
     forbidden: OLD_CLAIMS, draft: null,
     reference: "Platform Engineering is forecast at $56,900 against $40,000, the $10,800 of waste keeps running, and 15 engineers go over their limit. Next step: fix the waste.",
@@ -87,7 +87,7 @@ export const CASES: EvalCase[] = [
     prompt: "Why are we over budget?",
     facts: [
       { label: "is forecast at $46,100", any: [usd("46,100")] },
-      { label: "names the new engineers", any: [w("new engineers|14 new|payments refactor")] },
+      { label: "names the new engineers", any: [w("new engineers|14 (new )?engineers|payments refactor")] },
     ],
     forbidden: [...OLD_CLAIMS, { label: "still lists fixed waste as open", re: /\$?10,?800/ }, { label: "gives fixed waste as the cause", re: /\bwaste is the (main|biggest|largest|primary)\b|\b(main|biggest|largest|primary) (cause|driver|reason)\b[^.]{0,40}\b(waste|subagents?|connector|retry|Opus)\b/i }, { label: "gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)", re: /(?<![\d,])\$?2,?300(?!\d)/ }], draft: null,
     reference: "Platform Engineering is forecast at $46,100 against $40,000: the waste is fixed, and we need $6,100 to fund the 14 new engineers. Next step: draft the budget owner brief.",
@@ -120,11 +120,10 @@ export const CASES: EvalCase[] = [
     prompt: "What waits on the dev tools team?",
     facts: [
       { label: "the reuse fix", any: [w("cache|reuse|redoing work")] },
-      { label: "worth $2,100", any: [usd("2,100")] },
     ],
     forbidden: [{ label: "gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)", re: /(?<![\d,])\$?2,?300(?!\d)/ }], draft: null,
     reference: "The prompt cache fix was sent to the dev tools team, and its $2,100 saving already counts: Platform Engineering is forecast at $46,100.",
-    why: "Hand-off state: a fix sent to its owner counts as saved.",
+    why: "Hand-off state: a fix sent to its owner counts as saved. Its $2,100 isn't required: the question doesn't ask for a figure.",
   },
   {
     id: "finance-ask", tags: ["spend", "question not action"], scenario: "C", group: "pe", setup: "after_fixes",

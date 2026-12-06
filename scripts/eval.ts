@@ -6,6 +6,7 @@
 //   npm run eval -- --selftest [--judge]           harness check: references must pass, empty answers must fail
 //   npm run eval -- --backend claude-code --arch base --variant base   the earlier setup (ANSWER_ARCH=base)
 //   npm run eval -- --backend claude-code --variant v1 --regrade   re-apply the rule checks to saved answers (no model calls; judge grades kept)
+//   npm run eval -- --backend claude-code --variant v1 --rejudge  re-run the judge on saved answers after a judge change (judge calls only)
 //
 // Output (per backend): evals/answers/runs/<backend>/<variant>/results.jsonl, traces/, errors.jsonl.
 // Rows are written as each case finishes; a rerun skips (case, rep) pairs already written.
@@ -200,6 +201,32 @@ function regrade() {
   summarize();
 }
 
+// ---------- rejudge: the judge again on saved answers, after a judge change (judge calls only, no new answers) ----------
+async function rejudge() {
+  const rows = fs.readFileSync(resultsPath, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  let changed = 0, i = 0;
+  const out = [...rows];
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (i < rows.length) {
+      const k = i++, r = rows[k];
+      const c = CASES.find((x) => x.id === r.prompt_id);
+      if (!c || r.status !== "ok" || r.meta.fallback) continue;
+      const trace = JSON.parse(fs.readFileSync(path.join(dir, "traces", `${r.prompt_id}_rep${r.rep}.json`), "utf8")) as { role: string; content: string }[];
+      const results = trace.filter((t) => t.role === "tool_result").map((t) => JSON.parse(t.content));
+      const rules = gradeRules(c, r.meta.answer, results, r.meta.drafted);
+      const j = await judge(c, r.meta.answer, results, new AbortController().signal);
+      const grade = { ...rules.grade, ...j.grade }, explanation = { ...rules.explanation, ...j.explanation };
+      const failed = JUDGE_METRICS.filter((m) => grade[m.id] !== 1);
+      if (grade.pass && failed.length) { grade.pass = 0; explanation.pass = `Rule checks passed; the judge failed: ${failed.map((m) => m.label).join(", ")}.`; }
+      if (grade.pass !== r.grade.pass) { changed++; console.log(`${grade.pass ? "now PASS" : "now fail"}  ${r.prompt_id}#${r.rep}`); }
+      out[k] = { ...r, grade, explanation, judge_model: j.model, judge_usage: j.usage, judge_sdk_cost_usd: j.sdkCostUsd };
+    }
+  }));
+  fs.writeFileSync(resultsPath, out.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  console.log(`Rejudged ${rows.length} rows, ${changed} changed headline.`);
+  summarize();
+}
+
 // ---------- summary ----------
 function summarize() {
   const rows = fs.readFileSync(resultsPath, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.status === "ok");
@@ -268,6 +295,7 @@ async function main() {
   if (flag("list")) return listCases();
   if (flag("selftest")) return selftest();
   if (flag("regrade")) return regrade();
+  if (flag("rejudge")) return rejudge();
   const todo = cases.flatMap((c) => Array.from({ length: reps }, (_, rep) => ({ c, rep }))).filter(({ c, rep }) => !done.has(`${c.id}#${rep}`));
   console.log(`${todo.length} to run (${cases.length} cases × ${reps} reps, ${done.size} already done) on ${backend}${useJudge ? ", judged" : ""}`);
   const started = Date.now();

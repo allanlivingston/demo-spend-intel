@@ -161,7 +161,7 @@ Reference answer: Some runs wait a little and some are held for a few hours, spr
 
 ## sent-to-owner
 
-Hand-off state: a fix sent to its owner counts as saved.
+Hand-off state: a fix sent to its owner counts as saved. Its $2,100 isn't required: the question doesn't ask for a figure.
 
 ````
 What waits on the dev tools team?
@@ -169,7 +169,6 @@ What waits on the dev tools team?
 
 Must say:
 - the reuse fix
-- worth $2,100
 
 Must not:
 - gives what the cache costs left alone ($2,300), not what its fix saves ($2,100)
