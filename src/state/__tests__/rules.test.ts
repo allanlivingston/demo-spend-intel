@@ -113,6 +113,19 @@ test("a decline on a card keeps the first view, whose headline gives the new pla
   expect(headline(st().demo, "pe")).toBe("Fix $10,800 of waste, then ask for $6,100.");
 });
 
+test("a decline on a card updates the plan in the newest forecast line above the cards; Undo puts it back", () => {
+  st().declineRec("a-cache");
+  const line = () => [...st().messages].reverse().find((m) => m.view === "forecast")!.text!;
+  const was = headline(st().demo, "pe");
+  expect(line().endsWith(was)).toBe(true);
+  st().declineInPlace("a-connector");
+  // Round 40: "Fix $2,100 of waste." stayed above a card that had become the ask.
+  expect(line().endsWith(headline(st().demo, "pe"))).toBe(true);
+  expect(line().endsWith(was)).toBe(false);
+  st().restoreRec("a-connector", true);
+  expect(line().endsWith(was)).toBe(true);
+});
+
 test("a short-term reason saves no rule", () => {
   st().declineInPlace("a-subagents");
   expect(st().giveDeclineReason("a-subagents", "later")).toBe(false);

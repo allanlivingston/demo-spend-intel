@@ -13,7 +13,8 @@ export function mergeSteps<T extends { phase: string; summary: string }>(steps: 
   const out: T[] = [];
   for (const s of steps) {
     const prev = out.at(-1);
-    if (prev && prev.phase === s.phase) out[out.length - 1] = { ...prev, summary: `${prev.summary}; ${s.summary}` };
+    // A tool called twice (a retry) says its finding once (round 40: the "Looked into it" items repeated).
+    if (prev && prev.phase === s.phase) { if (!prev.summary.includes(s.summary)) out[out.length - 1] = { ...prev, summary: `${prev.summary}; ${s.summary}` }; }
     else out.push(s);
   }
   return out;

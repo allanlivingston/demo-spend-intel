@@ -313,6 +313,15 @@ export const useStore = create<Store>()(
         set({ msgSeq, messages: [...cleared, { role: "assistant", view, text, snap: now ? { demo: get().demo, group: snap.group } : snap, id: `m${msgSeq}` }] });
       };
       const update = (what: string) => get().postView("forecast", `${what} ${headline(get().demo, get().group)}`);
+      /** A decline on a card posts nothing, but the newest forecast's line above the cards names the plan: it follows the
+       *  cards (round 40: "Fix $2,100 of waste." stayed while the card below became the ask). */
+      const followLine = (before: DemoState) => {
+        const g = get().group;
+        const was = headline(before, g), now = headline(get().demo, g);
+        const last = [...get().messages].reverse().find((m) => m.view === "forecast");
+        if (was === now || !last?.text?.endsWith(was)) return;
+        get().patchMessage(last.id, (x) => ({ ...x, text: `${x.text!.slice(0, -was.length)}${now}` }));
+      };
       return {
         ...fresh(),
         group: "pe",
@@ -492,6 +501,7 @@ export const useStore = create<Store>()(
           const untouched = quiet && !declined.length && !get().messages.length && !d.appliedFixes.length && !(d.handedOff ?? []).length;
           set({ demo: { ...d, declined, rules: (d.rules ?? []).filter((r) => !fromThis.includes(r)) }, ...(untouched ? { begun: false } : {}) });
           log({ actor: "Admin", action: "Restored recommendation", detail: driverId });
+          if (quiet) followLine(d);
           fromThis.forEach((r) => log({ actor: "Admin", action: "Removed rule", detail: ruleSentence(r) }));
           if (!quiet) update(`Restored: ${label}.`);
         },
@@ -508,6 +518,7 @@ export const useStore = create<Store>()(
             justDeclined: driverId,
           });
           log({ actor: "Admin", action: "Declined recommendation", detail: driverId });
+          followLine(d);
         },
         giveDeclineReason: (driverId, reasonId) => {
           const reason = DECLINE_REASONS.find((r) => r.id === reasonId);

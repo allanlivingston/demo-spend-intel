@@ -115,6 +115,9 @@ test("when the new work is already funded and only declined waste is left, the b
   expect(b.requested).toBe(4_100);
   expect(b.covers).toBe("It covers $4,100 of waste you declined to fix.");
   expect(b.recommendation).toBe("Approve $4,100: all of it is waste you declined to fix.");
+  // The brief goes to the budget owner: the reason is the declined waste, never the funded new work, and not "you".
+  expect(b.why).toBe("Why: waste the team chose not to fix this month (Jira link stuck retrying).");
+  expect(b.done).toContain("$4,100 of the request is waste the team chose not to fix this month.");
   const text = offlinePlan({ agent: "chat", prompt: "Draft the budget owner brief.", demo: d, group: "pe", pinned: [] }).text;
   expect(text).not.toContain("$0");
 });

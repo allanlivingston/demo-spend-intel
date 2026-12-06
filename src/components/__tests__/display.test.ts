@@ -25,4 +25,8 @@ test("a draft that only hands a fix to its owner folds to a line that says what 
 test("the step count is the number of rows shown", () => {
   const steps = [{ phase: "Looked into it", summary: "a" }, { phase: "Looked into it", summary: "b" }, { phase: "Checked the result", summary: "c" }];
   expect(mergeSteps(steps)).toHaveLength(2);
+  // The same finding twice (a retry) is said once.
+  expect(mergeSteps([...steps.slice(0, 2), { phase: "Looked into it", summary: "a" }])[0].summary).toBe("a; b");
+  const long = { phase: "Looked into it", summary: "Forecast $56,900 on a $40,000 budget: over budget; Jira link stuck retrying: fix saves $4,100" };
+  expect(mergeSteps([long, { ...long }])[0].summary).toBe(long.summary);
 });

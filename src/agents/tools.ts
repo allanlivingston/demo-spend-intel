@@ -38,6 +38,12 @@ const r = (n: number) => Math.round(n);
 /** Platform Engineering's 14 new engineers: described to Claude by what it takes to fund them. */
 const isNewEngineers = (d: { cohort?: string; groupId: string }) => d.cohort === "new" && d.groupId === "pe";
 const r100 = (n: number) => Math.round(n / 100) * 100;
+/** Why a waste row's fix saves less than the row (round 40: "$60 of that is already spent" for a $300 gap): what was
+ *  spent before today, and what the fix can't recover from today to month end. The two add up to the gap. */
+const whySavesLess = (x: { landing: number; adds?: number; saves?: number }) => {
+  const before = Math.max(0, x.landing - (x.adds ?? 0)), lost = Math.max(0, (x.adds ?? 0) - (x.saves ?? 0));
+  return `${usd(before)} was spent before today${lost ? ` and the fix can't recover ${usd(lost)} from today to month end` : ""}, so it saves ${usd(x.saves ?? 0)} of ${usd(x.landing)}.`;
+};
 /** What a what-if tried, as its condition: "If the fixes go in and the budget is $46,100". */
 const ifThe = (a: Record<string, unknown>) => {
   const n = ((a.apply_fixes as string[] | undefined) ?? []).length;
@@ -118,7 +124,7 @@ export const TOOLS: ToolDef[] = [
         // never by what they add from today, which reads as a second, different amount.
         ...(isNewEngineers(x.driver) ? {} : { projected_to_month_end: x.projected, sunk_so_far: x.sunk, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100 }),
         recoverable: x.recoverable,
-        ...(x.driver.kind === "waste" ? { applied_by: ownerName(x.driver.id) ?? "admin, on approval" } : {}),
+        ...(x.driver.kind === "waste" ? { applied_by: ownerName(x.driver.id) ?? "you, on approval" } : {}),
         ...((ctx.demo.handedOff ?? []).includes(x.driver.id) ? { sent_to: ownerName(x.driver.id) ?? "its owner" } : {}),
         ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : {}),
         ...(isNewEngineers(x.driver) && declinedWaste(ctx.demo) > 0 ? { the_ask_on_its_card: budgetAsk(ctx.demo), of_the_ask_waste_you_declined_to_fix: declinedWaste(ctx.demo) } : {}),
@@ -218,9 +224,9 @@ export const TOOLS: ToolDef[] = [
       const owned = art.rows.filter((x) => ownerOf(x.driverId));
       return { data: {
         drafted: "policy_diff", card_name: "Proposed changes", total_savings: art.total,
-        rows: art.rows.map((x) => ({ control: x.control, after: x.after, savings: x.savings, applied_by: ownerName(x.driverId) ?? "admin, on approval" })),
+        rows: art.rows.map((x) => ({ control: x.control, after: x.after, savings: x.savings, applied_by: ownerName(x.driverId) ?? "you, on approval" })),
         p50_before: r(art.before.p50), p50_after: r(art.after.p50), status_after: art.after.status,
-        ...(owned.length ? { note: `On approval, the admin's rows are applied and ${owned.map((x) => ownerName(x.driverId)).join(" and ")} gets the code fix. A fix sent to its owner counts as saved, so p50_after counts every row, as the card does.` } : {}),
+        ...(owned.length ? { note: `On approval, your rows are applied and ${owned.map((x) => ownerName(x.driverId)).join(" and ")} gets the code fix. A fix sent to its owner counts as saved, so p50_after counts every row, as the card does.` } : {}),
       }, summary: `Drafted proposed changes: ${art.rows.length} ${art.rows.length === 1 ? "change" : "changes"}, saves ${usd(art.total)}` };
     },
   },
@@ -338,7 +344,7 @@ TOOLS.push({
   phase: "Looked into it",
   run: (ctx, a) => {
     const rows = agentsOf(ctx.demo, focus(ctx, a.group));
-    return { data: { agents: rows.map((x) => ({ source: x.label, ...(x.note ? { what_the_figure_is: x.note } : {}), team: x.team, lands_at: x.landing, state: x.state, ...(x.adds !== undefined ? { adds_from_today: x.adds } : {}), ...(x.saves ? { fix_saves: x.saves } : {}) })) }, summary: `${rows.length} agents` };
+    return { data: { agents: rows.map((x) => ({ source: x.label, ...(x.note ? { what_the_figure_is: x.note } : {}), team: x.team, lands_at: x.landing, state: x.state, ...(x.adds !== undefined ? { adds_from_today: x.adds } : {}), ...(x.saves ? { fix_saves: x.saves, why_it_saves_less: whySavesLess(x) } : {}) })) }, summary: `${rows.length} agents` };
   },
 }, {
   name: "lookup_faq",
@@ -442,7 +448,7 @@ const SHAPED_TOOLS: ToolDef[] = [
           const after = f.p50 - b.fix - (b.waiting ?? 0);
           return { short_by: r(f.p50 - f.pool), the_brief_asks_for: r(b.requested), new_budget: r(b.newBudget), what_it_covers: b.covers,
             why_this_amount: `What is still over budget once every fix is in: the forecast after every fix (${usd(r(after))}) minus the budget (${usd(r(f.pool))}).`,
-            approved_by: "the budget owner, not the admin",
+            approved_by: "the budget owner, not you",
             // Round 36: "The app doesn't name a person or say how the brief is delivered".
             how_it_reaches_them: "The admin sends it: the brief has a Copy text button. This page doesn't name the budget owner.",
             // Round 35: "The 14 new engineers cost $6,100": the ask is the gap, their own forecast is new_engineers.

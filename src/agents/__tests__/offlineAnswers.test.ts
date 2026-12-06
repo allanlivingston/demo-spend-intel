@@ -22,7 +22,10 @@ describe("saved answers and the plain fallback", () => {
     }
     // "Where the month lands" is answered with the figures, after approval too, not with how the brief works.
     const approved = { ...start, appliedFixes: ["a-connector", "a-subagents", "a-cache"], handedOff: ["a-cache"], budgetRevisions: { pe: 46_100 } };
-    expect(ask("What should I tell Finance about where the month lands?", approved).text).toMatch(/^Platform Engineering is forecast at \$46,100 of \$46,100, on budget\./);
+    expect(ask("What should I tell Finance about where the month lands?", approved).text).toBe("Platform Engineering is forecast at $46,100 against a $46,100 budget, on budget.");
+    // Round 40: "if we fix all the waste" got the waste list, not the figure.
+    expect(ask("Finance wants to know where the month lands if we fix all the waste. What number do I give them?").text)
+      .toMatch(/^Platform Engineering is forecast at \$56,900 against a \$40,000 budget, \$16,900 over\. Once all the waste is fixed it is forecast at \$46,100, \$6,100 over\./);
     expect(ask("What do I tell finance?").text).toMatch(/^Use the budget owner brief/);
     expect(ask("What is offline mode?").text).not.toMatch(/outside what I can help with/);
   });

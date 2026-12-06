@@ -73,6 +73,8 @@ export async function* runAgent(
     const live = yield* liveRun(req, backend, model, system, user, started, opts.onDone, opts.signal);
     // Nobody is listening any more (the browser dropped an early run): stop rather than replay.
     if (live.ok || opts.signal?.aborted) return;
+    // Logged, so a fallback shows why it happened (round 40: two typed questions replayed after ~15 minutes, unlogged).
+    console.log(JSON.stringify({ evt: "agent_fallback", agent: req.agent, backend, reason: live.reason, latencyMs: Date.now() - started }));
     yield* replay(req, live.reason, started);
     return;
   }

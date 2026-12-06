@@ -219,12 +219,17 @@ export function draftCfoBrief(s: DemoState, g: GroupId, amount?: number): CfoBri
   const name = GROUPS[g].name;
   // Why: the new work and its two strongest signs that it is paying off.
   const growth = drivers.filter((d) => d.kind === "growth");
-  const why = growth.length
+  // A request that is all declined waste (the new work already funded) gives that as the reason, never the new work
+  // (round 40: "Request +$2,100 ... Why: 14 new engineers starting ..." after they were funded).
+  const declinedNames = b.rows.filter((r) => r.side === "fix" && r.state === "declined" && r.driver.kind === "waste").map((r) => r.driver.plain ?? r.driver.label).map((x) => (/^(Jira|Claude|Opus|Sonnet|Haiku)\b/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1)));
+  const why = requested > 0 && declinedWaste > 0 && fund - declinedWaste <= 0 && declinedNames.length
+    ? `Why: waste the team chose not to fix this month (${declinedNames.join(", ")}).`
+    : growth.length
     ? `Why: ${growth.map((d) => `${(d.plain ?? d.label).charAt(0).toLowerCase()}${(d.plain ?? d.label).slice(1)} (${(d.plainEvidence ?? d.evidence).join(", ")})`).join("; ")}.`
     : "";
   // A fix sent to its owner counts as saved: it is in "waste fixed" like the ones the admin applies.
   const saved = Math.round(driverEffects(s, g).filter((e) => e.driver.kind === "waste" && e.fixed).reduce((a, e) => a + e.recovered, 0) / 100) * 100;
-  const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`, !custom && requested > 0 && declinedWaste > 0 && `${usd(declinedWaste)} of the request is waste you declined to fix.`,
+  const done = [saved > 0 && `Already done: ${usd(saved)} of waste fixed.`, fix > 0 && `Still to fix: ${usd(fix)} of waste.`, !custom && requested > 0 && declinedWaste > 0 && `${usd(declinedWaste)} of the request is waste the team chose not to fix this month.`,
     custom && requested < full && `With this, the team stays ${usd(full - requested)} over budget once every fix is in.`,
     custom && requested > full && (full > 0 ? `It asks for ${usd(requested - full)} more than the ${usd(full)} needed once every fix is in.` : "Nothing more is needed once every fix is in.")].filter(Boolean).join(" ");
   const outputPer1k = Math.round(((counts[2] ?? 0) / (f.actualToDate / 1000)) * 10) / 10;

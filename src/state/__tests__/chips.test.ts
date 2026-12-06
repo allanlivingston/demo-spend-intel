@@ -24,6 +24,8 @@ describe("the next step", () => {
     const fixed = { ...start, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
     expect(stepButton(fixed, "pe")?.text).toBe("Ask for $6,100");
     expect(stepButton(fixed, "pe")?.run.prompt).toBe("Draft the budget owner brief.");
+    // The first chip says what the button says (round 40: "Draft the budget owner brief" beside "Ask for $6,100").
+    expect(chips(fixed)[0].text).toBe("Ask for $6,100");
     expect(stepButton({ ...fixed, budgetRevisions: { ...fixed.budgetRevisions, pe: 46_100 } }, "pe")).toBeNull();
   });
 

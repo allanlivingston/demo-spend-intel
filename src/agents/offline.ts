@@ -376,6 +376,16 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
     return plan(`The prompt cache fix, worth ${usd(k.waitingOnOwner)}, is with the dev tools team, who own the shared Claude Code setup. Until they ship it, ${GROUPS[g].name} is forecast at ${usd100(f.p50)}; once they do, ${usd100(shipped)}.`, [...base, { tool: "simulate_policy", input: { group: g, apply_fixes: s.handedOff } }]);
   }
 
+  // "Where does the month land if we fix all the waste?": the figures now and once the waste is fixed (round 40: it
+  // matched the waste list below and never gave $46,100).
+  if (/\bland(s|ing)?\b|where .{0,30}\bend up\b/.test(p)) {
+    const who = `${GROUPS[g].name} is`;
+    const vs = (x: number) => (x > f.pool ? `${usd100(x - f.pool)} over` : "on budget");
+    const after = f.p50 - k.fixableWaste;
+    const once = k.fixableWaste > 0 ? ` Once all the waste is fixed it is forecast at ${usd100(after)}, ${vs(after)}.` : "";
+    return plan(`${who} forecast at ${usd100(f.p50)} against a ${usd(f.pool)} budget, ${vs(f.p50)}.${once}${nextStep(s, sel)}`);
+  }
+
   if (/waste come from|where.*waste|fixable waste|\bagents?\b.*\bwast|\bwast\w*\b.*\bagents?\b/.test(p)) {
     const rows = breakdown(s, g).rows.filter((r) => r.side === "fix" && r.state === "open" && r.driver.kind === "waste");
     if (rows.length) return plan(`${usd(k.fixableWaste)} of waste across ${rows.length} sources: ${rows.map((r) => `${lc(r.driver.plain ?? r.driver.label)} (${usd(r.recoverable)})`).join(", ")}. None of it produced completed work, so fixing it loses nothing.`);

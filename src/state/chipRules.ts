@@ -80,7 +80,9 @@ function fixText(demo: DemoState, group: GroupSelection): string {
 /** The next step's chip, naming what it fixes ("Fix the rest of the waste", "Fix the Jira retry loop"), never a bare "Fix it". */
 function nextChip(i: ChipInput, next: ReturnType<typeof nextAction>): ChipSpec | null {
   if (!next.cta) return null;
-  const text = next.verdict === "fix" ? fixText(i.demo, i.group) : next.cta.label;
+  // The button's own words (round 40: the button said "Ask for $6,100" and the chip "Draft the budget owner brief").
+  const text = next.verdict === "fix" ? fixText(i.demo, i.group)
+    : next.cta.run.prompt === "Draft the budget owner brief." && budgetAsk(i.demo) >= 100 ? `Ask for ${usd(budgetAsk(i.demo))}` : next.cta.label;
   return { text, primary: true, action: { type: "run", run: { ...next.cta.run, say: text } } };
 }
 

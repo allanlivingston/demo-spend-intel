@@ -92,9 +92,12 @@ describe("ANSWER_ARCH=shaped", () => {
     // The Finance ask is the brief's request, not a cause's figure.
     // "Why is the ask $6,100?": the gap once every fix is in, and who approves it (round 35).
     expect(d.budget_owner_request).toEqual({ short_by: 6_100, the_brief_asks_for: 6_100, new_budget: 46_100, what_it_covers: "It covers $6,100 of new work.",
-      why_this_amount: "What is still over budget once every fix is in: the forecast after every fix ($46,100) minus the budget ($40,000).", approved_by: "the budget owner, not the admin",
+      why_this_amount: "What is still over budget once every fix is in: the forecast after every fix ($46,100) minus the budget ($40,000).", approved_by: "the budget owner, not you",
       how_it_reaches_them: "The admin sends it: the brief has a Copy text button. This page doesn't name the budget owner.",
       is_not: "what the new engineers cost: that is new_engineers.their_forecast_this_month. Never say they cost this amount." });
+    // Round 40: "the fix saves $4,600 because $60 of that is already spent". The gap to the Agents tab row, in two parts.
+    const helper = run(initialState("C"), "list_agents").agents.find((x: { source: string }) => /helper tasks/.test(x.source));
+    expect(helper.why_it_saves_less).toBe("$100 was spent before today and the fix can't recover $200 from today to month end, so it saves $4,600 of $4,900.");
     // "How much of the $56,900 is the new engineers?": the split the Users tab shows.
     // Round 38: only for questions about them; "Why this amount?" stays with the ask.
     expect(run(initialState("C"), "explain_overage").new_engineers).toEqual({ only_when_asked_about_them: true, count: 14, their_forecast_this_month: 6_500, everyone_else: 50_400,
