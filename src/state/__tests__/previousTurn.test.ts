@@ -18,3 +18,12 @@ test("the last finished answer and the question before it; threads under a row a
   expect(previousTurn(messages)).toEqual({ q: "What would a $3,000 budget increase do?", a: "It leaves the team $3,100 over." });
   expect(previousTurn([])).toBeUndefined();
 });
+
+test("what the page did after that answer goes with it, so an approval since isn't read as still to come", () => {
+  const messages: ChatMessage[] = [
+    { id: "1", role: "user", text: "Ask for $6,100" },
+    { id: "2", role: "assistant", text: "If the budget owner approves the brief, the budget rises to $46,100.", run: done },
+    { id: "3", role: "assistant", text: "Budget raised to $46,100. Platform Engineering is on budget." },
+  ];
+  expect(previousTurn(messages)?.a).toBe("If the budget owner approves the brief, the budget rises to $46,100. Since then, on this page: Budget raised to $46,100.");
+});

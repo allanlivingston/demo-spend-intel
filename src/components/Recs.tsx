@@ -16,7 +16,7 @@ import { ask, busyOf, goToDraft } from "./chatShared";
 export const askAboutRow = (r: BreakdownRow, askFor?: number | null, askNote?: string | null) => {
   const c = confidenceOf(r.driver);
   const name = r.driver.plain ?? r.driver.label;
-  const figure = r.side === "fix" ? `Fixing it saves ${usd(r.recoverable)} by month end` : askFor != null && askFor >= 100 ? `The card asks the budget owner for ${usd(askFor)}${askNote ? ` (${askNote.replace(/\.$/, "")})` : ""}` : `It adds ${usd(r.projected)} by month end`;
+  const figure = r.side === "fix" ? `Fixing it saves ${usd(r.recoverable)} by month end` : askFor != null && askFor >= 100 ? `To fund it, you ask the budget owner for ${usd(askFor)}${askNote ? ` (${askNote.replace(/\.$/, "")})` : ""}` : `It adds ${usd(r.projected)} by month end`;
   return {
     q: `Tell me about this: ${name}.`,
     context: [`${name}: ${(r.driver.plainEvidence ?? r.driver.evidence).join(", ")}. ${figure}. Confidence ${c.level}: ${c.reason}`],
@@ -141,7 +141,10 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
     const t = setTimeout(() => setJust(null), 3000);
     return () => clearTimeout(t);
   }, [just]);
-  const onDecline = (driverId: string) => { useUi.getState().set({ hoverDriver: null }); declineInPlace(driverId); setJust({ id: driverId }); };
+  // The card leaves and the next one slides into its place, under the pointer: for a moment a click on the row is
+  // ignored, so a double click doesn't decline that one too (round 41).
+  const declinedAt = useRef(0);
+  const onDecline = (driverId: string) => { declinedAt.current = Date.now(); useUi.getState().set({ hoverDriver: null }); declineInPlace(driverId); setJust({ id: driverId }); };
   // While the line is up the decline can still be undone, so the month isn't closed yet (the recap waits).
   const setJustDeclined = useStore((st) => st.setJustDeclined);
   useEffect(() => { if (live) setJustDeclined(just?.id ?? null); }, [just, live, setJustDeclined]);
@@ -194,7 +197,8 @@ export function Recs({ s, live, id }: { s: Snapshot; live: boolean; id?: string 
         )}
         </span>
       </div>
-      <div ref={track} className={cx("flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 py-3 [scrollbar-width:none]", fade)}>
+      <div ref={track} className={cx("flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 py-3 [scrollbar-width:none]", fade)}
+        onClickCapture={(e) => { if (Date.now() - declinedAt.current < 700) { e.stopPropagation(); e.preventDefault(); } }}>
         {briefOpen && (
           <div className={CARD} id={id ? "first-rec" : undefined}>
             <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-accent-ink">Budget<span className="ml-auto font-semibold normal-case tracking-normal tabular-nums text-bad">+{usd(budgetAsk(s.demo))}</span></div>

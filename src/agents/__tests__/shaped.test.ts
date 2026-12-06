@@ -6,6 +6,7 @@ import { initialState, type DemoState } from "@/engine";
 import { callTool, toolsFor } from "@/agents/tools";
 import { systemPrompt, userPrompt } from "@/agents/prompts";
 import { routeHint } from "@/agents/arch";
+import { offlinePlan } from "@/agents/offline";
 
 inDefaultView();
 afterEach(() => { delete process.env.ANSWER_ARCH; });
@@ -134,8 +135,21 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(run(sentReuse, "compare_choices").fixing_the_waste.open_fixes).toEqual([{ fix: "Background helper tasks on the most expensive model", saves: 4_600 }]);
     // Nothing left to do: what happens next comes from the recap, as Offline.
     const done = run({ ...afterFixes("C"), budgetRevisions: { pe: 46_100 } }, "explain_overage");
-    expect(done.what_happens_next).toMatch(/^.*Nothing else needs you this month\./);
+    expect(done.what_happens_next).toMatch(/^The reuse fix is with the dev tools team, and nothing else needs you this month\./);
     expect(run(initialState("C"), "explain_overage").what_happens_next).toBeUndefined();
+  });
+
+  test("explain_overage: why it is over, its parts adding up to over_by, said as the Offline answer says it", () => {
+    // Round 41: "Why are we over budget?" named only the new engineers' $6,100 of the $16,900 over.
+    const d = run(initialState("C"), "explain_overage");
+    expect(d.over_by).toBe(16_900);
+    expect(d.why_over).toBe("It comes from $10,800 of fixable waste and new work that is producing results: 14 new engineers starting on the payments refactor ($6,100 once all the waste is fixed).");
+    expect(offlinePlan({ agent: "chat", prompt: "Why are we over budget?", demo: initialState("C"), group: "pe", pinned: [] }).text).toContain(d.why_over);
+    expect(d.how_to_answer).toContain("When asked why it is over, follow with why_over as it is worded");
+    // A declined fix is its own part: $8,700 + $2,100 + $6,100 = $16,900.
+    expect(run({ ...initialState("C"), declined: ["a-cache"] }, "explain_overage").why_over).toMatch(/\$8,700 of fixable waste, \$2,100 of waste you declined to fix and new work.*\(\$6,100 once all the waste is fixed\)/);
+    // Not over: nothing to explain.
+    expect(run({ ...afterFixes("C"), budgetRevisions: { pe: 46_100 } }, "explain_overage").why_over).toBeUndefined();
   });
 
   test("get_user carries its answer note only in the shaped architecture", () => {

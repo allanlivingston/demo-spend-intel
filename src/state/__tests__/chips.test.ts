@@ -20,7 +20,7 @@ describe("the next step", () => {
     expect(step?.text).toBe("Fix all the waste");
     expect(chips(start)[0].action).toEqual({ type: "run", run: step?.run });
     expect(stepButton({ ...start, appliedFixes: ["a-connector"] }, "pe")?.text).toBe("Fix the rest of the waste");
-    expect(stepButton({ ...start, appliedFixes: ["a-connector", "a-subagents"] }, "pe")?.text).toBe("Fix the lost reuse");
+    expect(stepButton({ ...start, appliedFixes: ["a-connector", "a-subagents"] }, "pe")?.text).toBe("Fix the redone work");
     const fixed = { ...start, appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
     expect(stepButton(fixed, "pe")?.text).toBe("Ask for $6,100");
     expect(stepButton(fixed, "pe")?.run.prompt).toBe("Draft the budget owner brief.");

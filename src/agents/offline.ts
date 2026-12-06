@@ -199,6 +199,25 @@ const ALIASES: [RegExp, string, string][] = [
   [/\bcfo\b|\bfinance\b/, "What is a budget owner brief?", "Use the budget owner brief: "],
 ];
 
+/** Why a team is over, its parts adding up to the overage ("It comes from $10,800 of fixable waste and new work…").
+ *  The Offline answer and Live's explain_overage (why_over) say it alike. */
+export function overageOf(s: DemoState, g: GroupId): { text: string; askShown: boolean; declinedW: number } {
+  const k = kpis(s, g);
+  // Name each growth driver with its own figure: a sum would be a number no tool returned.
+  // The new engineers' figure is what is left of their work once all the waste is fixed, when that is smaller (spare budget covers a little).
+  // A declined fix stays in the forecast: it is its own part of the overage, and the new engineers' share of the ask is
+  // what is left without it (else the parts don't add up: $8,700 + $6,200 of $16,900 over).
+  const declinedW = breakdown(s, g).rows.filter((r) => r.side === "fix" && r.state === "declined" && r.driver.kind === "waste").reduce((t, r) => t + r.recoverable, 0);
+  const ask0 = g === "pe" ? newWorkAsk(s) : null;
+  const ask = ask0 != null ? ask0 - declinedW : null;
+  let askShown = false;
+  const funded = new Set(breakdown(s, g).rows.filter((r) => r.state === "funded").map((r) => r.driver.id));
+  const growth = driverEffects(s, g).filter((e) => e.driver.kind === "growth" && !funded.has(e.driver.id)).map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${e.driver.id === "b-newhires" && ask != null && ask >= 100 && ask <= e.driver.forward && (askShown = true) ? `${usd100(ask)} once all the waste is fixed` : figureOf(s, e)}${s.overrides.includes(e.driver.id) ? ", approved as planned" : ""})`);
+  const parts = [k.fixableWaste > 0 && `${usd(k.fixableWaste)} of fixable waste`, declinedW > 0 && `${usd(declinedW)} of waste you declined to fix`, k.waitingOnOwner > 0 && `${usd(k.waitingOnOwner)} waiting on the dev tools team`, growth.length > 0 && `new work that is producing results: ${growth.join(", ")}`].filter((x): x is string => !!x);
+  const list = parts.length < 3 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+  return { text: `It comes from ${list}.`, askShown, declinedW };
+}
+
 export function offlinePlan(req: AgentRequest): OfflinePlan {
   const s = req.demo;
   const sel = req.group;
@@ -442,19 +461,8 @@ export function offlinePlan(req: AgentRequest): OfflinePlan {
 
   if (/over budget|how much.*\bover\b|\bover by\b/.test(p)) {
     if (f.p50 <= f.pool) return plan(`${GROUPS[g].name} is not over budget: it is forecast at ${usd100(f.p50)} of ${usd(f.pool)}.`);
-    // Name each growth driver with its own figure: a sum would be a number no tool returned.
-    // The new engineers' figure is what is left of their work once all the waste is fixed, when that is smaller (spare budget covers a little).
-    // A declined fix stays in the forecast: it is its own part of the overage, and the new engineers' share of the ask is
-    // what is left without it (else the parts don't add up: $8,700 + $6,200 of $16,900 over).
-    const declinedW = breakdown(s, g).rows.filter((r) => r.side === "fix" && r.state === "declined" && r.driver.kind === "waste").reduce((t, r) => t + r.recoverable, 0);
-    const ask0 = g === "pe" ? newWorkAsk(s) : null;
-    const ask = ask0 != null ? ask0 - declinedW : null;
-    let askShown = false;
-    const funded = new Set(breakdown(s, g).rows.filter((r) => r.state === "funded").map((r) => r.driver.id));
-    const growth = driverEffects(s, g).filter((e) => e.driver.kind === "growth" && !funded.has(e.driver.id)).map((e) => `${lc(e.driver.plain ?? e.driver.label)} (${e.driver.id === "b-newhires" && ask != null && ask >= 100 && ask <= e.driver.forward && (askShown = true) ? `${usd100(ask)} once all the waste is fixed` : figureOf(s, e)}${s.overrides.includes(e.driver.id) ? ", approved as planned" : ""})`);
-    const parts = [k.fixableWaste > 0 && `${usd(k.fixableWaste)} of fixable waste`, declinedW > 0 && `${usd(declinedW)} of waste you declined to fix`, k.waitingOnOwner > 0 && `${usd(k.waitingOnOwner)} waiting on the dev tools team`, growth.length > 0 && `new work that is producing results: ${growth.join(", ")}`].filter((x): x is string => !!x);
-    const list = parts.length < 3 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
-    return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}, ${usd100(f.p50 - f.pool)} over. It comes from ${list}.${nextStep(s, sel)}`, askShown || declinedW > 0 ? [...base, { tool: "explain_overage", input: { group: g } }] : base);
+    const o = overageOf(s, g);
+    return plan(`${GROUPS[g].name} is forecast at ${usd100(f.p50)} against ${usd(f.pool)}, ${usd100(f.p50 - f.pool)} over. ${o.text}${nextStep(s, sel)}`, o.askShown || o.declinedW > 0 ? [...base, { tool: "explain_overage", input: { group: g } }] : base);
   }
 
   if (/do nothing/.test(p)) {

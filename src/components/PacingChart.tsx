@@ -480,7 +480,7 @@ function DailySummary({ data, pace, team, legend = false, none = false }: { data
       {none ? <p className="text-ink">Nobody&apos;s runs are slowed this month.</p> : (
         <p className="text-ink">
           From today, Claude{" "}
-          <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours, so fewer people hit a hard stop. The person sees a note when it happens.">slows</Term>{" "}
+          <Term def="Slowed runs still finish: they move to a cheaper Claude model, take a short wait, or are held a few hours. The person sees a note when it happens.">slows</Term>{" "}
           {share100} of {team ? `${team}'s ` : ""}runs (a cheaper model, a short wait or held a few hours).
         </p>
       )}

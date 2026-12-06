@@ -14,6 +14,8 @@ export interface Recap {
   budgetAdded: number;
   approved: string[];
   waiting: { owner: string; fix: string; amount: number }[];
+  /** Fixes sent to their owner: counted as saved, but the owner still makes them. */
+  sent: { owner: string; fix: string }[];
   declined: number;
   rules: number;
   /** In the all-teams recap, each team's own figures: budgets are set and approved per team, so the totals alone can
@@ -35,6 +37,7 @@ export function recapOf(demo: DemoState, group: GroupSelection): Recap {
     budgetAdded: Math.max(0, now.pool - start.pool),
     approved: rows.filter((r) => r.state === "overridden").map((r) => r.driver.label),
     waiting: rows.filter((r) => r.state === "sent").map((r) => ({ owner: ownerOf(r.driver.id)?.short ?? "its owner", fix: FIX_NAME[r.driver.id] ?? "the fix", amount: r.recoverable })),
+    sent: (demo.handedOff ?? []).filter((id) => rows.some((r) => r.driver.id === id)).map((id) => ({ owner: ownerOf(id)?.short ?? "its owner", fix: FIX_NAME[id] ?? "the fix" })),
     declined: rows.filter((r) => r.state === "declined").length,
     rules: demo.rules?.length ?? 0,
     teams: group === "all" ? GROUP_IDS.map((g) => ({ name: GROUPS[g].name, lands: forecast(demo, g).p50, budget: forecast(demo, g).pool, budgetBefore: forecast(initialState(demo.scenarioId), g).pool })) : undefined,
@@ -42,7 +45,7 @@ export function recapOf(demo: DemoState, group: GroupSelection): Recap {
 }
 
 /** What the owner's fix is called, as the headline says it ("the dev tools team's cache fix"). */
-const FIX_NAME: Record<string, string> = { "a-cache": "the cache fix", "a-connector": "the connector fix", "a-subagents": "the subagent model change" };
+const FIX_NAME: Record<string, string> = { "a-cache": "the reuse fix", "a-connector": "the connector fix", "a-subagents": "the subagent model change" };
 
 /** What is still true once nothing is left for the admin: over budget until an owner's fix ships, or still over.
  *  `subject` is "It" where the team was just named. */
@@ -65,10 +68,14 @@ export function whatNext(r: Recap): string {
   // Three sentences at most, like every answer.
   return [
     stillTrue(r),
-    r.waiting.length ? "You'll see it here when they ship it, and nothing else needs you this month." : "Nothing else needs you this month.",
+    r.waiting.length ? "You'll see it here when they ship it, and nothing else needs you this month."
+      // A fix sent to its owner counts as saved, but it is theirs to make: "nothing else needs you" is about the admin.
+      : r.sent.length ? `${cap(r.sent.map((x) => `${x.fix} is with ${x.owner}`).join(" and "))}, and nothing else needs you this month.` : "Nothing else needs you this month.",
     `Anything new, such as another source of waste, shows up here as a recommendation${r.rules ? ", and your saved rules carry over to next month" : ""}.`,
   ].filter(Boolean).join(" ");
 }
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** The short form, for the line where the recommendations were: what, if anything, is still to come. */
 export function doneLine(r: Recap): string {

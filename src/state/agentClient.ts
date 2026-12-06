@@ -27,7 +27,12 @@ export function previousTurn(messages: ChatMessage[]): { q: string; a: string } 
   const main = messages.filter((m) => !m.anchor);
   const i = main.findLastIndex((m) => m.role === "assistant" && m.run?.status === "done" && !!m.text);
   const q = i < 0 ? undefined : main.slice(0, i).findLast((m) => m.role === "user" && !!m.text)?.text;
-  return q ? { q: clip(q, 500), a: clip(main[i].text!, 1_200) } : undefined;
+  if (!q) return undefined;
+  // What the page did after that answer (an approval, an apply), first sentence each: round 41's "What happens next?"
+  // after the brief was approved said "on budget once the budget owner approves the brief", from the answer before it.
+  const since = main.slice(i + 1).filter((m) => m.role === "assistant" && !m.run && !!m.text).map((m) => m.text!.split(/(?<=\.)\s/)[0]);
+  const after = since.length ? clip(` Since then, on this page: ${since.join(" ")}`, 400) : "";
+  return { q: clip(q, 500), a: clip(main[i].text!, 1_200 - after.length) + after };
 }
 
 /** The request the server sees. A run started early and the run the admin clicks send the same body, so the same body

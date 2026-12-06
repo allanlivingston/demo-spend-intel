@@ -54,7 +54,8 @@ describe("recap", () => {
     const ask = (demo: DemoState) => offlinePlan({ agent: "chat", prompt: "What happens next?", demo, group: "pe", pinned: [] }).text;
     const over = { ...initialState("A"), appliedFixes: ["a-connector", "a-subagents"], handedOff: ["a-cache"] };
     expect(ask(over)).toBe(whatNext(recapOf(over, "pe")));
-    expect(ask(over)).toMatch(/^Nothing else needs you this month\./);
+    // A fix sent to its owner counts as saved, and is still theirs to make (round 41: Live said "no one else has to act").
+    expect(ask(over)).toMatch(/^The reuse fix is with the dev tools team, and nothing else needs you this month\./);
     expect(ask({ ...over, appliedFixes: [...over.appliedFixes, "a-cache"], handedOff: [] })).toMatch(/^Nothing else needs you this month\./);
     // With something still open, that comes first.
     expect(ask(initialState("C"))).toMatch(/Next step: fix the waste\.$/);

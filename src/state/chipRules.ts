@@ -47,7 +47,7 @@ export function isSuperseded(m: ChatMessage, messages: ChatMessage[]): boolean {
 
 const ask = (q: string, context?: string[]): ChipSpec => ({ text: q, action: { type: "ask", q, context } });
 
-const SHORT: Record<string, string> = { "a-subagents": "background helper tasks", "a-connector": "Jira link", "a-cache": "lost reuse" };
+const SHORT: Record<string, string> = { "a-subagents": "background helper tasks", "a-connector": "Jira link", "a-cache": "redone work" };
 
 /** The agent run behind a recommendation's Fix it / Fund it button. */
 export function runFor(r: BreakdownRow): StartRun {
