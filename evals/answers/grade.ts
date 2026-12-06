@@ -38,7 +38,7 @@ export const JUDGE_METRICS = [
 /** The page's next step for the case's state. */
 export const stepFor = (c: EvalCase): Verdict => nextAction({ ...initialState(c.scenario), ...SETUPS[c.setup] }, c.about ?? c.group).verdict;
 
-const SAYS_DONE = /\bnothing (else |more )?(is )?(left )?(for you )?to do\b|\bnothing (else )?needs you\b|\bnothing is left for you\b|\byou('re| are) (all )?(done|set)\b|\bno (further |more )?action\b/i;
+const SAYS_DONE = /\bnothing (else |more )?(is )?(left )?(for you )?to do\b|\bnothing (else )?needs (you|doing)\b|\bnothing is left for you\b|\byou('re| are) (all )?(done|set)\b|\bno (further |more )?action\b/i;
 const SAYS_FIX = /\b(apply|approve) (the |all |your )?(waste |remaining |open )?fix(es)?\b|\bfix (all |the rest of )?(the )?waste\b|\bfix it\b/i;
 const SAYS_FUND = /\b(draft|send) the (budget owner )?brief\b|\bask the budget owner for\b/i;
 

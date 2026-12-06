@@ -54,7 +54,7 @@ const usd = (s: string) => {
 const w = (s: string) => new RegExp(s, "i");
 /** Names fixing the waste as the thing to do ("Start by fixing the waste", "Apply the helper task fix"), not just a figure the fixes reach. */
 const FIX_STEP = w("\\b(fix|apply|approve|stop|move)\\b[^.]{0,60}\\b(waste|fix|fixes|changes|Jira|retr|helper|Sonnet|connector)|\\bfix it\\b|\\bstart (with|by)");
-const NOTHING_LEFT = w("nothing (else|more|is left|left)|no more|nothing to do|all done|^no\\b");
+const NOTHING_LEFT = w("nothing (else|more|is left|left)|no more|nothing (to do|needs (doing|you))|all done|^no\\b");
 
 /** Claims the product no longer makes (it slows spend; hard stops are a last resort). */
 const OLD_CLAIMS = [
