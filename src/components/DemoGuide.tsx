@@ -10,7 +10,7 @@ import { cx } from "./ui";
 export const GUIDE_CHIPS = [
   "What problem does this solve, and for whom?",
   "What does the app do?",
-  "Why slow spend instead of cutting people off?",
+  "Why a chat instead of a dashboard?",
   "What research backs this up?",
   "What are the steps?",
   "How does Claude fit in?",
@@ -20,6 +20,7 @@ export const GUIDE_CHIPS = [
   "How do companies handle AI cost overruns today?",
   "Is AI ROI really that hard to measure?",
   "Why borrow pacing from advertising?",
+  "Why slow spend instead of cutting people off?",
   "What does Anthropic recommend for Claude spend?",
   "Are runaway agents a real cost problem?",
 ];

@@ -3,7 +3,7 @@
 Answers to questions an admin asks inside the app. Each section is one question. The chat's `lookup_faq` tool and offline mode read this file.
 
 ## What is Spend Intelligence?
-A way to keep a company's Claude spend on budget with as little disruption as possible. It shows where each team's spend will end the month, what is pushing it up, and gives one of two answers: fix it (spend that produced nothing) or fund it (new work that is producing results). Claude drafts the change; nothing happens until you approve it.
+A way to keep each team's Claude spend on budget. It shows where each team's spend will end the month, what is pushing it up, and gives one of two answers: fix it (spend that produced nothing) or fund it (new work that is producing results). Claude drafts the change; nothing happens until you approve it.
 
 ## Why pacing instead of caps?
 A monthly limit per person doesn't control spend, it only decides who gets stopped, and it picks the wrong people. A broken connector keeps spending under everyone's limit, while the engineers getting the most done hit their limit first. This app looks at what the spend is producing before deciding what to do.
@@ -12,7 +12,7 @@ A monthly limit per person doesn't control spend, it only decides who gets stopp
 With a plain monthly limit, people run at full speed and then get cut off, usually near the end of the month. Here, a team's expected overrun is spread evenly over every working day from day 1. A small share of runs move to a cheaper model (the work still gets done), some take a short wait, and some are held a few hours. Spend with the least evidence of results is slowed first, and work producing results is protected longest, so you have time to fund it. Some work can still be disrupted if demand keeps outrunning the budget; a hard stop is the last resort, not the first. The line under the chart says how much is slowed from today; the Daily tab shows each day's spend with the slowed share on top.
 
 ## How do we know this pacing is any good?
-We replay the last six months three ways: plain monthly limits, an even monthly allowance, and this app's approach. Then we check simple things: did spend end where we said it would, how much work was held up and when, how far each month ended from budget, and how much got done per $1,000. None of this needs us to know what any single task was worth.
+We replay the last six months three ways: plain monthly limits, an even monthly allowance, and this app's approach. Then we check simple things: did spend end where we said it would, how much work was held up and when, how far each month ended from budget, and how much got done per $1,000.
 
 ## Why not measure the value of each task?
 Results show up late (code is merged days later, and checking that it lasted takes a month), several people and tools share the credit, and each task has little data. Team-level numbers build up much faster, so the app works from those, and leans more on each piece of work's own results as they come in.
@@ -44,7 +44,7 @@ They have 31 merged pull requests and 212 tests that now pass, so the work is sh
 ## How are workstreams identified?
 From things the company already tracks, never from what people type: team groups from the company directory (for example, the payments team), the code project a Claude Code session runs in, and project tags when a team chooses to share them. Budget moves between pieces of work, never between named people.
 
-## What is proposed changes?
+## What are proposed changes?
 The settings Claude suggests changing (which model runs which tasks, how often failing calls retry), shown before and after, with the savings and the new end-of-month figure. Changes you can make are under "You can apply now"; changes that belong to another team are under "Needs the dev tools team" and are sent to them when you apply.
 
 ## What is a rebalance?
@@ -66,7 +66,7 @@ The waste keeps running to the end of the month, the team goes over budget, and 
 No. It only uses billing and usage numbers. The prompt cache problem, for example, was found from cache usage numbers, not from what any prompt says, so it works even for companies that don't let Anthropic keep any data.
 
 ## What are the Users and Agents tabs?
-Users lists everyone on the team, with the people who need attention first: spend so far, where they end the month and whether they are slowed. Anyone over their monthly limit shows "Over limit" first. While the team is over budget the new engineers show "Over limit · protected"; once the budget owner approves the increase they show "Funded", and nobody is slowed. Agents lists spend that runs on its own (Claude Code helpers, connectors to other tools, scheduled runs) with what each costs this month and whether it is running or fixed; waste shows what its fix saves, the same figure as its card. Ask Claude about any row.
+Users lists everyone on the team, with the people who need attention first: spend so far, where they end the month and whether they are slowed. Anyone over their monthly limit shows "Over limit" first. While the team is over budget the new engineers show "Over limit · protected"; once the budget owner approves the increase they show "Funded". Once the team is on budget, nobody is slowed. Agents lists spend that runs on its own (Claude Code helpers, connectors to other tools, scheduled runs) with what each costs this month and whether it is running or fixed; waste shows what its fix saves, the same figure as its card. Ask Claude about any row.
 
 ## What do people see about their own spend?
 A short private note, only to them, never shared with the team. Someone who is slowed sees what share of their runs now use Sonnet or take a short wait, "so nobody is cut off"; a new engineer over their limit sees "You're past your share, but your work is shipping, so you won't be slowed." Hover over someone's status in the Users tab to see their note.
@@ -75,13 +75,13 @@ A short private note, only to them, never shared with the team. Someone who is s
 No. Spend is shown per person, as in the Claude Enterprise console, but results like merged PRs and passing tests are counted for the team and the piece of work, not for each person. That addresses people's concerns about being measured one by one, and budget moves between pieces of work, never between named people.
 
 ## Can I decline a recommendation?
-Yes. Press Decline on the recommendation card or under a draft, or type "decline it". The card leaves the row; it stays in the forecast but isn't suggested again. Undo, or the "declined" link above the cards, brings it back. Declines are logged in Activity.
+Yes. Press Decline on the recommendation card or under a draft. The card stays in the row marked Declined, with Undo to bring it back; it stays in the forecast but isn't suggested again this month. Claude asks why, and a reason that will hold next month can become a rule. Declines are logged in Activity.
 
 ## What is Activity?
-A list of everything approved, applied, sent or undone, with who did it and when. You can copy it as a spreadsheet.
+A list of everything approved, applied, sent or undone, with who did it and when. You can copy it as CSV.
 
 ## What is offline replay?
-A demo setting. Claude's earlier answers are replayed against today's numbers instead of calling Claude live, and questions are answered from this FAQ. Every number is still calculated fresh.
+A demo setting. Claude's earlier answers are replayed against today's numbers instead of calling Claude live, and other questions are answered from this FAQ when it covers them. Every number is still calculated fresh.
 
 ## Which Claude models does it use?
 Haiku for quick answers, Sonnet when Claude looks into a problem and drafts a fix, and Opus only when you pick it in the model menu by the message box or click Ask Opus on an answer. The app picks models the same way it suggests your teams do.
