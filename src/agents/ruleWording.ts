@@ -22,7 +22,7 @@ const SCHEMA = Object.fromEntries(Object.entries(z.toJSONSchema(Wording)).filter
 const SYSTEM = `You word preference rules for the admin of a company's Claude spend. Each rule covers one kind of change for one team.
 Write one sentence per level, each starting "For <team>," and under 22 words, in plain everyday words.
 Levels: allow = the app makes this kind of change without asking; ask = the app asks the admin first; skip = the app stops suggesting it.
-Name the kind of change concretely, using the example change you are given, but cover the kind, not only that one example.
+Name the kind of change concretely, using the example change you are given, but cover the kind, not only that one example. Keep the kind exactly as wide as given: never widen it to other work ("any other work", "like chat or coding").
 No figures, no product jargon, no dashes. Leave "allow" empty when told it isn't offered.`;
 
 export interface WordRuleInput { rule: PrefRule; decision: "declined" | "applied"; reason?: string }
@@ -40,14 +40,14 @@ function userPrompt({ rule, decision, reason }: WordRuleInput): string {
   ].filter(Boolean).join("\n");
 }
 
-/** Keep only sentences that pass: right team, short, plain. */
+/** Keep only sentences that pass: right team, short, plain, and no wider than the kind of change ("any other work"). */
 export function checkWording(rule: PrefRule, w: z.infer<typeof Wording>): Partial<Record<RuleLevel, string>> | undefined {
   const team = GROUPS[rule.groupId].name;
   const out: Partial<Record<RuleLevel, string>> = {};
   for (const level of ["allow", "ask", "skip"] as const) {
     if (level === "allow" && !canAllow(rule.topic)) continue;
     const s = w[level]?.trim().replace(/\s+/g, " ");
-    const ok = s && s.startsWith(`For ${team},`) && s.length <= 170 && s.split(" ").length <= 26 && !/[–—]|\d/.test(s) && !jargonIn(s).length;
+    const ok = s && s.startsWith(`For ${team},`) && s.length <= 170 && s.split(" ").length <= 26 && !/[–—]|\d/.test(s) && !jargonIn(s).length && !/\b(any|all) (other )?work\b|\bother work\b/i.test(s);
     if (!ok) return undefined; // all levels or none, so the picker never mixes two voices
     out[level] = s.endsWith(".") ? s : `${s}.`;
   }

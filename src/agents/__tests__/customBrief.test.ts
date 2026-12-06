@@ -24,7 +24,7 @@ test("no amount, or the full amount, is the usual brief", () => {
   expect(draftCfoBrief(fixed, "pe", 6_100)).toEqual(draftCfoBrief(fixed, "pe"));
 });
 
-test("the tool takes the amount and gives work at risk with and without it", () => {
+test("the tool takes the amount and gives what the brief card shows, with no work-at-risk figure", () => {
   const artifacts: never[] = [];
   const r = callTool({ demo: fixed, group: "pe", artifacts }, "draft_cfo_brief", { amount: 2_000 });
   expect(r.isError).toBe(false);
@@ -32,7 +32,9 @@ test("the tool takes the amount and gives work at risk with and without it", () 
   expect(d.requested).toBe(2_000);
   expect(d.admins_own_amount).toBe(true);
   expect(d.full_request_would_be).toBe(6_100);
-  expect(d.work_at_risk_with_it as number).toBeLessThan(d.work_at_risk_without_it as number);
+  expect(d).toMatchObject({ current_budget: 40_000, new_budget: 42_000 });
+  // No card in the default view shows work at risk, so the brief's answer has no such figure to quote.
+  expect(JSON.stringify(d)).not.toMatch(/risk/);
   expect(artifacts).toHaveLength(1);
 });
 

@@ -38,10 +38,23 @@ const r = (n: number) => Math.round(n);
 const isNewEngineers = (d: { cohort?: string; groupId: string }) => d.cohort === "new" && d.groupId === "pe";
 const r100 = (n: number) => Math.round(n / 100) * 100;
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-const GroupArg = z.enum(["pe", "fpa", "mkt", "all"]).describe("SCIM group: pe = Platform Engineering, fpa = FP&A, mkt = Marketing, all = All Enterprise. Leave out to use the team the admin is viewing.");
+const GroupArg = z.enum(["pe", "fpa", "mkt", "all"]).describe("SCIM group: pe = Platform Engineering, fpa = FP&A, mkt = Marketing, all = all teams. Leave out to use the team the admin is viewing.");
 const focus = (ctx: ToolContext, g?: unknown): GroupSelection => (typeof g === "string" ? (g as GroupSelection) : ctx.group);
 const single = (g: GroupSelection): GroupId => (g === "all" ? "pe" : g);
 const WORKSTREAM_ID = (u: { groupId: GroupId; workstream: string }) => WORKSTREAMS.find((w) => w.groupId === u.groupId && w.name === u.workstream)?.id;
+/** A cause by the name and evidence its card shows ("Jira link stuck retrying", "the Jira login is being refused"), so an
+ *  answer never brings in words the page doesn't use ("subagents", "create_issue returns 401"). */
+const nameOf = (d: { label: string; plain?: string }) => d.plain ?? d.label;
+const evidenceOf = (d: { evidence: string[]; plainEvidence?: string[] }) => d.plainEvidence ?? d.evidence;
+/** The budget before the budget owner's approved increase, and the increase, when there is one. */
+function raise(demo: DemoState, g: GroupSelection) {
+  if (g === "all" || demo.budgetRevisions[g] === undefined) return {};
+  const rest = { ...demo.budgetRevisions };
+  delete rest[g];
+  const before = forecast({ ...demo, budgetRevisions: rest }, g).pool;
+  const now = forecast(demo, g).pool;
+  return now !== before ? { budget_before_increase: r(before), approved_increase: r(now - before) } : {};
+}
 
 function landing(demo: DemoState, g: GroupSelection) {
   const f = forecast(demo, g);
@@ -62,9 +75,10 @@ export const TOOLS: ToolDef[] = [
       const openWaste = breakdown(ctx.demo, g).rows.filter((x) => x.driver.kind === "waste" && x.state === "open");
       const byOwner = r(openWaste.filter((x) => ownerOf(x.driver.id)).reduce((s, x) => s + x.recoverable, 0));
       const data = {
-        group: g === "all" ? "All Enterprise" : GROUPS[g].name,
+        group: g === "all" ? "All teams" : GROUPS[g].name,
         day: 18, days_in_month: 30,
         ...landing(ctx.demo, g),
+        ...raise(ctx.demo, g),
         actual_to_date: r(f.actualToDate),
         over_original_forecast_pct: Math.round(f.overForecastPct * 1000) / 10,
         sd_off_pace: Math.round(k.nudge.d * 10) / 10,
@@ -89,24 +103,25 @@ export const TOOLS: ToolDef[] = [
       const g = focus(ctx, a.group);
       const b = breakdown(ctx.demo, g);
       const drivers = b.rows.map((x) => ({
-        id: x.driver.id, label: x.driver.label, kind: x.driver.kind, confidence: confidenceOf(x.driver).level, confidence_reason: confidenceOf(x.driver).reason, side: x.side, state: x.state,
+        id: x.driver.id, label: nameOf(x.driver), kind: x.driver.kind, confidence: confidenceOf(x.driver).level, confidence_reason: confidenceOf(x.driver).reason, side: x.side, state: x.state,
         // The new engineers are described by what it takes to fund them (the card's, headline's and brief's figure),
         // never by what they add from today, which reads as a second, different amount.
         ...(isNewEngineers(x.driver) ? {} : { projected_to_month_end: x.projected, sunk_so_far: x.sunk, cost_this_month: Math.round((x.sunk + x.projected) / 100) * 100 }),
         recoverable: x.recoverable,
         ...(x.driver.kind === "waste" ? { applied_by: ownerOf(x.driver.id)?.name ?? "admin, on approval" } : {}),
+        ...((ctx.demo.handedOff ?? []).includes(x.driver.id) ? { sent_to: ownerOf(x.driver.id)?.name ?? "its owner" } : {}),
         ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : {}),
-        confidence_weighted_roi: Math.round(x.roiWeighted * 100) / 100, evidence: x.driver.evidence, start_day: x.driver.startDay,
+        confidence_weighted_roi: Math.round(x.roiWeighted * 100) / 100, evidence: evidenceOf(x.driver), start_day: x.driver.startDay,
       }));
       return {
         data: {
           hurdle_rate: b.hurdle, underspend_recommended: b.underspend, unclassified_aggregate: b.unclassified,
           // Without this, a fixed driver's month-end figure reads as a cause of the overage.
-          note: "A driver whose state is applied is already fixed, so it is no longer a cause of the overage. One whose state is sent is still a cause until its owner ships the fix. The figures for open and sent drivers are already inside the forecast, not on top of it. For waste, give recoverable (what the fix saves, the figure the app shows), not projected_to_month_end (what it costs if left alone).",
+          note: "A driver whose state is applied is already fixed, so it is no longer a cause of the overage; with sent_to, its owner got the code fix rather than the admin applying it, and it counts as saved. One whose state is sent is still a cause until its owner ships the fix. The figures for open and sent drivers are already inside the forecast, not on top of it. For waste, give recoverable (what the fix saves, the figure the app shows), not projected_to_month_end (what it costs if left alone).",
           drivers,
         },
         // The steps line uses the cards' names and figures; new work has no figure here (the ask is its one figure).
-        summary: drivers.length ? drivers.map((d, i) => `${b.rows[i].driver.plain ?? d.label}: ${d.state === "applied" ? "fixed" : d.state === "sent" ? "sent to its owner" : d.state === "overridden" ? "approved as planned" : d.state === "declined" ? "declined" : d.kind === "waste" ? `fix saves ${usd(d.recoverable)}` : "new work"}`).join("; ") : "No drivers off forecast",
+        summary: drivers.length ? drivers.map((d) => `${d.label}: ${d.state === "applied" ? "fixed" : d.state === "sent" ? "sent to its owner" : d.state === "overridden" ? "approved as planned" : d.state === "declined" ? "declined" : d.kind === "waste" ? `fix saves ${usd(d.recoverable)}` : "new work"}`).join("; ") : "No drivers off forecast",
       };
     },
   },
@@ -185,14 +200,14 @@ export const TOOLS: ToolDef[] = [
     run: (ctx, a) => {
       const art = draftPolicyDiff(ctx.demo, "pe", a.driver_ids as string[] | undefined);
       ctx.artifacts.push(art);
-      // The admin applies their own rows; rows with an owner are sent to that owner and only count once shipped.
-      const mineIds = art.rows.filter((x) => !ownerOf(x.driverId)).map((x) => x.driverId);
-      const afterMine = forecast({ ...ctx.demo, appliedFixes: [...ctx.demo.appliedFixes, ...mineIds] }, "pe");
+      // The admin applies their own rows; a row with an owner is sent to that owner on approval, and a fix sent to its
+      // owner counts as saved. So the forecast after it is the card's: every row in.
+      const owned = art.rows.filter((x) => ownerOf(x.driverId));
       return { data: {
         drafted: "policy_diff", card_name: "Proposed changes", total_savings: art.total,
         rows: art.rows.map((x) => ({ control: x.control, after: x.after, savings: x.savings, applied_by: ownerOf(x.driverId)?.name ?? "admin, on approval" })),
-        p50_before: r(art.before.p50), p50_after_admin_changes: r(afterMine.p50), status_after_admin_changes: afterMine.status,
-        ...(mineIds.length < art.rows.length ? { p50_after_owner_fix_too: r(art.after.p50) } : {}),
+        p50_before: r(art.before.p50), p50_after: r(art.after.p50), status_after: art.after.status,
+        ...(owned.length ? { note: `On approval, the admin's rows are applied and ${owned.map((x) => ownerOf(x.driverId)!.name).join(" and ")} gets the code fix. A fix sent to its owner counts as saved, so p50_after counts every row, as the card does.` } : {}),
       }, summary: `Drafted proposed changes: ${art.rows.length} ${art.rows.length === 1 ? "change" : "changes"}, saves ${usd(art.total)}` };
     },
   },
@@ -220,14 +235,13 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "draft_cfo_brief",
-    description: "Draft a budget owner brief requesting a budget increase backed by evidence, the planned spend approval rate and work at risk. Omit amount to ask for what is left once every fix is in; pass amount when the admin names their own figure (for example 'ask for $2,000'), in this message or, for 'draft that', in the previous turn. waste_still_to_fix is waste not fixed yet: the forecast stays over until it is.",
+    description: "Draft a budget owner brief requesting a budget increase backed by evidence. Omit amount to ask for what is left once every fix is in; pass amount when the admin names their own figure (for example 'ask for $2,000'), in this message or, for 'draft that', in the previous turn. waste_still_to_fix is waste not fixed yet: the forecast stays over until it is.",
     shape: { amount: z.number().positive().optional().describe("The increase the admin asked for, in dollars. Omit for the full request.") },
     phase: "Drafted the change",
     run: (ctx, a) => {
       const art = draftCfoBrief(ctx.demo, "pe", typeof a.amount === "number" ? a.amount : undefined);
       ctx.artifacts.push(art);
-      const atRiskAfter = throttle({ ...ctx.demo, budgetRevisions: { ...ctx.demo.budgetRevisions, pe: art.newBudget } }, "pe").value;
-      return { data: { drafted: "cfo_brief", card_name: "Budget owner brief", requested: art.requested, new_budget: art.newBudget, p50: r(art.p50), p90: r100(art.p90), status_after: art.statusAfter, override_rate_pct: Math.round(art.overrideRate * 100), work_at_risk_without_it: art.throttledAvoided, work_at_risk_with_it: atRiskAfter, new_work_to_fund: art.fund - (art.declinedWaste ?? 0), declined_waste_in_request: art.declinedWaste ?? 0, waiting_on_owner: art.waiting ?? 0, covers: art.covers, ...(art.fix > 0 ? { waste_still_to_fix: art.fix } : {}), ...(art.full !== undefined ? { admins_own_amount: true, full_request_would_be: art.full } : {}) }, summary: `Drafted a budget owner brief: ask for ${usd(art.requested)} more (budget to ${usd(art.newBudget)})` };
+      return { data: { drafted: "cfo_brief", card_name: "Budget owner brief", requested: art.requested, current_budget: r(art.currentBudget), new_budget: art.newBudget, p50: r(art.p50), p90: r100(art.p90), status_after: art.statusAfter, new_work_to_fund: art.fund - (art.declinedWaste ?? 0), declined_waste_in_request: art.declinedWaste ?? 0, waiting_on_owner: art.waiting ?? 0, covers: art.covers, ...(art.fix > 0 ? { waste_still_to_fix: art.fix } : {}), ...(art.full !== undefined ? { admins_own_amount: true, full_request_would_be: art.full } : {}) }, summary: `Drafted a budget owner brief: ask for ${usd(art.requested)} more (budget to ${usd(art.newBudget)})` };
     },
   },
   {
@@ -260,7 +274,7 @@ TOOLS.push({
   run: (ctx, a) => {
     const u = findUser(ctx.demo, String(a.user));
     if (!u) return { data: { error: "No such user" }, summary: "User not found" };
-    const growth = driverEffects(ctx.demo, u.groupId).filter((e) => e.driver.kind === "growth" && e.driver.workstreamId === WORKSTREAM_ID(u)).map((e) => ({ driver: e.driver.label, evidence: e.driver.evidence, confidence: confidenceOf(e.driver).level }));
+    const growth = driverEffects(ctx.demo, u.groupId).filter((e) => e.driver.kind === "growth" && e.driver.workstreamId === WORKSTREAM_ID(u)).map((e) => ({ driver: nameOf(e.driver), evidence: evidenceOf(e.driver), confidence: confidenceOf(e.driver).level }));
     const pm = pacing(ctx.demo, u.groupId).members.find((m) => m.id === u.id);
     const o = pm ? null : overLimitOf(ctx.demo, u);
     const pacingStatus = pm ? `${Math.round(pm.trim * 100)}% of runs slowed from day ${TODAY + 1} (${Math.round(pm.hardShare * 100)}% held a few hours)`
@@ -280,7 +294,7 @@ TOOLS.push({
     const w = WORKSTREAMS.find((x) => x.name.toLowerCase() === name);
     if (!w) return { data: { error: "No such workstream" }, summary: "Workstream not found" };
     const p = workstreamPaces(ctx.demo, w.groupId).find((x) => x.ws.id === w.id)!;
-    const drivers = driverEffects(ctx.demo, w.groupId).filter((e) => e.driver.workstreamId === w.id).map((e) => ({ driver: e.driver.label, kind: e.driver.kind, ...(isNewEngineers(e.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : { adds: e.forward }), fixed: e.fixed, confidence: confidenceOf(e.driver).level }));
+    const drivers = driverEffects(ctx.demo, w.groupId).filter((e) => e.driver.workstreamId === w.id).map((e) => ({ driver: nameOf(e.driver), kind: e.driver.kind, ...(isNewEngineers(e.driver) ? { budget_needed_to_fund_them: newWorkFunding(ctx.demo) } : { adds: e.forward }), fixed: e.fixed, confidence: confidenceOf(e.driver).level }));
     return { data: { name: w.name, lands_at: Math.round(p.landing), target: p.target, over_target_by: Math.max(0, Math.round(p.landing - p.target)), spent_to_date: Math.round(p.actualToDate), people_blocked: p.membersBlocked, confidence: levelOfTier(p.tier), drivers, evidence: (() => { const e = evidenceAge(ctx.demo, w.id); return { behind_estimate: e.label, own_data_weight_pct: Math.round(e.ownWeight * 100), team_average_weight_pct: 100 - Math.round(e.ownWeight * 100), new_work: e.isNew, results_still_arriving: e.settles, protected_ramp: e.protectedRamp }; })() }, summary: `${w.name}: forecast ${usd(p.landing)} of ${usd(p.target)}` };
   },
 }, {
@@ -340,15 +354,15 @@ function causeOf(x: Row, demo: DemoState, g: GroupSelection) {
     // A fix with its owner: what shipping it does, so the answer never has to guess (it may still leave the team over).
     const shipped = x.state === "sent" ? forecast({ ...demo, appliedFixes: [...demo.appliedFixes, x.driver.id], handedOff: demo.handedOff.filter((id) => id !== x.driver.id) }, g) : null;
     return {
-      what: x.driver.label, kind: "waste", fix_saves_by_month_end: r(x.recoverable),
+      what: nameOf(x.driver), kind: "waste", fix_saves_by_month_end: r(x.recoverable),
       who_acts: x.state === "sent" ? `${owner ?? "its owner"}: the fix is with them` : x.state === "declined" ? "nobody: you declined this fix" : owner ? `${owner}, once you send them the fix` : "you, on approval",
       ...(shipped ? { lands_at_once_shipped: r(shipped.p50), ...(shipped.p50 > shipped.pool ? { still_over_by_then: r(shipped.p50 - shipped.pool) } : { under_budget_by_then: r(shipped.pool - shipped.p50) }) } : {}),
     };
   }
   return {
-    what: x.driver.label, kind: "new work", ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(demo) } : { costs_to_month_end: r(x.projected) }), not_waste: "This is new work, not waste: none of it is recoverable.",
+    what: nameOf(x.driver), kind: "new work", ...(isNewEngineers(x.driver) ? { budget_needed_to_fund_them: newWorkFunding(demo) } : { costs_to_month_end: r(x.projected) }), not_waste: "This is new work, not waste: none of it is recoverable.",
     who_acts: isAdvanced() ? "you: move unused budget to it, or ask the budget owner for more" : "you: ask the budget owner to fund it (the budget owner brief)",
-    confidence: confidenceOf(x.driver).level, evidence: x.driver.evidence,
+    confidence: confidenceOf(x.driver).level, evidence: evidenceOf(x.driver),
   };
 }
 
@@ -368,9 +382,9 @@ function overlapOf(demo: DemoState, g: GroupId) {
     // One sentence, so the results stay with the whole group they belong to, not the ones over their limit.
     // Results, caveats and the confidence rating as separate sentences, so a caveat isn't read as the confidence.
     ...(growth && n.newOver ? { about_the_new_engineers: (() => {
-      const results = growth.driver.evidence.filter((e) => /\d/.test(e));
-      const caveats = growth.driver.evidence.filter((e) => !/\d/.test(e)).map((e) => e[0].toUpperCase() + e.slice(1) + ".");
-      return [`${n.newOver} of the ${n.over} over their limit are new engineers.`, `The results so far belong to all ${growth.driver.label} together, not only those over their limit: ${results.join(", ")}.`, ...caveats, `Confidence that this spend is paying off: ${confidenceOf(growth.driver).level}.`].join(" ");
+      const results = evidenceOf(growth.driver).filter((e) => /\d/.test(e));
+      const caveats = evidenceOf(growth.driver).filter((e) => !/\d/.test(e)).map((e) => e[0].toUpperCase() + e.slice(1) + ".");
+      return [`${n.newOver} of the ${n.over} over their limit are new engineers.`, `The results so far belong to all ${nameOf(growth.driver)} together, not only those over their limit: ${results.join(", ")}.`, ...caveats, `Confidence that this spend is paying off: ${confidenceOf(growth.driver).level}.`].join(" ");
     })() } : {}),
     under_pacing: {
       people_slowed_or_held: n.slowed, of_them_over_their_limit: n.overSlowed, new_engineers_slowed: n.newSlowed, people_cut_off: p.blocked,
@@ -392,8 +406,8 @@ const SHAPED_TOOLS: ToolDef[] = [
       const rows = breakdown(ctx.demo, g).rows;
       const open = rows.filter((x) => x.state === "open" || x.state === "sent" || x.state === "declined");
       const data = {
-        team: g === "all" ? "All Enterprise" : GROUPS[g].name,
-        lands_at: r(f.p50), budget: r(f.pool), high_case: r100(f.p90), status: f.status,
+        team: g === "all" ? "All teams" : GROUPS[g].name,
+        lands_at: r(f.p50), budget: r(f.pool), ...raise(ctx.demo, g), high_case: r100(f.p90), status: f.status,
         ...(f.p50 > f.pool ? { over_by: r(f.p50 - f.pool) } : { under_by: r(f.pool - f.p50) }),
         open_causes: open.map((x) => causeOf(x, ctx.demo, g)),
         open_waste_total: r(open.filter((x) => x.driver.kind === "waste").reduce((t, x) => t + x.recoverable, 0)),
@@ -402,17 +416,18 @@ const SHAPED_TOOLS: ToolDef[] = [
           return { short_by: r(f.p50 - f.pool), the_brief_asks_for: r(b.requested), new_budget: r(b.newBudget), what_it_covers: b.covers };
         })() } : {}),
         who_does_what: (() => {
-          const part = (xs: Row[], name = (x: Row) => x.driver.label) => ({ items: xs.map(name), total: r(xs.reduce((t, x) => t + (x.driver.kind === "waste" ? x.recoverable : isNewEngineers(x.driver) ? newWorkFunding(ctx.demo) : x.projected), 0)) });
+          const part = (xs: Row[], name = (x: Row) => nameOf(x.driver)) => ({ items: xs.map(name), total: r(xs.reduce((t, x) => t + (x.driver.kind === "waste" ? x.recoverable : isNewEngineers(x.driver) ? newWorkFunding(ctx.demo) : x.projected), 0)) });
           return {
             you_apply_on_approval: part(open.filter((x) => x.driver.kind === "waste" && x.state === "open" && !ownerOf(x.driver.id))),
-            with_an_owner: part(open.filter((x) => x.driver.kind === "waste" && (x.state === "sent" || (x.state === "open" && !!ownerOf(x.driver.id)))), (x) => `${x.driver.label} (${ownerOf(x.driver.id)?.name ?? "its owner"})`),
+            with_an_owner: part(open.filter((x) => x.driver.kind === "waste" && (x.state === "sent" || (x.state === "open" && !!ownerOf(x.driver.id)))), (x) => `${nameOf(x.driver)} (${ownerOf(x.driver.id)?.name ?? "its owner"})`),
             to_fund: part(open.filter((x) => x.driver.kind === "growth")),
           };
         })(),
-        already_fixed: rows.filter((x) => x.state === "applied").map((x) => x.driver.label),
-        funded_or_approved: rows.filter((x) => x.state === "funded" || x.state === "overridden").map((x) => x.driver.label),
+        // A fix sent to its owner counts as fixed, but was sent, not applied: the card says "Sent to owner".
+        already_fixed: rows.filter((x) => x.state === "applied").map((x) => (ctx.demo.handedOff ?? []).includes(x.driver.id) ? `${nameOf(x.driver)} (sent to ${ownerOf(x.driver.id)?.name ?? "its owner"})` : nameOf(x.driver)),
+        funded_or_approved: rows.filter((x) => x.state === "funded" || x.state === "overridden").map((x) => nameOf(x.driver)),
         ...(g === "all" ? { by_team: TEAMS.map((t) => { const ft = forecast(ctx.demo, t); return { team: GROUPS[t].name, lands_at: r(ft.p50), budget: r(ft.pool), status: ft.status }; }) } : {}),
-        how_to_answer: "Lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). Then name every open cause by what is going wrong (its what, for example subagents inheriting Opus), keeping who it is about (for example the 14 new engineers), with its figure and who acts. Naming only the fix or who acts is not enough. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed.",
+        how_to_answer: "Lead with lands_at against budget (and over_by), unless the admin asks to block or cut off people: then lead with what that would stop (the new work's evidence). Then name every open cause by what is going wrong (its what, for example background helper tasks on the most expensive model), keeping who it is about (for example the 14 new engineers), with its figure and who acts. Naming only the fix or who acts is not enough. Never say how many causes there are (no 'two causes') and don't rank them unless asked. Say who acts by naming the fixes (who_does_what), never by position ('the first and third'). With more than three causes, you may give the waste's figure once as open_waste_total, split by who_does_what's totals (what you apply, what is with an owner), but still name each waste cause briefly; never credit the whole total to one of them. Mention budget_owner_request only when the question asks how much to ask Finance or the budget owner for; then give short_by, the_brief_asks_for and what_it_covers as it is worded (its parts add up to the request). It is never a breakdown of the overage. A waste figure is what its fix saves: say 'the fix saves $4,600', never '$4,600 to fix'. New work is never waste: if the question calls it waste, say it isn't, without 'main' or 'only'. The figures are part of lands_at, not on top of it. For a fix with its owner, say what lands_at_once_shipped and still_over_by_then (or under_budget_by_then) say; never imply shipping it ends the overage when it doesn't. Items in already_fixed are not causes: mention them only as fixed. When approved_increase is there, the budget owner raised the budget by it from budget_before_increase to budget.",
       };
       return { data, summary: `${data.team} is forecast at ${usd(data.lands_at)} of ${usd(data.budget)}; ${open.length} open ${open.length === 1 ? "cause" : "causes"}` };
     },
@@ -458,6 +473,17 @@ const SHAPED_TOOLS: ToolDef[] = [
     shape: { group: GroupArg.optional() },
     phase: "Looked into it",
     run: (ctx, a) => {
+      // All teams: the counts summed over the teams, and each team's, so an all-teams answer has its own figures.
+      if (focus(ctx, a.group) === "all") {
+        const by_team = TEAMS.map((x) => { const t = throttle(ctx.demo, x); return { team: GROUPS[x].name, over_monthly_limit_this_month: t.blockedMonth, already_over_today: t.blockedToday, people_slowed_or_held: pacing(ctx.demo, x).members.length }; });
+        const sum = (k: "over_monthly_limit_this_month" | "already_over_today" | "people_slowed_or_held") => by_team.reduce((n, x) => n + x[k], 0);
+        const data = {
+          team: "All teams", over_monthly_limit_this_month: sum("over_monthly_limit_this_month"), already_over_today: sum("already_over_today"), people_slowed_or_held: sum("people_slowed_or_held"), by_team,
+          names_and_ranking: "Not shown in chat. The Users tab lists each person with what they've spent, their limit, and whether pacing slows them.",
+          how_to_answer: "Give the counts for all teams in digits ('15 people'), then which teams they are on (by_team). For names, or who spends the most, say chat doesn't rank people and point to the Users tab. Never name or rank anyone.",
+        };
+        return { data, summary: `All teams: ${data.over_monthly_limit_this_month} over their monthly limit this month, ${data.people_slowed_or_held} slowed` };
+      }
       const g = single(focus(ctx, a.group));
       const t = throttle(ctx.demo, g);
       const data = {
@@ -504,7 +530,7 @@ const READ = ["get_forecast", "list_drivers", "get_evidence", "simulate_policy",
 
 /** Tool subset per agent. */
 export const AGENT_TOOLS: Record<AgentId, string[]> = {
-  connector: [...READ, "draft_policy_diff", "send_to_owner_preview"],
+  connector: [...READ, "draft_policy_diff"],
   cache: [...READ, "draft_policy_diff", "send_to_owner_preview"],
   routing: [...READ, "draft_policy_diff"],
   funding: [...READ, "draft_rebalance_plan", "draft_override", "draft_cfo_brief"],
@@ -512,8 +538,8 @@ export const AGENT_TOOLS: Record<AgentId, string[]> = {
   guide: [],
 };
 
-// Moving budget between workstreams and planned workstream work only exist in the advanced view.
-const ADVANCED_ONLY = ["draft_rebalance_plan", "draft_override"];
+// Workstreams (their targets, moving budget between them, planned workstream work) only exist in the advanced view.
+const ADVANCED_ONLY = ["draft_rebalance_plan", "draft_override", "get_workstream"];
 export const toolsFor = (agent: AgentId) =>
   TOOLS.filter((t) => AGENT_TOOLS[agent].includes(t.name) && (isAdvanced() || !ADVANCED_ONLY.includes(t.name)) && (answerArch() === "shaped" || !SHAPED_ONLY.includes(t.name)));
 

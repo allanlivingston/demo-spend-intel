@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { figuresIn, ground, stripDashes } from "@/agents/grounding";
-import { callTool, TOOLS, type ToolContext } from "@/agents/tools";
+import { callTool, toolsFor, TOOLS, type ToolContext } from "@/agents/tools";
 import { initialState } from "@/engine";
 import { inView } from "@/agents/viewScope";
 
@@ -54,6 +54,61 @@ describe("tools", () => {
       if (args === null) continue;
       expect(callTool(c, t.name, args).text).not.toMatch(/\b(PE|FPA|MKT)-\d{2}\b/);
     }
+  });
+});
+
+// Live answers can only state what the tools return, so the tools give what the page shows: the cards' names and
+// figures, nothing from the advanced view in the default one.
+describe("tools give what the page shows", () => {
+  const c0 = initialState("C");
+  const funded = { ...c0, budgetRevisions: { ...c0.budgetRevisions, pe: 46_100 } };
+  const approved = { ...funded, appliedFixes: ["a-connector", "a-subagents", "a-cache"], handedOff: ["a-cache"] };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = (demo: typeof c0, name: string, input: object = {}, group: "pe" | "all" = "pe"): any => inView(false, () => callTool({ demo, group, artifacts: [], advanced: false }, name, input).output.data);
+
+  test("the drafted changes give the card's forecast: a fix sent to its owner counts as saved", () => {
+    // Funded first, then Fix all: the card says $56,900 to $46,100, On budget, and so does the tool.
+    const d = data(funded, "draft_policy_diff");
+    expect(d).toMatchObject({ p50_before: 56_900, p50_after: 46_100, status_after: "On budget" });
+    expect(d.note).toMatch(/Dev tools team gets the code fix/);
+    expect(JSON.stringify(d)).not.toMatch(/admin_changes|48,?200/);
+  });
+
+  test("causes go by their cards' names and evidence, never the internal ones", () => {
+    // Ids ("a-subagents") are what Claude drafts with; they never reach the page.
+    const text = JSON.stringify([data(c0, "list_drivers"), data(c0, "explain_overage"), data(c0, "people_summary"), data(c0, "get_user", { user: "Vik D." })]).replace(/"id":"[^"]*"/g, "");
+    expect(text).toContain("Jira link stuck retrying");
+    expect(text).toContain("the Jira login is being refused");
+    expect(text).not.toMatch(/create_issue|401|subagent|ramping|cache hit rate|MCP/i);
+  });
+
+  test("no workstream targets or work-at-risk figure where the page doesn't show them", () => {
+    expect(inView(false, () => toolsFor("chat").map((t) => t.name))).not.toContain("get_workstream");
+    expect(inView(true, () => toolsFor("chat").map((t) => t.name))).toContain("get_workstream");
+    expect(JSON.stringify(data(approved, "draft_cfo_brief", {}))).not.toMatch(/risk/);
+    expect(inView(false, () => toolsFor("connector").map((t) => t.name))).not.toContain("send_to_owner_preview");
+  });
+
+  test("after approval, the budget before the raise and the raise come from the tools", () => {
+    const f = data(approved, "get_forecast");
+    expect(f).toMatchObject({ pool: 46_100, budget_before_increase: 40_000, approved_increase: 6_100 });
+    expect(data(approved, "explain_overage")).toMatchObject({ budget: 46_100, budget_before_increase: 40_000, approved_increase: 6_100 });
+    expect(ground("The budget owner approved $6,100, so the budget went from $40,000 to $46,100.", [f]).ok).toBe(true);
+    expect(data(c0, "get_forecast").approved_increase).toBeUndefined();
+  });
+
+  test("a fix sent to its owner is named as sent, as its card says, not as applied", () => {
+    expect(data(approved, "explain_overage").already_fixed).toEqual(expect.arrayContaining(["Claude redoing work it used to reuse (sent to Dev tools team)", "Jira link stuck retrying"]));
+    expect(data(approved, "list_drivers").drivers.find((x: { id: string }) => x.id === "a-cache").sent_to).toBe("Dev tools team");
+  });
+
+  test("all teams: counts of their own, under the name the picker uses", () => {
+    const d = data(c0, "people_summary", {}, "all");
+    expect(d.team).toBe("All teams");
+    expect(d.by_team.map((x: { team: string }) => x.team)).toEqual(["Platform Engineering", "FP&A", "Marketing"]);
+    expect(d.people_slowed_or_held).toBe(d.by_team.reduce((n: number, x: { people_slowed_or_held: number }) => n + x.people_slowed_or_held, 0));
+    expect(data(approved, "people_summary", {}, "all").people_slowed_or_held).toBe(0);
+    expect(JSON.stringify([data(c0, "get_forecast", {}, "all"), data(c0, "explain_overage", {}, "all")])).not.toContain("All Enterprise");
   });
 });
 

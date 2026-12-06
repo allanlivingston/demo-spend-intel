@@ -90,8 +90,9 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(run(initialState("C"), "explain_overage").budget_owner_request.what_it_covers).toBe("It covers $6,100 of new work and $10,800 of waste not yet fixed.");
     expect(run(initialState("C"), "explain_overage").open_waste_total).toBe(10_800);
     expect(run(initialState("A"), "explain_overage").who_does_what).toEqual({
-      you_apply_on_approval: { items: expect.arrayContaining([expect.stringMatching(/subagent/i), expect.stringMatching(/connector|jira/i)]), total: 8_700 },
-      with_an_owner: { items: [expect.stringMatching(/cache.*\(Dev tools team\)/i)], total: 2_100 }, to_fund: { items: [], total: 0 },
+      // By the names the cards use, never "subagents" or "cache hit rate".
+      you_apply_on_approval: { items: expect.arrayContaining(["Background helper tasks on the most expensive model", "Jira link stuck retrying"]), total: 8_700 },
+      with_an_owner: { items: ["Claude redoing work it used to reuse (Dev tools team)"], total: 2_100 }, to_fund: { items: [], total: 0 },
     });
     // Scenario A after the fixes: nothing is left.
     expect(run(afterFixes("A"), "explain_overage").open_causes).toHaveLength(0);
@@ -112,7 +113,7 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(user().how_to_answer).toBeUndefined();
     shaped();
     expect(user().how_to_answer).toMatch(/their workstream/);
-    expect((user() as { why_pacing_treats_them_this_way?: string }).why_pacing_treats_them_this_way).toBe("Pacing doesn't slow them because their workstream, Payments Refactor, is producing results (31 PRs merged, 212 tests newly passing), and work producing results is slowed last.");
+    expect((user() as { why_pacing_treats_them_this_way?: string }).why_pacing_treats_them_this_way).toBe("Pacing doesn't slow them because their workstream, Payments Refactor, is producing results (31 pull requests merged, 212 tests newly passing), and work producing results is slowed last.");
   });
 
   test("people_summary gives counts and points to the Users tab for names", () => {
@@ -123,7 +124,7 @@ describe("ANSWER_ARCH=shaped", () => {
     expect(d.of_them_new_engineers).toBe(9);
     expect(d.under_pacing).toMatchObject({ people_slowed_or_held: 70, of_them_over_their_limit: 9, new_engineers_slowed: 0 });
     expect(d.of_them_new_engineers_already_over_today).toBe(9);
-    expect(d.about_the_new_engineers).toBe("9 of the 18 over their limit are new engineers. The results so far belong to all 14 new engineers ramping on the payments refactor together, not only those over their limit: 31 PRs merged, 212 tests newly passing. Too early to tell if the code lasts. Confidence that this spend is paying off: Medium.");
+    expect(d.about_the_new_engineers).toBe("9 of the 18 over their limit are new engineers. The results so far belong to all 14 new engineers starting on the payments refactor together, not only those over their limit: 31 pull requests merged, 212 tests newly passing. Too early to tell if the code lasts. Confidence that this spend is paying off: Medium.");
     expect(d.under_pacing.how_the_groups_overlap).toBe("The 70 slowed include 9 of the 18 over their limit; the 9 new engineers over their limit are not slowed, because the workstream they are on is producing results.");
     expect(JSON.stringify(d)).not.toMatch(/\b[A-Z][a-z]+ [A-Z]\./);
   });
