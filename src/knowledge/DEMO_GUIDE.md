@@ -26,6 +26,9 @@ Every figure Claude writes has to match a number our code computed, or it gets o
 ## Why a chat instead of a dashboard?
 Because a dashboard leaves you to work out what to do, and the admin needs a decision. It's a directed chat. Claude knows what a good month looks like (waste fixed, the work that's paying off funded, the team on budget, nobody cut off) and walks you there one decision at a time. The headline says where you're going, and the button next to the figures is always the next step, so the tabs and questions are there to check a decision before you make it, not to browse. The forecast, budget and chart stay pinned at the top and move the moment you apply a change.
 
+## Will the recommendations stay the same as models get better?
+No. This month's fixes (stopping a retry loop, moving background work to a cheaper model, fixing a broken cache) are the kind platforms will handle on their own, and Claude will find waste and value no one wrote a rule for. So we ask the admin for what lasts: the budget, what to protect, what needs their sign-off, and whether the spend is producing results. Today you approve each change, your declines and approvals become rules for next month, and over time you'd set that intent once and review the exceptions.
+
 ## What do the confidence levels mean?
 High, Medium or Low. Fixes are usually High, because the spend produced nothing. For funding it depends on the evidence. Usage alone is Low, merged PRs or a team report make it Medium, and code that's still in place after 30 days makes it High.
 
