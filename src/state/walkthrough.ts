@@ -53,6 +53,16 @@ export function atStart(demo: DemoState, group: GroupSelection, messageCount: nu
 
 export interface WalkText { title: string; body: string }
 
+/** How much of what a step describes (its rect on screen) a card of height h at `top` would cover, in pixels. */
+export const covered = (r: { top: number; bottom: number } | null, top: number, h: number) =>
+  r ? Math.max(0, Math.min(r.bottom, top + h) - Math.max(r.top, top)) : 0;
+
+/** Where the card sits on a phone. The bottom, unless it covers more than 24px more of what the step describes than the
+ *  top would; once moved, it stays until the other side covers 24px less, so it doesn't flip as the page scrolls. */
+export function phoneSide(was: "top" | "bottom", coverBottom: number, coverTop: number): "top" | "bottom" {
+  return was === "bottom" ? (coverBottom > coverTop + 24 ? "top" : "bottom") : coverTop > coverBottom + 24 ? "bottom" : "top";
+}
+
 /** Reading time: about four words a second for the caption, 5 to 9 seconds (a short caption still points at
  *  something to look at: "What to fix" names three cards' figures in ten words). A card read along with it adds its
  *  words at half that weight (it is skimmed), up to 12 seconds in all. */

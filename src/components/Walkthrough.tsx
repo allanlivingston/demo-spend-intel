@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MousePointer2, Pause, Play, SkipForward, X } from "lucide-react";
 import { useStore } from "@/state/store";
 import { useUi } from "@/state/ui";
-import { atStart, dwell, WALK, walkAmount, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
+import { atStart, covered, dwell, phoneSide, WALK, walkAmount, walkText, type WalkId, type WalkText } from "@/state/walkthrough";
 import { glide } from "./glide";
 import { cx } from "./ui";
 
@@ -63,10 +63,17 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
   return p;
 }
 
-/** The part of a scrolling container the reader can see: above the message box. */
-function viewOf(box: HTMLElement) {
+/** A phone: no sidebar column, so the card is compact and sits at the bottom of the window (see place). */
+const phone = () => window.innerWidth < 640;
+
+/** The part of a scrolling container the reader can see: above the message box. With `clear`, on a phone, also above
+ *  the card when it sits at the bottom, so what a step describes is brought into view clear of it. */
+function viewOf(box: HTMLElement, clear = false) {
   const b = box.getBoundingClientRect();
-  return { top: b.top, bottom: Math.min(b.bottom, (document.getElementById("composer")?.getBoundingClientRect().top ?? b.bottom) - 8) };
+  let bottom = Math.min(b.bottom, (document.getElementById("composer")?.getBoundingClientRect().top ?? b.bottom) - 8);
+  const c = clear && phone() ? document.getElementById("walk-card") : null;
+  if (c?.dataset.side === "bottom") bottom = Math.min(bottom, c.getBoundingClientRect().top - 8);
+  return { top: b.top, bottom };
 }
 
 /** The walkthrough's scroll, with the app's own calm motion. It takes over from the page's own re-aims (as a reader's
@@ -81,14 +88,14 @@ function bring(el: HTMLElement) {
   const box = scrollerOf(el);
   if (!box) return;
   const r = el.getBoundingClientRect();
-  const v = viewOf(box);
+  const v = viewOf(box, true);
   if (r.top >= v.top + 8 && r.bottom <= v.bottom - 8) return;
   // Taller than the view and already filling most of it: leave it, so the page doesn't move to its top and back.
   const room0 = v.bottom - v.top;
   if (r.height > room0 && Math.min(r.bottom, v.bottom) - Math.max(r.top, v.top) >= room0 * 0.6) return;
   steer(box, () => {
     const rr = el.getBoundingClientRect();
-    const vv = viewOf(box);
+    const vv = viewOf(box, true);
     const room = vv.bottom - vv.top;
     return box.scrollTop + rr.top - vv.top - (rr.height < room - 48 ? (room - rr.height) / 2 : 24);
   });
@@ -98,7 +105,7 @@ function bring(el: HTMLElement) {
 function tallCard(el: HTMLElement) {
   const box = scrollerOf(el);
   if (!box) return false;
-  const v = viewOf(box);
+  const v = viewOf(box, true);
   return el.getBoundingClientRect().height > v.bottom - v.top - 16;
 }
 
@@ -117,9 +124,9 @@ function showEnd(el: HTMLElement, btn: HTMLElement | null) {
   const box = scrollerOf(el);
   if (!box) return;
   const end = btn && el.contains(btn) ? btn : el;
-  const v = viewOf(box);
+  const v = viewOf(box, true);
   if (end.getBoundingClientRect().bottom <= v.bottom - 8) return;
-  steer(box, () => box.scrollTop + end.getBoundingClientRect().bottom - (viewOf(box).bottom - 16));
+  steer(box, () => box.scrollTop + end.getBoundingClientRect().bottom - (viewOf(box, true).bottom - 16));
 }
 
 /** Wait until an element stops moving (a reply growing, the app's own scroll), up to 2.5 seconds. `each` runs on
@@ -139,11 +146,32 @@ async function settled(el: HTMLElement, alive: () => boolean, each?: () => void)
 /** Where the card goes: at the bottom of the open sidebar's column on a wide window, reaching into the empty margin
  *  beside the conversation, so it never covers the page; otherwise above the message box, or at the top when that
  *  would cover what it describes. */
-function place(card: HTMLElement, r: DOMRect | null) {
+function place(card: HTMLElement, r: DOMRect | null, typing: boolean) {
   const M = 12;
+  const box = card.firstElementChild as HTMLElement | null;
+  if (phone()) {
+    // A phone: compact and full width, at the bottom of the window over the message box (above it while a step types
+    // into it), or at the top when the bottom would cover more of what the step describes. Anchored by its bottom
+    // edge there, so a longer caption grows upward. As small as each step needs: no kept height.
+    if (box?.dataset.minh) {
+      delete box.dataset.minh;
+      box.style.minHeight = "";
+    }
+    const m = 8;
+    const vh = window.innerHeight;
+    const h = card.offsetHeight;
+    const gap = typing ? vh - (document.getElementById("composer")?.getBoundingClientRect().top ?? vh) + m : m;
+    const topBar = document.getElementById("sidebar")?.getBoundingClientRect();
+    const top = (topBar && topBar.width > topBar.height ? topBar.bottom : 0) + m;
+    const side = phoneSide(card.dataset.side === "top" ? "top" : "bottom", covered(r, vh - gap - h, h), covered(r, top, h));
+    card.dataset.side = side;
+    Object.assign(card.style, { left: `${m}px`, width: `${window.innerWidth - 2 * m}px`, top: side === "top" ? `${top}px` : "auto", bottom: side === "top" ? "auto" : `${gap}px` });
+    return;
+  }
+  delete card.dataset.side;
+  card.style.bottom = "auto";
   // The card keeps the height of its tallest step so far: a shorter caption leaves room above the buttons instead of
   // moving the card's edges every step.
-  const box = card.firstElementChild as HTMLElement | null;
   if (box && box.offsetHeight > Number(box.dataset.minh ?? 0)) {
     box.dataset.minh = String(box.offsetHeight);
     box.style.minHeight = `${box.offsetHeight}px`;
@@ -194,6 +222,9 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   const press = useRef<HTMLDivElement>(null);
   /** The person's own settings, put back when it closes. */
   const settings = useRef<{ advanced: boolean } | null>(null);
+  /** This step types into the message box, so on a phone the card sits above it rather than over it. */
+  const typing = useRef(false);
+  typing.current = !welcome && phase !== "end" && !!WALK[i]?.type;
 
   const setPaused = (v: boolean) => {
     ctl.current.paused = v;
@@ -450,7 +481,7 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           Object.assign(g.style, { left: `${L}px`, top: `${T}px`, width: `${R - L}px`, height: `${B - T}px` });
         }
       }
-      if (card.current) place(card.current, r);
+      if (card.current) place(card.current, r, typing.current);
       f = requestAnimationFrame(tick);
     };
     f = requestAnimationFrame(tick);
@@ -487,8 +518,9 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
   const lost = phase === "lost";
   const title = welcome ? WELCOME.title : lost ? "The walkthrough stopped" : text?.title ?? "Demo walkthrough";
   const body = welcome ? WELCOME.body : lost ? "The page changed, so it can't pick up from here." : text?.body ?? "Getting the demo ready.";
-  const pill = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[15px] text-accent-ink hover:bg-accent/10";
-  const main = "inline-flex items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-[15px] font-medium text-white shadow-sm hover:brightness-95 disabled:opacity-50";
+  // Smaller on a phone, where the card shares a short screen with what it describes.
+  const pill = "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[15px] text-accent-ink hover:bg-accent/10 max-sm:px-2 max-sm:py-1 max-sm:text-[14px]";
+  const main = "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-5 py-2 text-[15px] font-medium text-white shadow-sm hover:brightness-95 disabled:opacity-50 max-sm:px-3.5 max-sm:py-1.5 max-sm:text-[14px]";
   return (
     <>
       <div ref={ring} aria-hidden className="pointer-events-none fixed z-40 rounded-xl ring-2 ring-accent transition-opacity duration-200" style={{ opacity: 0 }} />
@@ -497,29 +529,27 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
           <MousePointer2 size={22} className="fill-ink text-white drop-shadow" />
         </div>
       </div>
-      <div ref={card} role="dialog" aria-label="Demo walkthrough" className="fixed z-50" style={{ left: -9999, top: 0, width: 400 }}>
-        <div className="flex flex-col rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-4 shadow-2xl sm:p-5">
-          {/* One line at the narrowest card (264px, docked in the sidebar): the step count sits at the right, by the close button. */}
+      <div ref={card} id="walk-card" role="dialog" aria-label="Demo walkthrough" className="fixed z-50" style={{ left: -9999, top: 0, width: 400 }}>
+        <div className="flex flex-col rounded-2xl border-t-4 border-accent bg-[#FBF7F4] p-3 shadow-2xl sm:p-5">
+          {/* One line at the narrowest card (264px, docked in the sidebar): the step count sits at the right, by the close button.
+              On a phone the step's title takes the label's place, so the card is a line shorter. */}
           <div className="flex items-center gap-2 whitespace-nowrap text-[13px] font-medium uppercase text-accent-ink">
-            <span>{welcome ? "Welcome" : "Demo walkthrough"}</span>
+            <span className={cx(!welcome && "max-sm:hidden")}>{welcome ? "Welcome" : "Demo walkthrough"}</span>
+            {!welcome && <span className="min-w-0 truncate font-serif text-[17px] font-normal normal-case leading-snug text-ink sm:hidden">{title}</span>}
             {phase !== "start" && !lost && <span className="ml-auto tabular-nums">{i + 1} of {WALK.length}</span>}
             <button type="button" onClick={finish} aria-label={welcome ? "Close" : "Stop the walkthrough"} title={welcome ? "Close (Esc)" : "Stop (Esc)"} className={cx("rounded p-0.5 text-muted hover:text-ink", (phase === "start" || lost) && "ml-auto")}>
               <X size={17} />
             </button>
           </div>
-          <h2 className="mt-1.5 font-serif text-[21px] leading-snug sm:text-[24px]">{title}</h2>
-          <p aria-live="polite" className="mt-2 text-[16px] leading-relaxed text-neutral-800 sm:text-[17px]">{body}</p>
-          {phase === "wait" && busy && <p className="mt-2 text-[14px] text-muted">Waiting for Claude&apos;s reply.</p>}
+          <h2 className={cx("mt-1.5 font-serif text-[21px] leading-snug sm:text-[24px]", !welcome && "max-sm:hidden")}>{title}</h2>
+          <p aria-live="polite" className="mt-1 text-[15px] leading-snug text-neutral-800 sm:mt-2 sm:text-[17px] sm:leading-relaxed">{body}</p>
+          {phase === "wait" && busy && <p className="mt-1 text-[13px] text-muted sm:mt-2 sm:text-[14px]">Waiting for Claude&apos;s reply.</p>}
           {welcome && <p className="mt-2 text-[13px] text-muted">{WELCOME.note}</p>}
-          {(end || lost) && <p className="mt-2 text-[13px] text-muted">Closing this puts the month back to the start, so you can try it yourself.</p>}
-          {!welcome && i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted">{offline ? "Uses recorded Claude runs." : "Runs live on Claude."} Scrolling or clicking the page pauses it; Esc stops it.</p>}
+          {(end || lost) && <p className="mt-1 text-[12px] text-muted sm:mt-2 sm:text-[13px]">Closing this puts the month back to the start, so you can try it yourself.</p>}
+          {!welcome && i === 0 && !lost && !end && <p className="mt-2 text-[13px] text-muted max-sm:hidden">{offline ? "Uses recorded Claude runs." : "Runs live on Claude."} Scrolling or clicking the page pauses it; Esc stops it.</p>}
           <div aria-hidden className="grow" />
-          {!end && !lost && !welcome && (
-            <div className="mt-4 h-1 overflow-hidden rounded bg-accent/15">
-              <div ref={bar} className="h-full bg-accent" style={{ width: "0%" }} />
-            </div>
-          )}
-          <div className="mt-4 flex items-center gap-2">
+          {/* The progress bar sits on its own line above the buttons; on a phone, between them, to save a line. */}
+          <div className="mt-2 flex items-center gap-x-2 gap-y-4 sm:mt-4 sm:flex-wrap">
             {welcome ? (
               <>
                 <button type="button" onClick={finish} className={pill}>Skip</button>
@@ -538,6 +568,9 @@ export function Walkthrough({ onClose }: { onClose: () => void }) {
                   {paused ? <Play size={16} /> : <Pause size={16} />}
                   {paused ? "Resume" : "Pause"}
                 </button>
+                <div className="h-1 flex-1 overflow-hidden rounded bg-accent/15 sm:order-first sm:basis-full">
+                  <div ref={bar} className="h-full bg-accent" style={{ width: "0%" }} />
+                </div>
                 <button type="button" disabled={phase !== "read"} onClick={() => { ctl.current.skip = true; setPaused(false); }} className={`ml-auto ${main}`}>
                   Next <SkipForward size={16} />
                 </button>

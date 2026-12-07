@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { inDefaultView } from "@/__tests__/helpers";
 import { initialState, type DemoState } from "@/engine";
-import { atStart, dwell, WALK, walkText } from "../walkthrough";
+import { atStart, covered, dwell, phoneSide, WALK, walkText } from "../walkthrough";
 
 inDefaultView();
 
@@ -46,4 +46,16 @@ test("a step that reads a card adds the card's words, up to 12 seconds; a captio
   expect(dwell(t, 40)).toBe(1000 + 20 * 250 + 40 * 125);
   expect(dwell(t, 400)).toBe(12_000);
   expect(dwell({ title: "a", body: "b" })).toBe(5000);
+});
+
+test("on a phone the card stays at the bottom unless the top covers clearly less, and doesn't flip back and forth", () => {
+  const r = { top: 500, bottom: 640 };
+  expect(covered(r, 560, 150)).toBe(80);
+  expect(covered(r, 56, 150)).toBe(0);
+  expect(covered(null, 560, 150)).toBe(0);
+  expect(phoneSide("bottom", 0, 0)).toBe("bottom");
+  expect(phoneSide("bottom", 20, 0)).toBe("bottom");
+  expect(phoneSide("bottom", 80, 0)).toBe("top");
+  expect(phoneSide("top", 0, 20)).toBe("top");
+  expect(phoneSide("top", 0, 80)).toBe("bottom");
 });
