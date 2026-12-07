@@ -25,7 +25,7 @@ import { Composer } from "./Composer";
 /** Money decisions an auditor or budget owner will ask about open in a full-page review. */
 
 /** How long the page has to sit still before the likely next step starts early. */
-const EARLY_RUN_DELAY_MS = 2_000;
+const EARLY_RUN_DELAY_MS = 1_000;
 /** How far past the newest line a followed answer scrolls, so lines arriving one by one don't each cause a hop. */
 const LEAD = 140;
 
