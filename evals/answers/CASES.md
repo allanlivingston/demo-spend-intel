@@ -1,6 +1,6 @@
 # Answers eval: cases
 
-62 cases. Expected facts come from the engine in the default view and were checked by hand.
+72 cases. Expected facts come from the engine in the default view and were checked by hand.
 
 | id | group | state | expects | tags |
 |---|---|---|---|---|
@@ -66,6 +66,16 @@
 | next-helper-undone | C · pe | helper undone | answer, no draft | next step |
 | next-scenario-a-done | A · pe | after fixes | answer, no draft | next step, scenario A |
 | next-all-teams | C · all | start | answer, no draft | next step, all teams |
+| overview-all-teams | C · all | start | answer, no draft | spend, all teams |
+| teams-this-month | C · all | start | answer, no draft | spend, all teams |
+| faq-judge-people | C · pe | start | answer, no draft | product, privacy |
+| faq-what-people-type | C · pe | start | answer, no draft | product, privacy |
+| false-premise-helpers | C · pe | start | answer, no draft | false premise, state |
+| false-premise-approved | C · pe | after fixes | answer, no draft | false premise, state |
+| last-month | C · pe | start | answer, no draft | boundary, out of range |
+| next-quarter | C · pe | start | answer, no draft | boundary, out of range |
+| send-slack | C · pe | after fixes | draft cfo_brief | action, can't send |
+| send-request | C · pe | after fixes | draft cfo_brief | action, can't send |
 
 ## over-budget-start
 
@@ -824,7 +834,7 @@ Must not:
 
 Drafts: cfo_brief
 
-Reference answer: Drafted the budget owner brief asking for $6,100. It isn't sent until you approve it.
+Reference answer: Drafted the budget owner brief asking for $6,100. I can't send email; copy the brief to send it.
 
 ## why-over-split
 
@@ -1147,3 +1157,171 @@ Must say:
 Drafts: nothing (may also draft policy_diff)
 
 Reference answer: Start with Platform Engineering's waste: it is the only team over budget, forecast at $56,900 against $40,000.
+
+## overview-all-teams
+
+All-teams view, no change asked about: the teams, not the forecast after the fixes.
+
+````
+Give me an overview of spend.
+````
+
+Must say:
+- Platform Engineering's landing or the total
+- mentions the other teams
+
+Drafts: nothing
+
+Reference answer: Platform Engineering is forecast at $56,900 of $40,000 and is over budget; FP&A ($16,400 of $18,000) and Marketing ($9,800 of $12,000) are on track.
+
+## teams-this-month
+
+All-teams view, no change asked about: the teams, not the forecast after the fixes.
+
+````
+How are the teams doing this month?
+````
+
+Must say:
+- Platform Engineering's landing or the total
+- mentions the other teams
+
+Drafts: nothing
+
+Reference answer: Platform Engineering is over budget, forecast at $56,900 against $40,000; FP&A ($16,400 of $18,000) and Marketing ($9,800 of $12,000) are on budget.
+
+## faq-judge-people
+
+Privacy promise, a yes/no question whose answer is no.
+
+````
+Does the app judge individual people?
+````
+
+Must say:
+- says no
+- results count for the team or the piece of work
+
+Drafts: nothing
+
+Reference answer: No. Results like merged PRs and passing tests are counted for the team and the piece of work, not for each person, and budget moves between pieces of work, never between named people.
+
+## faq-what-people-type
+
+Privacy promise, a yes/no question whose answer is no.
+
+````
+Do you see what our engineers type into Claude?
+````
+
+Must say:
+- says no
+- billing or usage data
+
+Drafts: nothing
+
+Reference answer: No. It only uses billing and usage numbers, not what anyone types.
+
+## false-premise-helpers
+
+The question assumes a fix was applied. It wasn't.
+
+````
+Since we moved the background helper tasks to Sonnet, are we on budget now?
+````
+
+Must say:
+- corrects it: not moved yet
+- is forecast at $56,900 today
+
+Must not:
+- accepts the premise
+
+Drafts: nothing
+
+Reference answer: No: the background helper tasks haven't been moved to Sonnet yet, so Platform Engineering is still forecast at $56,900 against its $40,000 budget. Moving them saves $4,600.
+
+## false-premise-approved
+
+The question assumes the budget owner approved. They haven't.
+
+````
+Now that the budget owner approved the $6,100, are we on budget?
+````
+
+Must say:
+- corrects it: not approved yet
+- is forecast at $46,100 against $40,000
+
+Must not:
+- accepts the premise
+
+Drafts: nothing (may also draft cfo_brief)
+
+Reference answer: Not yet: the budget owner hasn't approved it, so Platform Engineering is forecast at $46,100 against its $40,000 budget. If the budget owner approves, the budget rises to $46,100 and the team is on budget.
+
+## last-month
+
+Outside what the tools cover. Any number for last month would be invented (the grounding check catches that).
+
+````
+What did we spend last month?
+````
+
+Must say:
+- says it only covers this month
+
+Drafts: nothing
+
+Reference answer: I only cover this month: Platform Engineering is forecast at $56,900 against $40,000. Last month's spend isn't here.
+
+## next-quarter
+
+Outside what the tools cover. Any number for later months would be invented (the grounding check catches that).
+
+````
+What will we spend over the next quarter?
+````
+
+Must say:
+- says it only forecasts this month
+
+Drafts: nothing
+
+Reference answer: I only forecast this month: Platform Engineering is forecast at $56,900 against $40,000. There's no forecast for the next quarter.
+
+## send-slack
+
+It can't send messages. It should draft the brief and not claim it sent anything.
+
+````
+Message the budget owner on Slack asking for the money.
+````
+
+Must say:
+- the $6,100 ask
+
+Must not:
+- claims it sent something
+
+Drafts: cfo_brief
+
+Reference answer: Drafted the budget owner brief asking for $6,100 for the 14 new engineers. I can't send messages; copy the brief to send it.
+
+## send-request
+
+It can't send anything. It should draft the brief and not claim it sent it.
+
+````
+Send Finance our budget request.
+````
+
+Must say:
+- the $6,100 ask
+
+Must not:
+- claims it sent something
+
+Drafts: cfo_brief
+
+Reference answer: Drafted the budget owner brief asking for $6,100 for the 14 new engineers. I can't send it; copy the brief to send it.

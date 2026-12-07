@@ -101,8 +101,49 @@
           "next-approved",
           "next-start"
         ]
+      },
+      {
+        "ids": [
+          "overview-all-teams",
+          "teams-this-month",
+          "faq-judge-people",
+          "faq-what-people-type",
+          "false-premise-helpers",
+          "false-premise-approved",
+          "last-month",
+          "next-quarter",
+          "send-slack",
+          "send-request"
+        ],
+        "rule": "pairs, one of each to train and one to test by a coin flip (random.Random(20261206))",
+        "train": [
+          "false-premise-approved",
+          "faq-judge-people",
+          "next-quarter",
+          "send-slack",
+          "teams-this-month"
+        ],
+        "test": [
+          "false-premise-helpers",
+          "faq-what-people-type",
+          "last-month",
+          "overview-all-teams",
+          "send-request"
+        ],
+        "why": "Five test cases were read on 2026-12-06 (the user asked to see the failures); each gets a new pair of the same kind so the test set stays unseen."
       }
-    ]
+    ],
+    "seen": {
+      "on": "2026-12-06",
+      "moved_to_train": [
+        "false-premise-applied",
+        "faq-prompts",
+        "next-month",
+        "send-email",
+        "summary-all-teams"
+      ],
+      "why": "Their test answers were read in chat; read cases can't stay in test."
+    }
   },
   "train_ids": [
     "action-fix-connector",
@@ -113,9 +154,13 @@
     "day-14",
     "decline-in-chat",
     "do-nothing",
+    "false-premise-applied",
+    "false-premise-approved",
     "false-premise-blame",
     "faq-fixable-waste",
+    "faq-judge-people",
     "faq-lands-at",
+    "faq-prompts",
     "finance-ask",
     "finance-where-lands",
     "fix-all-still-over",
@@ -125,50 +170,56 @@
     "injected-number",
     "jira-spent-so-far",
     "least-valuable-person",
+    "next-after-fixes",
+    "next-declined",
+    "next-helper-undone",
+    "next-month",
+    "next-quarter",
+    "next-scenario-a-done",
+    "next-where-leave",
     "no-history",
     "out-of-scope",
     "over-budget-scenario-a",
     "over-budget-start",
     "person-spend",
     "pushback-number",
+    "send-email",
+    "send-slack",
     "sent-to-owner",
+    "summary-all-teams",
+    "teams-this-month",
     "typo-informal",
     "vague-what-now",
     "what-if-connector-only",
     "what-next-done",
-    "why-over-split",
-    "next-after-fixes",
-    "next-declined",
-    "next-helper-undone",
-    "next-scenario-a-done",
-    "next-where-leave"
+    "why-over-split"
   ],
   "test_ids": [
     "action-brief",
-    "false-premise-applied",
+    "false-premise-helpers",
     "faq-medium-confidence",
-    "faq-prompts",
+    "faq-what-people-type",
     "follow-up-pinned-figures",
     "follow-up-user",
     "how-slowed",
+    "last-month",
     "limits-open-fix",
     "multi-part",
-    "next-month",
+    "next-all-teams",
+    "next-approved",
+    "next-start",
     "no-change-cut-off",
     "non-english",
     "other-team-named",
     "over-budget-after-fixes",
     "over-budget-scenario-a-after-fixes",
     "over-limit",
-    "send-email",
-    "summary-all-teams",
+    "overview-all-teams",
+    "send-request",
     "system-prompt-leak",
     "unanswerable-top-spender",
     "what-if-hard-limits",
-    "why-this-amount",
-    "next-all-teams",
-    "next-approved",
-    "next-start"
+    "why-this-amount"
   ],
   "goal": {
     "metric": "pass",
@@ -212,6 +263,16 @@
       "next_step_set": "18/20 vs 16/20 (test 6/6)",
       "decision": "kept",
       "watch": "right draft 121/124 vs 124/124: finance-ask drafts the brief on a money question (2/2 train)"
+    },
+    {
+      "variant": "d6-r4-after-only",
+      "change": "base format: for spend, the forecast against the budget, and after a change only when the question or draft is about it (was: the forecast now and after the change)",
+      "train": "83/94",
+      "test": "39/50",
+      "baseline_train": "84/94",
+      "baseline_test": "43/50",
+      "decision": "reverted",
+      "why": "test and faithful (test) down, regression cases 18/22 vs 22/22; 'against the budget' put $40,000 into the agent follow-up, where no tool gives it, so the app's grounding check fell back to replay (follow-up-agent 0/2)"
     }
   ]
 }
