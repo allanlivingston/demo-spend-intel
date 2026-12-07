@@ -64,7 +64,7 @@ Slowing runs is not one of them: the app does it on its own while the admin work
 - **Short beats complete.** If text explains how something works, it is usually bloat: delete it or move it behind a "?" or a defined term.
 - **No disclaimers** about synthetic data or demo status in the main UI.
 - **A label that would wrap on a phone gets a shorter phone version,** so figures in a row line up.
-- **Buttons use short, fixed labels** ("Fix it", "Apply the changes"), never variable text.
+- **Buttons use short labels that say what happens.** Card buttons are fixed ("Fix it", "Fund it"). A draft's button says what it does: "Apply the changes" (or "the change"), or "Send to dev tools team" when the fix belongs to that team. The next-step button beside the figures, and the first chip, name the step and its amount ("Fix all the waste", "Fix the rest of the waste", "Ask for $6,100").
 - **Don't promise what can't hold.** Soften charged words.
 - **Use one term per idea,** and the same term in the app, the docs and the write-up.
 - **No AI badges or waiting theatre.** No sparkle icons marking Claude or AI features, no pulsing or pinging dots, no animated "Thinking…". Claude's messages carry no icon, as in Claude.ai; progress shows as steps.
@@ -74,10 +74,10 @@ Slowing runs is not one of them: the app does it on its own while the admin work
 
 - **Every figure comes from the engine** and agrees everywhere it appears: headline, cards, charts, chat, walkthrough, docs.
 - **Show the whole period.**
-  - The scenario starts mid-month, so past days need real history: pacing, throttling and blocking from day 1.
-  - The no-limits projection also starts at day 1.
+  - The scenario starts mid-month, so past days need real history: spend and slowing from day 1.
+  - The no-limits line (advanced view) also starts at day 1.
   - Slowing must be spread across the month, not bunched at the start or end. Bunching means the model is wrong.
-- **One combined picture of one system.** Throttling and blocking are one range of actions, so show them as one stacked bar per day, not separate charts or side-by-side bars.
+- **One combined picture of one system.** The slowing steps (cheaper model, short wait, held a few hours, stopped for the month) are one range of actions, so they stack on each day's bar in the Daily tab, not in separate charts or side-by-side bars.
 - **A chart has to make sense without a paragraph.** Labels must not overlap, tooltips must not be clipped (watch z-order), and axis labels need room.
 - **Plain names on screen, technical names for Claude.** Cards, drafts and chart markers use a driver's `plain` name ("Jira link stuck retrying"); Claude, the docs and the eval keep `label`.
 - **Examples must match reality.** Compute example numbers rather than typing them.
@@ -89,7 +89,7 @@ Slowing runs is not one of them: the app does it on its own while the admin work
 - **Declining is one click and gets out of the way.** The reason is optional, Undo is one click, and a lasting reason becomes a rule. Nothing is posted to the chat, and the first view still states the plan.
 - **Close the loop.** When nothing is left open, say what the work came to (a recap with a copy to share), say what is still true, and point forward. Never say "done" while something the user should know about is still pending.
 - **Every recommendation can be declined,** every change is logged in Activity, and applied changes can be undone.
-- **A failed run offers Retry.** Live vs offline is shown subtly.
+- **A failed run offers Try again.** Live vs offline is shown subtly.
 - **Teach in place:** dotted-underline terms with one-line definitions, and an orange dot on a feature until it's first used.
 
 ## 7. Onboarding (the welcome card and the demo walkthrough)
