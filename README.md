@@ -29,7 +29,7 @@ npm install
 npm run dev -- -p 3123     # http://localhost:3123
 ```
 
-**Passcode (optional):** set `APP_PASSCODE` in `.env.local`, then restart. **`?first`** in the address shows the first visit again (welcome card and a fresh start).
+**Passcode (optional):** set `APP_PASSCODE` in `.env.local`, then restart. `?first` in the address shows the first visit again (welcome card and a fresh start).
 
 **How the agents run:**
 
@@ -111,7 +111,7 @@ The full list is in [NOTES.md](NOTES.md).
 
 ## Research behind it
 
-The main source is Capgemini Research Institute, *The cost of intelligence: Governing AI economics in the agentic enterprise*, November 2026 ([report](https://www.capgemini.com/wp-content/uploads/2026/11/AI_Economics.pdf)), along with FinOps Foundation, McKinsey, Anthropic's Claude Enterprise documentation and ad-platform budget pacing. The full list is in [NOTES.md](NOTES.md); the "Ask about this demo" chat answers from `src/knowledge/DEMO_GUIDE.md`.
+The sources are in [NOTES.md](NOTES.md); the "Ask about this demo" chat answers from `src/knowledge/DEMO_GUIDE.md`.
 
 ## License
 
