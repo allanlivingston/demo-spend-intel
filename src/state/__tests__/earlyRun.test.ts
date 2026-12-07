@@ -182,9 +182,9 @@ test("no early runs in Offline replay, none after the server says no, and a limi
 });
 
 test("the server refuses early runs once half the day's cap is spent, but still serves clicks", async () => {
-  const { checkCaps, record } = await import("@/agents/ledger");
+  const { checkCaps, record, usage } = await import("@/agents/ledger");
   expect(checkCaps("a", true)).toBeNull();
-  record("b", 2.6);
+  record("b", usage().dailyCapUsd / 2 + 0.1);
   expect(checkCaps("a", true)).toMatch(/half the daily cap/);
   expect(checkCaps("a")).toBeNull();
 });
