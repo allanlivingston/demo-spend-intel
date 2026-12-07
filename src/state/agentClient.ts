@@ -89,7 +89,7 @@ let early: Early | null = null;
 let earlyRuns = 0;
 let earlyOff = false;
 /** At most this many early runs per page load, however often the admin changes their mind. */
-export const MAX_EARLY_RUNS = 6;
+export const MAX_EARLY_RUNS = 30;
 
 /** What identifies a run for matching an early run to a click: its full request. */
 export const runKey = (run: StartRun) => requestOf(run).body;
