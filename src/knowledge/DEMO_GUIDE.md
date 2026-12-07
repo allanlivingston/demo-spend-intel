@@ -3,7 +3,7 @@
 What this app does, who it is for, and why it works the way it does. The "Ask about this demo" chat answers from this file only.
 
 ## What problem does this solve, and for whom?
-It's for the admin who rolled out Claude and now gets the call from Finance asking why the bill went up. A lot of the spend isn't people typing anymore. It's Claude Code subagents, connectors and scheduled runs, and those can run up a bill without anyone noticing. The usual answer is a monthly limit per person, which mostly cuts off your busiest engineers while a stuck agent keeps spending under everyone's limit. What the admin actually needs to know is where the month will land, why, and what to do about it.
+It's for the admin who rolled out Claude and now gets the call from Finance asking why the bill went up. A lot of the spend isn't people typing anymore. It's Claude Code subagents, connectors and scheduled runs, and those can run up a bill without anyone noticing. The usual answer is a monthly limit per person, which mostly cuts off your busiest engineers while a stuck agent keeps spending under everyone's limit. What the admin actually needs to know is where the month will land, why, and what to do about it. We'd start with companies of 500 or more seats on usage-based billing that use Claude Code heavily and already set limits.
 
 ## What does the app do?
 It tells you where each team's spend will land against its budget, and splits any gap into waste to fix and new work worth funding. Claude drafts each fix and each funding request, and nothing changes until you approve it.
@@ -35,6 +35,9 @@ High, Medium or Low. Fixes are usually High, because the spend produced nothing.
 ## How is privacy handled?
 We read billing, usage and cache data, never the prompts themselves. Admins see each person's spend and limit, which they can already see in the Claude Enterprise console. Results like merged PRs and passing tests are counted per team and per piece of work, not per person, because people reasonably worry about being measured one by one.
 
+## Why would a customer trust Anthropic to pace its spend?
+That's the biggest risk, since customers may distrust a vendor pacing its own revenue. So every change shows its numbers and waits for the admin's approval, and the forecast shows a range until it has proven accurate. The smaller risks have direct fixes. A move to a cheaper model is rolled back fast if it ends up retrying and costing more, and every applied change can be undone. Spend is shown per person but results are judged by team. By default the app uses usage data only, and code repository data is opt-in, for zero data retention and compliance.
+
 ## What's real and what's simulated?
 The engine, the forecasts, the savings, the checks and the Claude agents are all real. The spend data is a made-up month for three teams. Sending fixes to owners and the budget owner's approval are simulated and logged in Activity, and nothing leaves the app. When the app is live, Claude (Haiku, as structured output) words the suggested rules, and in Offline replay a fixed template does. Either way, the app decides what a rule covers and applies it.
 
@@ -64,6 +67,18 @@ It looks that way, though some of the figures are secondhand. EY's US AI Pulse s
 
 ## Why does the prompt cache matter so much?
 On Anthropic's pricing, reading a prompt from the cache costs a tenth of the normal input price. So when something breaks the cache, like a hook that puts the date at the top of every session, the same work suddenly costs a lot more. A per-person limit won't show you that, but the cache usage numbers do, without reading any prompts.
+
+## How would you validate it?
+Over 16 weeks. First, interview 5 to 8 platform owners to check that limits really do block valuable work. Then, on 5 to 10 design partners' past data, check that the day-15 forecast has at least 30% less error than a straight line, and that at least 30% of overspend is fixable waste. A pilot in weeks 4 to 8 looks for admins accepting half the recommendations and 60% of them acting weekly. A beta in weeks 9 to 16 checks that fixes deliver at least 80% of their predicted savings, hard cap use falls 30%, 80% of agent spend runs under approved policies, and 70% of admins still act weekly. If fewer than half of admins act weekly, we'd stop and fold the forecast into existing reports instead.
+
+## What would product-market fit (PMF) look like?
+Platform owners stop reaching for hard limits first. They trust it: 70% of accounts let accepted policies apply without asking, and Finance uses the forecast, which lands within 10% for 80% of teams by day 15. And they change how they work: hard cap use stays down at least 30%, and admins spend under 30 minutes a month managing spend.
+
+## Where would it be in six months?
+Teams with proof of results move budget automatically, and admins handle the exceptions. Agents pick their model and effort by expected return.
+
+## What isn't possible yet?
+Two things. Claude Code's contribution metrics tie spend to merged PRs, but proving business value, and measuring work outside Claude Code, isn't possible yet. Until it is, Smart Reports and the admin's budget approvals are the value signal. And nobody can know an agent run's cost in advance, so the forecast shows a range instead of a single figure.
 
 ## What would come next?
 Next we'd connect real billing and usage data and pull in results from Jira and code history. We'd also move the budget owner's approval into the app, and add alerts that open this conversation already focused on the problem.
