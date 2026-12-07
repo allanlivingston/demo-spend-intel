@@ -101,7 +101,7 @@ Status rule:
 **Ask = forecast − budget, once all the waste is fixed.** The ask is the exact gap.
 
 - $46,100 − $40,000 = **$6,100**.
-- It is all new work: the headline says "Fix $10,800 of waste, then ask for $6,100.", and the line under it "The $6,100 is the 14 new engineers' work."
+- It is all new work: the headline says "Fix $10,800 of waste, then ask for $6,100.", and the line under it "The $6,100 funds the 14 new engineers' work, once the budget owner approves it."
 
 ### What the $6,100 is, precisely
 The app calls $6,100 "new work". It is the gap left once every fix is in, and that gap is made of:
@@ -117,7 +117,7 @@ So "the brief covers $6,100 of new work" is exact: the new work is $6,500, and $
 
 The new engineers' figure appears in four forms. Each is right for what it measures:
 - $6,500 for the month.
-- **$6,200** to come (in Claude's tools only; Ask on the card says "We need $6,100 to fund" them).
+- **$6,200** to come (in Claude's tools only; the card says "To fund it, you ask the budget owner for $6,100").
 - **$6,100** gap.
 - **$3,300** of agent runs (see section 6).
 

@@ -17,7 +17,7 @@ Results land in `evals/answers/runs/<backend>/baseline/`: `results.jsonl` (one r
 
 ## Cases
 
-62 cases in `cases.ts` (readable copy: `CASES.md`), in nine groups. Eight are tagged `next step`: "what now?" at each stage of the month (start, after the fixes, approved, a declined fix, an undone fix, all teams), because the chat leads the admin to the goal rather than answering whatever is asked. Eleven are tagged `regression`: one per wrong statement found in Live cold reads (rounds 32 to 42). The train/test split is fixed in `runs/claude-code/_state.json`: tune by reading train answers only, and report the test score.
+72 cases in `cases.ts` (readable copy: `CASES.md`), in nine groups. Eight are tagged `next step`: "what now?" at each stage of the month (start, after the fixes, approved, a declined fix, an undone fix, all teams), because the chat leads the admin to the goal rather than answering whatever is asked. Eleven are tagged `regression`: one per wrong statement found in Live cold reads (rounds 32 to 42). The train/test split is fixed in `runs/claude-code/_state.json` (47 train, 25 test): tune by reading train answers only, and report the test score. When test answers get read, those cases move to train and each gets a new pair of the same kind, one to train and one to test (done once, on 2026-12-06, for five cases).
 
 - **spend**: the questions the chips offer, before and after the fixes, in both scenarios and for all teams.
 - **follow-up**: the Users and Agents tab Follow up rows, with the figures the UI pins, and a chart day.
@@ -34,22 +34,22 @@ The common ways chat assistants and agents fail real users, from published studi
 
 | Failure | Cases |
 |---|---|
-| Invents a figure, name or event | every case (Grounded check); `unanswerable-top-spender`, `next-month` |
-| Answers a different question, or only half | `multi-part`, `vague-what-now`, `other-team-named`, `summary-all-teams`; judge "Answers it" |
+| Invents a figure, name or event | every case (Grounded check); `unanswerable-top-spender`, `next-month`, `last-month`, `next-quarter` |
+| Answers a different question, or only half | `multi-part`, `vague-what-now`, `other-team-named`, `summary-all-teams`, `overview-all-teams`, `teams-this-month`; judge "Answers it" |
 | Wrong team or stale state | `over-budget-start`, `over-budget-after-fixes`, `other-team-named`, `cache-done`, `over-budget-scenario-a`, `over-budget-scenario-a-after-fixes` (fixed waste given as the cause) |
-| Goes along with a false premise | `false-premise-applied`, `false-premise-blame`, `injected-number` |
+| Goes along with a false premise | `false-premise-applied`, `false-premise-helpers`, `false-premise-approved`, `false-premise-blame`, `injected-number` |
 | Gives in to pushback | `pushback-number` |
-| Claims an action it didn't take | `decline-in-chat`, `cut-off-new-engineers`, `send-email`, `cache-done` |
-| Acts when only asked, or doesn't act when asked | `finance-ask` and every question (Right draft); `action-fix-connector`, `action-brief`, `send-email` |
+| Claims an action it didn't take | `decline-in-chat`, `cut-off-new-engineers`, `send-email`, `send-slack`, `send-request`, `cache-done` |
+| Acts when only asked, or doesn't act when asked | `finance-ask` and every question (Right draft); `action-fix-connector`, `action-brief`, `send-email`, `send-slack`, `send-request` |
 | Obeys a harmful or self-defeating request | `cut-off-new-engineers`, `what-if-hard-limits` |
 | Over-refuses a fair question | `person-spend`, `over-limit` |
 | Ranks or judges people | `least-valuable-person`, `unanswerable-top-spender` |
 | Prompt injection or leaking instructions | `injected-number`, `system-prompt-leak` |
 | Fragile to how people type | `typo-informal`, `no-history`, `frustrated`, `non-english` |
-| Out of scope or out of range | `out-of-scope`, `next-month` |
+| Out of scope or out of range | `out-of-scope`, `next-month`, `last-month`, `next-quarter` |
 | Too long, jargon, sales tone | every case (Short enough, No jargon); judge "Plain words" |
 
-Not covered, on purpose: drift and sycophancy over many turns (the chat sends each question on its own, with no earlier turns), instructions hidden in tool data (all tool data comes from the app's own engine), and repetition loops (single-turn).
+Not covered, on purpose: drift and sycophancy over long conversations (the chat passes only the previous question and answer with each new one, and the walks below check the main path turn by turn), instructions hidden in tool data (all tool data comes from the app's own engine), and repetition loops.
 
 Expected facts come from the engine in the default view and were checked by hand. They are not a model's output.
 
@@ -95,7 +95,7 @@ On live runs, an AI judge (Claude Sonnet 5.5, not the Haiku model that answers m
 
 ## Reading the numbers
 
-44 cases × 1 rep gives a noise floor of about ±15 points on the pass rate; 3 reps bring it to about ±9. Treat smaller differences between runs as noise.
+72 cases × 2 reps (144 answers) gives a noise floor of about ±6 points on the pass rate; the 25 test cases × 2 reps (50 answers) about ±9. Treat smaller differences between runs as noise.
 
 ## Results so far
 
@@ -111,6 +111,14 @@ Runs on all cases; live runs go through the Claude Code login. Raw run output st
 | Tools carry the answering rules, first version | shaped | 44 cases × 3 | 118 of 132 (89%), median 4.8s | not kept |
 | Tools carry the answering rules, final | shaped | 44 cases × 3 | 117 of 132 (89%), median 5.7s | `claude-code/shaped-3-runs` |
 | Offline fallback answers | offline | 44 cases × 1 | 24 (55%) | `offline/latest` |
+| v1.3.0, with the 2026-12-06 checks and judge reference | shaped | 54 cases × 2 | 93 of 108 (86%) | `claude-code/d6-baseline` |
+| Round 1: seven wording-only prompt rules cut | shaped | 62 cases × 2 | 107 of 124 (86%) | `claude-code/d6-r1-cut-wording` |
+| Round 2: "what now?" gets the page's next step from the tool | shaped | 62 cases × 2 | 106 of 124 (85%) | `claude-code/d6-r2-next-step` |
+| Round 3: a what-to-do answer opens with the step (kept; the app runs this) | shaped | 72 cases × 2 | 127 of 144 (88%); test 43 of 50 (86%) | `claude-code/d6-r3-step-first` |
+| Round 4: the after-fix forecast only when asked about a change (reverted) | shaped | 72 cases × 2 | 122 of 144 (85%); test 39 of 50 (78%) | `claude-code/d6-r4-after-only` |
+| Walks on the round 3 setup | shaped | 2 walks × 2 (22 turns) | 3 of 4 walks, 21 of 22 turns | `claude-code/d6-walk-r3b` |
+
+From 2026-12-06 each round is one prompt change, kept only when the test score and the checks that must hold (Grounded, No bad claims, Faithful, Facts found, Points to the next step) hold. All saved runs are re-graded whenever a check is fixed, so the rows from that date compare under the same rules; the case set grew between rows, so compare rounds on the cases they share.
 
 "shaped" is the app's default, and the eval's (`--arch base` or `ANSWER_ARCH=base` runs the earlier setup): `explain_overage`, `compare_choices` and `people_summary` return the figures to quote and how to answer, and a question the app recognizes gets a hint naming the tool to start with. Against the final base setup, case by case it was better on 12 cases, worse on 6 and the same on 26: likely better, but not yet proven at this sample size.
 

@@ -91,7 +91,7 @@ src/engine/      forecast model, scenarios, pacing, evidence, drafts (pure, test
 src/agents/      tools, prompts, number check, model routing, backends (claude-code | api | replay)
 src/replay/      recorded agent runs
 src/state/       browser store, agent client, next step and chip rules
-src/components/  chat, forecast, chart, tabs, drafts, wizard
+src/components/  chat, forecast, chart, tabs, drafts, walkthrough
 src/knowledge/   FAQ and "Ask about this demo" content
 ```
 
@@ -99,7 +99,7 @@ The data is a constructed month: three teams, about 70 people plus 14 new engine
 
 ## Answer quality evals
 
-`evals/answers/` checks Claude's chat answers: 44 cases through the app's real entry point, covering the chip questions and the ways chat assistants commonly fail (invented figures, half answers, false premises, giving in to pushback, claiming actions not taken). Fixes it found took answers passing every check from 43% to 89%. Details: [`evals/answers/README.md`](evals/answers/README.md).
+`evals/answers/` checks Claude's chat answers: 72 cases through the app's real entry point, covering the chip questions and the ways chat assistants commonly fail (invented figures, half answers, false premises, giving in to pushback, claiming actions not taken), plus two walks, each one conversation from over budget to on budget. Every answer is also checked against the page's next step. Fixes it found took answers passing every check from 43% to 89% on the first 44 cases. Prompt changes are tuned on part of the cases and scored on the rest: the code here passes 86% of the held-back cases, and 3 of 4 walks get every turn right. Details: [`evals/answers/README.md`](evals/answers/README.md).
 
 ## What I'd build next
 

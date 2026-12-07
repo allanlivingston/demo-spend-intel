@@ -54,7 +54,7 @@ Only in the advanced view, which splits a team's budget by workstream. It means 
 Approving a specific overspend as planned work, like the SOC 2 documentation sprint, with a reason and where the money comes from. It is logged in Activity, and the budget owner can see how often you approve, so approvals aren't automatic.
 
 ## What is a budget owner brief?
-A short note asking the budget owner (usually Finance) for more budget when fixing waste and approving planned work aren't enough. It shows the results so far, how much is needed, and where spend ends with it. It asks for what is left once every fix is in; you can ask for a different amount ("make it $7,000"), and Claude redrafts the brief and says how it compares with what is needed.
+A short note asking the budget owner (usually Finance) for more budget when fixing waste and approving planned work aren't enough. It shows the results so far, how much is needed, and where spend ends with it. It asks for what is left once the fixes you made are in; you can ask for a different amount ("make it $7,000"), and Claude redrafts the brief and says how it compares with what is needed.
 
 ## What happens next?
 Once nothing is open, nothing else needs you this month. A fix you sent to its owner counts as saved. If something new comes up, such as another source of waste, it shows up here as a recommendation. Your saved rules carry over to next month.
@@ -78,7 +78,7 @@ No. Spend is shown per person, as in the Claude Enterprise console, but results 
 Yes. Press Decline on the recommendation card or under a draft. The card stays in the row marked Declined, with Undo to bring it back; it stays in the forecast but isn't suggested again this month. Claude asks why, and a reason that will hold next month can become a rule. Declines are logged in Activity.
 
 ## What is Activity?
-A list of everything approved, applied, sent or undone, with who did it and when. You can copy it as CSV.
+A list of everything approved, applied, sent, declined or undone, with who did it and when, and your saved rules at the top. You can copy it as CSV.
 
 ## What is offline replay?
 A demo setting. Claude's earlier answers are replayed against today's numbers instead of calling Claude live, and other questions are answered from this FAQ when it covers them. Every number is still calculated fresh.
