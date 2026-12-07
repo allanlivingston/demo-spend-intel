@@ -1,28 +1,10 @@
 # Notes
 
-> Extra details for interest. Everything needed to understand and run the prototype is in the [README](README.md).
+Detail kept out of the [README](README.md): the write-up mapped to the prototype, demo details, the full list of what I'd do differently, the research sources and URL options.
 
-Detail kept out of the README to keep it short: the write-up in brief, the full mapping from the write-up to the prototype, demo details, the full list of what I'd do differently with more time, the research sources and URL options.
+## Scope of the prototype
 
-## The write-up in brief
-
-- **Problem:** spend is hard to predict and its return is hard to see, and caps make it worse. When AI costs overrun, 53% of enterprises restrict spend and only 20% rethink the tools or processes behind it (Capgemini, November 2026). Per-person caps don't add up to a budget, and agents add spend that no person vouches for.
-- **Customer:** the AI platform owner who rolled out Claude Enterprise and answers to Finance, the economic buyer. Start with usage-based accounts of 500+ seats that use Claude Code heavily and already set limits.
-- **Why this wedge:** it fits the admin's monthly review and needs only usage and billing data, so it works on day one. Only Anthropic can act inside the product, not just report on it: it already ships pooled budgets, spend alerts and model defaults. And when Finance trusts the forecast and sees returns, commitments grow.
-- **Validation (16 weeks):**
-  - Week 0: interview 5 to 8 platform owners; most confirm limits block valuable work.
-  - Weeks 1 to 3: on past data from 5 to 10 design partners, the day-15 forecast has 30%+ less error than a straight line, and 30%+ of overspend is fixable waste.
-  - Weeks 4 to 8 pilot: admins accept 50% of recommendations and 60% act weekly.
-  - Weeks 9 to 16 beta: fixes deliver 80%+ of predicted savings, hard cap use falls 30%, 80% of agent spend runs under approved policies, and 70% of admins still act weekly.
-  - Stop if fewer than 50% of admins act weekly; fold the forecast into existing reports instead.
-- **Product-market fit** means platform owners stop reaching for hard limits first: 70% of accounts auto-apply accepted policies, Finance uses the forecast (within 10% for 80% of teams by day 15), hard cap use stays down 30%+, and admins spend under 30 minutes a month managing spend.
-- **Six months out:** we optimize outcomes per dollar. Teams with proof of results move budget automatically and admins handle exceptions; agents pick model and effort by expected return.
-- **Not possible yet, and what to do about it:**
-  - Evidence of results: Claude Code's contribution metrics tie spend to merged PRs, with and without Claude, but proving business value and measuring work outside Claude Code aren't feasible yet. Use the admin's budget approvals as an interim value signal.
-  - Accurate cost prediction: knowing an agent run's cost in advance. V1 shows ranges.
-- **Risks and guardrails:** the biggest risk is trust in a vendor pacing its own revenue, so every change shows its numbers and needs admin approval, and forecasts show ranges until accuracy is proven. Smaller risks have direct fixes: fast rollback when a cheaper model retries and costs more; spend shown per person but results judged by team; usage-only signals by default, with repo data opt-in, for zero data retention and compliance.
-
-**Scope of the prototype.** Claude Enterprise bundles Claude Code, Cowork and chat under one consumption contract. The prototype focuses on Claude Code and the agents around it (subagents, connectors, scheduled runs), because that is where spend grows fastest and where nobody is in the loop to vouch for it. Chat and Cowork spend would go through the same forecast and pacing; their waste patterns and evidence of results would differ.
+Claude Enterprise bundles Claude Code, Cowork and chat under one consumption contract. The prototype covers Claude Code and the agents around it (subagents, connectors, scheduled runs), where spend grows fastest and no person vouches for each run. Chat and Cowork spend would go through the same forecast and pacing; their waste patterns and evidence of results would differ.
 
 ## From the write-up to the prototype (full table)
 
@@ -51,7 +33,7 @@ Detail kept out of the README to keep it short: the write-up in brief, the full 
 
 **Ask about this demo** (sidebar) answers what the app does and why, including the outside research behind it (see below). **Demo walkthrough** plays the main steps on the page, then puts the demo back to the start.
 
-**First visit:** a welcome card says what the app is for and offers Watch the demo (the demo walkthrough) or Skip; it waits for a click. Small orange dots mark features worth finding (clicking a chart day, the Daily, Users and Agents tabs) until each is first used. **Activity** is in the sidebar; **Try another situation** is in the ··· menu. A new question moves to the top of the screen, like claude.ai. A new reply scrolls into view as far down as it can without its first line leaving the top. Dotted-underlined terms (the third figure's label, such as Fixable waste or Over budget; slowed under the chart; protected in the Users tab) show a short explanation on hover or tap. To see the first visit again, use `?first` (see URL options).
+**First visit:** a welcome card says what the app is for and offers Watch the demo (the demo walkthrough) or Skip; it waits for a click. Small orange dots mark features worth finding (clicking a chart day, the Daily, Users and Agents tabs) until each is first used. **Activity** is in the sidebar; **Try another situation** is in the ··· menu. Dotted-underlined terms (the third figure's label, such as Fixable waste or Over budget; slowed under the chart; protected in the Users tab) show a short explanation on hover or tap. To see the first visit again, use `?first` (see URL options).
 
 **Rules:** after a decline, Claude asks why; a lasting reason becomes a suggested rule, and applying a fix you could have made alone offers to do it without asking next month. Live, Claude (Haiku) words each suggested rule as structured output through `/api/rule`; the app sets the rule's scope and level and keeps its own template wording offline or if a check fails. Saved rules (Apply without asking, Ask me first, Don't suggest) are listed at the top of Activity, are applied by the engine (`src/engine/rules.ts`), carry over to the next situation, and are cleared by Reset demo.
 
@@ -60,28 +42,28 @@ Detail kept out of the README to keep it short: the write-up in brief, the full 
 ### Product and interface
 
 - **Fit it into today's admin console.** Line it up with the existing billing, usage and spend-control screens: where the forecast and recommendations live, how pacing relates to today's spend limits and alerts, and numbers that match the usage reports and invoices Finance already uses.
-- **Make the interface show less by default.** I'd use progressive disclosure: a simpler forecast first (where the month lands and whether to fix or fund), with the range, daily bars, per-person detail, workstreams, budget moves and forecasting health opening only when the admin asks for them.
+- **Make the interface show less by default.** Start with a simpler forecast (where the month lands and whether to fix or fund), and open the range, daily bars, per-person detail, workstreams, budget moves and forecasting health only when the admin asks for them.
 - **Try a dual-panel interface.** Evaluate a duet-style layout, with the chat in one panel and the forecast and drafts in a working panel beside it, against the single conversation the prototype uses.
 - **Make approvals richer to work with.** Today an approval is all or nothing. I'd let the admin approve part of a change, adjust an amount or a model setting before approving, add conditions (an end date, a spend ceiling, a review on a set day), and ask the owner or Finance a question on the draft itself.
 - **Handle rejected recommendations better.** Declining today keeps the item in the forecast, and a lasting reason can become a rule for next month. I'd also show what the decline costs by month end, and bring it back only when the evidence or the spend changes enough.
-- **Explore scheduled and longer-running admin tasks.** Spend management is a monthly rhythm, not a single chat. I'd look at tasks that run on a schedule (a weekly review Claude prepares, a month-end summary for Finance) and longer-running management tasks that watch spend between reviews and act within policies the admin has approved, then report what they did.
-- **Let the recommendations change with the models.** This month's fixes (retry caps, model choice, cache placement) are the kind platforms will handle on their own, and Claude will find waste and value no one wrote a rule for. I'd keep the admin's part to what lasts (the budget, what to protect, what needs sign-off, proof of results) rather than teaching them to tune those settings.
-- **Make the control compound like the spend does.** Spend grows by multiplication (more people, more agents, agents starting agents), so fixed rules fall behind. I'd check every fix and funding decision against what happened, feed that into the next recommendation and the forecast, and turn a kind of waste found in one account into a check for all (usage data only), with every automatic rule reporting what it did so a bad one doesn't spread unseen.
+- **Explore scheduled and longer-running admin tasks.** Spend management is a monthly routine. I'd look at tasks that run on a schedule (a weekly review Claude prepares, a month-end summary for Finance) and longer-running management tasks that watch spend between reviews and act within policies the admin has approved, then report what they did.
+- **Let the recommendations change with the models.** This month's fixes (retry caps, model choice, cache placement) are the kind platforms will handle on their own, and later models will find kinds of waste and value that no current rule covers. I'd keep the admin's part to what lasts (the budget, what to protect, what needs sign-off, proof of results) and not teach them to tune those settings.
+- **Make the control compound like the spend does.** Spend grows by multiplication (more people, more agents, agents starting agents), so fixed rules fall behind. I'd check every fix and funding decision against what happened and feed that into the next recommendation and the forecast. A kind of waste found in one account would become a check for all (usage data only). Every automatic rule would report what it did, so a bad one doesn't spread unseen.
 - **Give the chat a longer memory.** Each message carries only the previous question and answer, so "draft that" after a what-if works, but a longer back-and-forth can't build on earlier turns.
 
 ### Signals and model
 
-- **Solve for the aggregate first.** Predicting the expected spread of spend across all users and agents is more feasible than predicting each person's or each action's spend or value. I'd make that the core of the model and treat individual figures as a view on it, not a prediction in their own right.
+- **Solve for the aggregate first.** Predicting the expected spread of spend across all users and agents is more feasible than predicting each person's or each action's spend or value. I'd make that the core of the model and derive individual figures from it.
 - **Lean more on spend shape for signals.** Use relative spend distributions (how a person, team or agent compares with its peers) and spend velocity (how fast spend is rising) as earlier, cheaper signals of waste and of work worth funding.
-- **Handle agents better.** Treat agents as their own kind of spender: track each one's runs, cost per run and failure rate, set budgets and policies per agent, and catch runaway runs within hours, not days.
-- **Develop projects and workstreams further.** Make the piece of work, not the person or the team, the main unit for budgets and evidence: how workstreams are found from what the company already tracks, how budget moves between them, and how a new project starts with a protected ramp.
+- **Handle agents better.** Treat agents as their own kind of spender: track each one's runs, cost per run and failure rate, set budgets and policies per agent, and catch runaway runs within hours.
+- **Develop projects and workstreams further.** Make the piece of work the main unit for budgets and evidence, instead of the person or the team: how workstreams are found from what the company already tracks, how budget moves between them, and how a new project starts with a protected ramp.
 - **Show how better ROI confidence feeds the forecast.** Outline step by step how evidence moving from Low to Medium to High would shift what gets protected, slowed and funded, so the change is gradual and the forecast never jumps.
 - **Address the manual ROI calculator.** Many buyers expect an explicit ROI calculator. I'd spell out why hand-entered value estimates are hard to get and hard to trust, what such a calculator can and can't show, and how it would relate to the evidence the app collects.
 
 ### Validation and process
 
-- **Talk to platform owners before building.** The scenarios, waste patterns and thresholds are constructed. I'd test them in the week-0 interviews first, and build the demo month from a design partner's real usage.
-- **Sharpen the target metrics.** Define each validation and product-market fit metric precisely: how it is measured, over which accounts and time window, and the baseline it is compared with.
+- **Talk to platform owners before building.** The scenarios, waste patterns and thresholds are constructed. I'd test them in interviews first, and build the demo month from a design partner's real usage.
+- **Sharpen the target metrics.** Define each validation and product-market fit metric in the write-up precisely: how it is measured, over which accounts and time window, and the baseline it is compared with.
 - **Measure forecasting health across the whole system.** Add global metrics on how well forecasting and pacing work overall, across every team and account: how often the month lands inside the forecast range, how early the forecast settles, and how much work pacing held up. The Health tab does this for one demo company.
 - **Add more scenarios, and more ambiguous ones.** The four demo scenarios each have a clear answer. Real months are messier: waste and valuable work in the same workstream, evidence that points both ways, an agent that is both useful and expensive, a forecast that is uncertain early in the month. I'd add those, and use them in the evals to check that answers stay honest about what isn't known.
 
